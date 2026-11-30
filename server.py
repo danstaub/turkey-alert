@@ -34,6 +34,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 BASE = os.path.dirname(os.path.abspath(__file__))
 SUBSCRIBERS_FILE = os.environ.get("SUBSCRIBERS_FILE", os.path.join(BASE, "subscribers.json"))
 PORT = int(os.environ.get("PORT", "8000"))
+ADMIN_KEY = os.environ.get("ADMIN_KEY", "")
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 # Email footer: keep it short and friendly, not the full legal wording.
@@ -205,6 +206,46 @@ def town_options(selected):
     return "\n".join(out)
 
 
+def admin_page(subs):
+    """Who is signed up for which towns. Password is a key in the URL,
+    /admin?key=..., checked against the ADMIN_KEY variable. Not linked
+    from the public signup page."""
+    import html
+    towns = {}
+    for s in subs:
+        towns.setdefault(s.get("town", "?"), []).append(s)
+    total = len(subs)
+    rows = []
+    for town in sorted(towns):
+        members = sorted(towns[town], key=lambda s: s.get("email", ""))
+        rows.append(
+            f"<h2>{html.escape(town)} ({len(members)})</h2><ul>"
+            + "".join(
+                f"<li>{html.escape(s.get('email', ''))}"
+                + (f" <span class='when'>{html.escape(s.get('subscribed_at', '')[:10])}</span>" if s.get("subscribed_at") else "")
+                + "</li>"
+                for s in members
+            )
+            + "</ul>"
+        )
+    return f"""<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turkey Alert subscribers</title>
+<style>
+body {{ font-family: 'DM Sans', system-ui, sans-serif; font-size: 18px; line-height: 28px; color: #282220; background: #faf6ef; margin: 0; padding: 48px 16px; }}
+.card {{ max-width: 560px; margin: 0 auto; background: #fffdf8; border: 1px solid #e8ddd0; border-radius: 20px; padding: 32px 28px; }}
+h1 {{ font-size: 28px; margin: 0 0 8px; }} h2 {{ font-size: 20px; margin: 24px 0 4px; }}
+ul {{ margin: 0; padding-left: 20px; }} li {{ margin-bottom: 2px; }}
+.when {{ color: #6b6560; font-size: 14px; }}
+</style></head>
+<body><div class="card">
+<h1>Subscribers</h1>
+<p>{total} signup{'s' if total != 1 else ''} across {len(towns)} town{'s' if len(towns) != 1 else ''}.</p>
+{"".join(rows) if rows else "<p>No signups yet.</p>"}
+</div></body></html>"""
+
+
 def page(message="", selected=DEFAULT_TOWN, email=""):
     import html
     email = html.escape(email, quote=True)
@@ -267,6 +308,14 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         parsed = urllib.parse.urlparse(self.path)
+        if parsed.path == "/admin":
+            import hmac
+            key = urllib.parse.parse_qs(parsed.query).get("key", [""])[0]
+            if not ADMIN_KEY:
+                return self._send(page("<p><strong>Admin is not set up yet.</strong> Set ADMIN_KEY in Railway Variables, then open /admin?key=... with that key.</p>"), 404)
+            if not hmac.compare_digest(key, ADMIN_KEY):
+                return self._send(page("<p><strong>Wrong key.</strong></p>"), 403)
+            return self._send(admin_page(load_subscribers()))
         if parsed.path == "/unsubscribe":
             email = urllib.parse.parse_qs(parsed.query).get("email", [""])[0].lower().strip()
             subs = load_subscribers()
