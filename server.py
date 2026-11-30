@@ -324,10 +324,10 @@ label {{ font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transfo
 .faq {{ margin-top: 32px; border-top: 1px solid #e8ddd0; padding-top: 8px; }}
 .faq h2 {{ font-family: 'Switzer', Arial, sans-serif; font-size: 22px; margin: 16px 0 4px; }}
 .faq details {{ border-bottom: 1px solid #e8ddd0; padding: 12px 0; }}
-.faq summary {{ cursor: pointer; font-weight: 700; font-size: 16px; list-style: none; }}
+.faq summary {{ display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; cursor: pointer; font-weight: 700; font-size: 16px; list-style: none; }}
 .faq summary::-webkit-details-marker {{ display: none; }}
-.faq summary::after {{ content: " +"; color: #8a5a2b; }}
-.faq details[open] summary::after {{ content: " \\2212"; color: #8a5a2b; }}
+.faq summary::after {{ content: "+"; flex-shrink: 0; color: #8a5a2b; }}
+.faq details[open] summary::after {{ content: "\\2212"; color: #8a5a2b; }}
 .faq details p {{ color: #6b6560; font-size: 15px; line-height: 1.5; margin: 8px 0 4px; }}
 </style></head>
 <body>
