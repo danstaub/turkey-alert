@@ -54,6 +54,25 @@ EBIRD_ATTRIBUTION_HTML = (
     "This service is not endorsed by the Cornell Lab of Ornithology.</p>"
 )
 
+# FAQ schema for search engines, same questions and answers as the
+# Questions section on the page. Keep the two in sync.
+FAQ_JSONLD = """<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {"@type": "Question", "name": "How can I find wild turkeys near me?", "acceptedAnswer": {"@type": "Answer", "text": "Wild turkeys are reported by birders on eBird. Leave your email on Turkey Alert and it will email you when one is reported within 25 miles of your town."}},
+    {"@type": "Question", "name": "How do I get notified when a wild turkey is spotted near me?", "acceptedAnswer": {"@type": "Answer", "text": "Sign up with your email and pick your town. Every 30 minutes Turkey Alert checks eBird for new Wild Turkey sightings near you, and emails you when one shows up."}},
+    {"@type": "Question", "name": "When are wild turkeys most active?", "acceptedAnswer": {"@type": "Answer", "text": "Early morning and late afternoon, when they come down from their roost trees to feed in fields and open woods. Midday they are harder to spot."}},
+    {"@type": "Question", "name": "Do wild turkeys stay in the same area?", "acceptedAnswer": {"@type": "Answer", "text": "Not really. A flock roams between roost trees and feeding spots, so a sighting is a snapshot of where they were, not where they live."}},
+    {"@type": "Question", "name": "Why haven't I gotten a turkey alert yet?", "acceptedAnswer": {"@type": "Answer", "text": "Turkeys are rare, and alerts only come from sightings birders post on eBird within 25 miles of your town. Most weeks there is nothing to report."}},
+    {"@type": "Question", "name": "Can I get alerts for more than one town?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Sign up again with the same email and pick another town. Add as many towns as you want to your account."}},
+    {"@type": "Question", "name": "Is Turkey Alert free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, free."}},
+    {"@type": "Question", "name": "How do I stop the alerts?", "acceptedAnswer": {"@type": "Answer", "text": "Every alert email has an unsubscribe link. It takes you off every town at once."}}
+  ]
+}
+</script>"""
+
 # Preset towns: name -> (lat, lng). Roswell is the default.
 TOWNS = {
     "Roswell, GA": (34.0232, -84.3616),
@@ -254,6 +273,7 @@ def page(message="", selected=DEFAULT_TOWN, email=""):
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Turkey Alert</title>
+{FAQ_JSONLD}
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🦃</text></svg>">
 <link href="https://api.fontshare.com/v2/css?f[]=switzer@400,700&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&display=swap" rel="stylesheet">
@@ -278,8 +298,12 @@ label {{ font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transfo
 .madeby a {{ color: #8a5a2b; }}
 .faq {{ margin-top: 32px; border-top: 1px solid #e8ddd0; padding-top: 8px; }}
 .faq h2 {{ font-family: 'Switzer', Arial, sans-serif; font-size: 22px; margin: 16px 0 4px; }}
-.faq h3 {{ font-size: 16px; margin: 16px 0 2px; }}
-.faq p {{ color: #6b6560; font-size: 15px; line-height: 1.5; margin: 0 0 8px; }}
+.faq details {{ border-bottom: 1px solid #e8ddd0; padding: 12px 0; }}
+.faq summary {{ cursor: pointer; font-weight: 700; font-size: 16px; list-style: none; }}
+.faq summary::-webkit-details-marker {{ display: none; }}
+.faq summary::after {{ content: " +"; color: #8a5a2b; }}
+.faq details[open] summary::after {{ content: " \\2212"; color: #8a5a2b; }}
+.faq details p {{ color: #6b6560; font-size: 15px; line-height: 1.5; margin: 8px 0 4px; }}
 </style></head>
 <body>
 <div class="card">
@@ -300,22 +324,38 @@ label {{ font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transfo
 </form>
 <div class="faq">
 <h2>Questions</h2>
-<h3>How can I find wild turkeys near me?</h3>
+<details>
+<summary>How can I find wild turkeys near me?</summary>
 <p>Wild turkeys are reported by birders on eBird. Leave your email above and Turkey Alert will email you when one is reported within 25 miles of your town.</p>
-<h3>How do I get notified when a wild turkey is spotted near me?</h3>
+</details>
+<details>
+<summary>How do I get notified when a wild turkey is spotted near me?</summary>
 <p>Sign up with your email and pick your town. Every 30 minutes Turkey Alert checks eBird for new Wild Turkey sightings near you, and emails you when one shows up.</p>
-<h3>When are wild turkeys most active?</h3>
+</details>
+<details>
+<summary>When are wild turkeys most active?</summary>
 <p>Early morning and late afternoon, when they come down from their roost trees to feed in fields and open woods. Midday they are harder to spot.</p>
-<h3>Do wild turkeys stay in the same area?</h3>
+</details>
+<details>
+<summary>Do wild turkeys stay in the same area?</summary>
 <p>Not really. A flock roams between roost trees and feeding spots, so a sighting is a snapshot of where they were, not where they live.</p>
-<h3>Why haven't I gotten a turkey alert yet?</h3>
+</details>
+<details>
+<summary>Why haven't I gotten a turkey alert yet?</summary>
 <p>Turkeys are rare, and alerts only come from sightings birders post on eBird within 25 miles of your town. Most weeks there is nothing to report.</p>
-<h3>Can I get alerts for more than one town?</h3>
+</details>
+<details>
+<summary>Can I get alerts for more than one town?</summary>
 <p>Yes. Sign up again with the same email and pick another town. Add as many towns as you want to your account.</p>
-<h3>Is Turkey Alert free?</h3>
+</details>
+<details>
+<summary>Is Turkey Alert free?</summary>
 <p>Yes, free.</p>
-<h3>How do I stop the alerts?</h3>
+</details>
+<details>
+<summary>How do I stop the alerts?</summary>
 <p>Every alert email has an unsubscribe link. It takes you off every town at once.</p>
+</details>
 </div>
 {EBIRD_ATTRIBUTION_HTML}
 <p class="madeby">Made by <a href="https://www.danstaub.com">Dan Staub</a></p>
