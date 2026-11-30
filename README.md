@@ -1,70 +1,62 @@
 # Turkey Alert
 
-A little public app: anyone leaves their email, picks a town, and they get an email when a Wild Turkey is reported on eBird within 25 miles of that town. One email address can sign up for as many towns as it wants.
+Wild turkeys show up on eBird, and most of the time nobody you know ever hears about it. This fixes that.
+
+Leave your email, pick a town, and you get one email when a Wild Turkey is reported on eBird within 25 miles of that town. That is the whole app. No account, no feed, no noise. Turkeys are rare in most towns, so most weeks you will hear nothing at all.
+
+Want more than one town? Use the same email again and pick another. One email address, as many towns as you want.
 
 Made by [Dan Staub](https://www.danstaub.com).
 
 Data from [eBird.org](https://ebird.org). Bird sightings data provided by eBird, Cornell Lab of Ornithology. This service is not endorsed by the Cornell Lab of Ornithology.
 
-## Files
-
-- `server.py` - signup page (stdlib only, no dependencies). Serves the form, stores signups in `subscribers.json`, handles unsubscribe links, and runs the poller in-process every 30 minutes.
-- `turkey_alert.py` - the poller. Checks eBird, dedupes by checklist ID in `seen.json`, emails subscribers via Resend.
-- `subscribers.json` - the signup list. One entry per email and town, with a signup date.
-- `seen.json` - checklist IDs already alerted, plus towns that have been seeded.
-- `.env.example` - copy to `.env` and fill in.
-
 ## How it works
 
-- eBird: `GET /v2/data/obs/geo/recent/wiltur` per town, 25-mile (40 km) radius, last 7 days, `includeProvisional=false`
-- Email: Resend `POST https://api.resend.com/emails`, one call per subscriber, unsubscribe link in every email
-- Cost: $0 on Resend's free tier, 3,000 emails/month, 100/day. Each sighting costs one email per subscriber, so 20 subscribers and 1 sighting is 20 emails. Turkeys are rare in most towns, so this stays well inside free.
-- New towns are seeded on signup and on first poll: current sightings are marked as seen and nothing is sent, so a new subscriber only gets sightings reported after they signed up.
-- Alert emails include a link to add another town. It opens the signup page with the subscriber's email already filled in.
+Every 30 minutes it asks eBird for recent Wild Turkey sightings near each town someone signed up for, last 7 days, within 25 miles (40 km). If a sighting is new, it emails everyone signed up for that town. One email per sighting.
 
-## eBird attribution and terms
+A town you just signed up for does not dump a week of old sightings on you. The first check just marks what is already out there as seen, and you only hear about what shows up after that.
 
-The eBird API Terms of Use, Section 3, Attribution, say:
+Every alert email has an unsubscribe link, which takes you off every town at once, and a link to add another town. That link opens the signup page with your email already filled in.
 
-> You agree to attribute eBird.org as the source of the data accessed via the API wherever it is used or displayed. Whenever possible, please accompany this with a link back to eBird.org.
+It runs on Resend's free tier, 3,000 emails a month and 100 a day, which is plenty. One sighting costs one email per subscriber.
 
-Source: https://www.birds.cornell.edu/home/ebird-api-terms-of-use/
+## The files
 
-The signup page and this README carry the full attribution:
+- `server.py` - the signup page, plus the poller running inside it. Standard library only, no dependencies.
+- `turkey_alert.py` - the poller on its own, if you would rather run it separately.
+- `subscribers.json` - who signed up, one row per email and town.
+- `seen.json` - sightings already emailed about, and towns already seeded.
+- `.env.example` - copy it to `.env` and fill it in.
 
-- "Data from eBird.org" with a link to https://ebird.org
-- "Bird sightings data provided by eBird, Cornell Lab of Ornithology."
-- "This service is not endorsed by the Cornell Lab of Ornithology."
+## eBird, and the fine print
 
-Emails carry a short version, "Sightings from eBird.org", plus a note encouraging readers to post their own sightings on eBird.
+The sightings come from eBird, and eBird asks that you say so wherever the data shows up. The signup page and this page carry the full version. The emails carry a short one, "Sightings from eBird.org", and a nudge to post your own sightings there, since that is what makes the whole thing work.
 
-No eBird logo is used. Only alert summaries are sent, with a link to the original checklist on eBird.org. The original data is not republished or redistributed in its original format.
+No eBird logo anywhere. The emails are just a short summary with a link back to the original checklist on eBird.org.
 
-This service is free and non-commercial. The eBird API Terms of Use grant use for non-commercial purposes only. Commercial use, charging for alerts, selling the data, or using it for a for-profit entity, needs prior written permission from the Cornell Lab of Ornithology: ebird@cornell.edu.
+This is free and non-commercial. If you wanted to charge for it, sell the data, or use it for a for-profit business, you would need written permission from the Cornell Lab of Ornithology first: ebird@cornell.edu.
 
-API keys are kept server side, never in the repo. Do not share your eBird API key with any third party.
+API keys live on the server, never in this repo. Do not share your eBird API key with anyone.
 
-## Setup: alerts.danstaub.com
+## Running it
 
-1. **Resend domain:** in Resend, Domains > Add Domain, enter `danstaub.com`. Add the SPF and DKIM records Resend gives you at your DNS host. That is what lets you email strangers, the test sender `onboarding@resend.dev` can only email your own account address.
-2. **Keys:** eBird API key, free at https://ebird.org/api/keygen. Resend API key at https://resend.com/api-keys.
-3. **Config:** copy `.env.example` to `.env`, set `EBIRD_API_KEY`, `RESEND_API_KEY`, `FROM_EMAIL=dan@danstaub.com`, `APP_URL=https://alerts.danstaub.com`. Optional: `POLL_INTERVAL_SECONDS` (default 1800), `SUBSCRIBERS_FILE`, `STATE_FILE`.
-4. **Host it:** this needs a server that stays up, a $5 VPS, Railway, or Fly.io all work. Point `alerts.danstaub.com` at it and run `python3 server.py`. The poller runs inside that same process, so do not run a separate cron for it. To run the poller on its own, set `DISABLE_POLLER=1` and schedule `turkey_alert.py` separately, on the same filesystem as `subscribers.json` and `seen.json`:
-   ```
-   */30 * * * * cd /path/to/turkey-alert && /usr/bin/python3 turkey_alert.py >> turkey-alert.log 2>&1
-   ```
+Live at https://alerts.danstaub.com.
 
-## Run locally
+To run it yourself:
+
+1. In Resend, add `danstaub.com` as a domain and add the SPF and DKIM records it gives you to your DNS. That is what lets you email strangers. The test sender `onboarding@resend.dev` can only email your own address.
+2. Get an eBird API key, free at https://ebird.org/api/keygen, and a Resend API key at https://resend.com/api-keys.
+3. Copy `.env.example` to `.env` and set `EBIRD_API_KEY`, `RESEND_API_KEY`, `FROM_EMAIL`, and `APP_URL`. `POLL_INTERVAL_SECONDS` defaults to 1800.
+4. Run `python3 server.py` on a server that stays up, a $5 VPS, Railway, or Fly.io. The poller runs inside that process, so you do not need a separate cron. If you do want the poller on its own, set `DISABLE_POLLER=1` and schedule `turkey_alert.py` on the same filesystem as `subscribers.json` and `seen.json`.
+
+Locally:
 
 ```bash
-python3 server.py                 # signup page on http://localhost:8000, poller runs in-process
+python3 server.py                 # signup page on http://localhost:8000
 python3 turkey_alert.py --seed    # first run only: mark current sightings seen, send nothing
 python3 turkey_alert.py           # check once, email subscribers on new sightings
 python3 turkey_alert.py --dry-run # show who would be emailed, send nothing
-python3 turkey_alert.py --test    # render a sample alert email, send nothing
+python3 turkey_alert.py --test    # print a sample alert email, send nothing
 ```
 
-## Notes
-
-- eBird's `back` parameter caps at 30 days, and the geo endpoint caps radius at 50 km.
-- This is single opt-in. The unsubscribe link in every email removes that address from all its towns.
+Two things worth knowing: eBird's `back` parameter caps at 30 days, and its geo search caps the radius at 50 km. And this is single opt-in, so anyone can sign up any email address. If this ever grows past a small fun list, it should ask people to confirm their email first.
