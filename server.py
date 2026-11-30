@@ -41,9 +41,7 @@ EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 # This still credits eBird.org as the source, and turns it into a nudge:
 # post your own sightings on eBird, that's what makes these alerts happen.
 EBIRD_ATTRIBUTION_TEXT = (
-    "\nThis only works because birders post sightings on eBird. Seen a turkey, "
-    "or any other bird? Post it at https://ebird.org, it takes a minute, "
-    "and it's what makes the next alert happen.\n"
+    "\nSeen a turkey yourself? Post it on eBird, that's what makes the next alert happen.\n"
     "Sightings from eBird.org\n"
 )
 # Full eBird attribution for the signup page, required by the eBird API
@@ -109,11 +107,9 @@ def send_welcome_email(email, town_name):
     load_dotenv()
     api_key = os.environ.get("RESEND_API_KEY")
     from_email = os.environ.get("FROM_EMAIL")
-    app_url = os.environ.get("APP_URL", "https://turkeyalert.com")
     if not api_key or not from_email:
         print("Welcome email skipped: RESEND_API_KEY or FROM_EMAIL not set.", file=sys.stderr)
         return False
-    unsub = f"{app_url.rstrip('/')}/unsubscribe?email={urllib.parse.quote(email)}"
     payload = {
         "from": from_email,
         "to": [email],
@@ -124,7 +120,6 @@ def send_welcome_email(email, town_name):
             f"is reported on eBird within 25 miles of {town_name}.\n\n"
             f"Turkeys are rare in most towns, so expect silence most weeks, "
             f"not spam. One email per sighting.\n\n"
-            f"Stop these alerts: {unsub}\n"
             f"{EBIRD_ATTRIBUTION_TEXT}"
         ),
     }
@@ -243,7 +238,7 @@ label {{ font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transfo
 <div class="card">
 <h1><span class="turkey">🦃</span>Turkey Alert</h1>
 <p>Get an email when a Wild Turkey is reported on eBird within 25 miles of each town you pick.</p>
-<p class="note">Turkeys are rare in most towns, so expect silence most weeks, not spam. One email per sighting, unsubscribe in every email. One email address can cover as many towns as you want: sign up again with the same email to add another town.</p>
+<p class="note">Turkeys are rare in most towns, so expect silence most weeks, not spam. One email per sighting, unsubscribe link in every alert email. One email address can cover as many towns as you want: sign up again with the same email to add another town.</p>
 {message}
 <form method="post" action="/subscribe">
 <label for="email">Email</label>
