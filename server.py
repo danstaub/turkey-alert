@@ -154,6 +154,22 @@ def send_welcome_email(email, town_name):
         return False
 
 
+def seed_town(lat, lng):
+    """Seed a new or changed town at signup, so the next poll does not
+    email days-old sightings. Best effort only, never blocks signup:
+    turkey_alert.seed_location never raises, and the poller's per-group
+    seed is the backstop if this fails."""
+    try:
+        import turkey_alert
+    except ImportError as e:
+        print(f"Town seed skipped: cannot import turkey_alert: {e}", file=sys.stderr)
+        return
+    try:
+        turkey_alert.seed_location(lat, lng, 40)
+    except BaseException as e:
+        print(f"Town seed failed for {lat},{lng}: {e}", file=sys.stderr)
+
+
 def geocode_town(query):
     """Free geocode via Nominatim. Returns (display_name, lat, lng) or None."""
     url = "https://nominatim.openstreetmap.org/search?" + urllib.parse.urlencode(
@@ -296,6 +312,9 @@ class Handler(BaseHTTPRequestHandler):
                        f"future alerts will come from that same address.</p>")
             else:
                 msg = f"<p><strong>You're in, {email}.</strong> You will get an email the next time a Wild Turkey is reported near {town_name}.</p>"
+        # Seed this town now, so the next poll does not email sightings
+        # from days ago. Best effort, never blocks the signup response.
+        seed_town(lat, lng)
         return self._send(page(msg, selected=town_name if town_name in TOWNS else DEFAULT_TOWN))
 
     def log_message(self, *args):

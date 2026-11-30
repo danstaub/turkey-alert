@@ -84,17 +84,68 @@ def load_dotenv():
         os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
 
 
-def load_seen():
+def load_state():
+    """Return (seen, seeded_towns).
+
+    seen: set of "lat,lng:subId" already alerted (or seeded).
+    seeded_towns: set of "lat,lng" locations that have been seeded once,
+    so a town with zero sightings on its first check is not re-seeded
+    (and its first real sighting swallowed) on the next check.
+    Old state files have only "seen", which loads as an empty seeded set.
+    """
     try:
         with open(STATE_FILE) as f:
-            return set(json.load(f).get("seen", []))
+            data = json.load(f)
+        return set(data.get("seen", [])), set(data.get("seeded_towns", []))
     except (FileNotFoundError, json.JSONDecodeError):
-        return set()
+        return set(), set()
+
+
+def load_seen():
+    seen, _ = load_state()
+    return seen
+
+
+def save_state(seen, seeded_towns):
+    with open(STATE_FILE, "w") as f:
+        json.dump({"seen": sorted(seen), "seeded_towns": sorted(seeded_towns),
+                   "updated": datetime.now(timezone.utc).isoformat()}, f, indent=2)
 
 
 def save_seen(seen):
-    with open(STATE_FILE, "w") as f:
-        json.dump({"seen": sorted(seen), "updated": datetime.now(timezone.utc).isoformat()}, f, indent=2)
+    _, seeded_towns = load_state()
+    save_state(seen, seeded_towns)
+
+
+def seed_location(lat, lng, dist_km=40):
+    """Mark a town's current sightings as seen, send nothing.
+
+    Used when a new town appears, so a new subscriber does not get a
+    dump of days-old sightings minutes after signing up. Returns True
+    if the town was seeded, False if the eBird check failed (caller
+    should fall back to the poller's per-group seed). Never raises,
+    and never exits, so a signup is never blocked by this.
+    """
+    load_dotenv()
+    api_key = os.environ.get("EBIRD_API_KEY")
+    if not api_key:
+        return False
+    lat, lng = round(float(lat), 4), round(float(lng), 4)
+    try:
+        obs_list = fetch_turkeys(api_key, lat, lng, dist_km)
+    except BaseException as e:
+        # fetch_turkeys calls sys.exit(1) on an eBird HTTP error, which
+        # is a SystemExit, not an Exception, so catch both here.
+        print(f"Seed for {lat},{lng} failed: {e}", file=sys.stderr)
+        return False
+    seen, seeded_towns = load_state()
+    for o in obs_list:
+        if o.get("subId"):
+            seen.add(f"{lat},{lng}:{o['subId']}")
+    seeded_towns.add(f"{lat},{lng}")
+    save_state(seen, seeded_towns)
+    print(f"Seeded {lat},{lng}: marked {len(obs_list)} current sighting(s) as seen.")
+    return True
 
 
 def load_subscribers():
@@ -233,7 +284,7 @@ def main():
     for s in subscribers:
         groups[(round(s["lat"], 4), round(s["lng"], 4), s["dist_km"])].append(s)
 
-    seen = load_seen()
+    seen, seeded_towns = load_state()
     total_new = 0
     for (lat, lng, dist_km), group in groups.items():
         town = group[0]["town"]
@@ -243,7 +294,21 @@ def main():
             for o in obs_list:
                 if o.get("subId"):
                     seen.add(f"{lat},{lng}:{o['subId']}")
+            seeded_towns.add(f"{lat},{lng}")
             print(f"Seeded {town}: marked {len(obs_list)} current sighting(s) as seen.")
+            continue
+        # New town backstop: if this location has never been seeded,
+        # everything in the last 7 days is backlog, not a new sighting.
+        # Mark it seen and send nothing, so a new subscriber does not
+        # get a dump of days-old sightings minutes after signing up.
+        # Seeding is recorded even when obs_list is empty, so the next
+        # poll does not swallow the town's first real sighting.
+        if f"{lat},{lng}" not in seeded_towns:
+            for o in obs_list:
+                if o.get("subId"):
+                    seen.add(f"{lat},{lng}:{o['subId']}")
+            seeded_towns.add(f"{lat},{lng}")
+            print(f"{town}: first check for this town, marked {len(obs_list)} current sighting(s) as seen, sent nothing.")
             continue
         if not new:
             print(f"{town}: no new sightings ({len(obs_list)} recent).")
@@ -261,7 +326,7 @@ def main():
                               f"{obs.get('locName')} on {obs.get('obsDt')}. Resend id: {result.get('id')}")
             if obs.get("subId"):
                 seen.add(f"{lat},{lng}:{obs['subId']}")
-    save_seen(seen)
+    save_state(seen, seeded_towns)
     if seed:
         print("Seeded, sent nothing.")
     elif total_new == 0:
