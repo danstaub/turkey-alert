@@ -272,8 +272,33 @@ def page(message="", selected=DEFAULT_TOWN, email=""):
     return f"""<!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Turkey Alert</title>
+<title>Turkey Alert | Get Notified When a Wild Turkey Is Spotted Near You</title>
+<meta name="description" content="Get an email when a Wild Turkey is reported on eBird within 25 miles of your town. Free wild turkey sighting alerts for any town in the US.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://turkeyalert.com/">
+<meta name="theme-color" content="#8a5a2b">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Turkey Alert">
+<meta property="og:title" content="Turkey Alert | Get Notified When a Wild Turkey Is Spotted Near You">
+<meta property="og:description" content="Get an email when a Wild Turkey is reported on eBird within 25 miles of your town. Free alerts for any town in the US.">
+<meta property="og:url" content="https://turkeyalert.com/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Turkey Alert | Get Notified When a Wild Turkey Is Spotted Near You">
+<meta name="twitter:description" content="Get an email when a Wild Turkey is reported on eBird within 25 miles of your town. Free alerts for any town in the US.">
 {FAQ_JSONLD}
+<script type="application/ld+json">
+{{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Turkey Alert",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "Any",
+  "isAccessibleForFree": true,
+  "url": "https://turkeyalert.com/",
+  "description": "Get an email when a Wild Turkey is reported on eBird within 25 miles of your town. Free wild turkey sighting alerts for any town in the US.",
+  "author": {{"@type": "Person", "name": "Dan Staub", "url": "https://www.danstaub.com"}}
+}}
+</script>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🦃</text></svg>">
 <link href="https://api.fontshare.com/v2/css?f[]=switzer@400,700&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&display=swap" rel="stylesheet">
@@ -373,6 +398,18 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         parsed = urllib.parse.urlparse(self.path)
+        if parsed.path == "/robots.txt":
+            self.send_response(200)
+            self.send_header("Content-Type", "text/plain; charset=utf-8")
+            self.end_headers()
+            self.wfile.write(b"User-agent: *\nAllow: /\nSitemap: https://turkeyalert.com/sitemap.xml\n")
+            return
+        if parsed.path == "/sitemap.xml":
+            self.send_response(200)
+            self.send_header("Content-Type", "application/xml; charset=utf-8")
+            self.end_headers()
+            self.wfile.write(b'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>https://turkeyalert.com/</loc><changefreq>weekly</changefreq></url>\n</urlset>\n')
+            return
         if parsed.path == "/admin":
             import hmac
             key = urllib.parse.parse_qs(parsed.query).get("key", [""])[0]
