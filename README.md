@@ -1,6 +1,8 @@
-# Turkey alert: Roswell, GA
+# Turkey Alert
 
-A little public app: anyone leaves their email, and they get an email when a Wild Turkey is reported on eBird within 25 miles of Roswell, GA.
+A little public app: anyone leaves their email, picks a town, and they get an email when a Wild Turkey is reported on eBird within 25 miles of that town.
+
+Data from [eBird.org](https://ebird.org). Bird sightings data provided by eBird, Cornell Lab of Ornithology. This service is not endorsed by the Cornell Lab of Ornithology.
 
 ## Files
 
@@ -11,9 +13,35 @@ A little public app: anyone leaves their email, and they get an email when a Wil
 
 ## How it works
 
-- eBird: `GET /v2/data/obs/geo/recent/wiltur` at Roswell (34.0232, -84.3616), 25-mile (40 km) radius, last 7 days
+- eBird: `GET /v2/data/obs/geo/recent/wiltur` per town, 25-mile (40 km) radius, last 7 days
 - Email: Resend `POST https://api.resend.com/emails`, one call per subscriber, unsubscribe link in every email
-- Cost: $0 on Resend's free tier, 3,000 emails/month, 100/day. Each sighting costs one email per subscriber, so 20 subscribers and 1 sighting is 20 emails. Turkeys near Roswell are rare, so this stays well inside free.
+- Cost: $0 on Resend's free tier, 3,000 emails/month, 100/day. Each sighting costs one email per subscriber, so 20 subscribers and 1 sighting is 20 emails. Turkeys are rare in most towns, so this stays well inside free.
+
+## eBird attribution and terms
+
+This is the part the old README was missing.
+
+The eBird API Terms of Use say:
+
+> You agree to attribute eBird.org as the source of the data accessed via the API wherever it is used or displayed. Whenever possible, please accompany this with a link back to eBird.org.
+
+Source: eBird API Terms of Use, Section 3, Attribution, https://www.birds.cornell.edu/home/ebird-api-terms-of-use/
+
+So every place this data is used or displayed must carry that attribution, with a link to eBird.org where possible. That means the signup page, every alert email, every welcome email, and this README, not just this README.
+
+This app uses these three lines everywhere the data appears:
+
+- "Data from eBird.org" with a link to https://ebird.org
+- "Bird sightings data provided by eBird, Cornell Lab of Ornithology."
+- "This service is not endorsed by the Cornell Lab of Ornithology."
+
+No eBird logo is used. Only alert summaries are sent, with a link to the original checklist on eBird.org. The original data is not republished or redistributed in its original format.
+
+This service is free and non-commercial. The eBird API Terms of Use grant use for non-commercial purposes only. Commercial use, charging for alerts, selling the data, or using it for a for-profit entity, needs prior written permission from the Cornell Lab of Ornithology: ebird@cornell.edu.
+
+API keys are kept server side, never in the repo, never in chat. Do not share your eBird API key with any third party.
+
+Note: adding attribution to this README alone does not fix the live app. `server.py` and `turkey_alert.py` still need the same three lines added to the signup page footer, the welcome email, and every alert email before this is fully compliant in the product itself.
 
 ## Setup: alerts.danstaub.com
 

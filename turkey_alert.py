@@ -58,6 +58,15 @@ SUBSCRIBERS_FILE = os.environ.get("SUBSCRIBERS_FILE", os.path.join(BASE, "subscr
 RESEND_URL = "https://api.resend.com/emails"
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
+# eBird attribution, required by the eBird API Terms of Use, Section 3:
+# attribute eBird.org as the source wherever the data is used or displayed,
+# with a link back to eBird.org where possible.
+EBIRD_ATTRIBUTION_TEXT = (
+    "\nData from eBird.org (https://ebird.org)\n"
+    "Bird sightings data provided by eBird, Cornell Lab of Ornithology.\n"
+    "This service is not endorsed by the Cornell Lab of Ornithology.\n"
+)
+
 # Roswell fallback for old subscriber entries that have no lat/lng
 DEFAULT_LAT, DEFAULT_LNG, DEFAULT_TOWN = 34.0232, -84.3616, "Roswell, GA"
 
@@ -142,6 +151,7 @@ def send_email(api_key, to_email, from_email, app_url, obs, town):
         f"Coordinates: {lat}, {lng}\n"
         f"Checklist: {checklist_url}\n\n"
         f"Stop these alerts: {unsub}\n"
+        f"{EBIRD_ATTRIBUTION_TEXT}"
     )
     payload = {"from": from_email, "to": [to_email], "subject": subject, "text": text}
     req = urllib.request.Request(
@@ -198,6 +208,7 @@ def main():
             print("Checklist: https://ebird.org/checklist/S411265952")
             print()
             print(f"Stop these alerts: {unsub}")
+            print(EBIRD_ATTRIBUTION_TEXT, end="")
             print("--- end, nothing sent ---")
         return
 

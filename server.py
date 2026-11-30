@@ -35,6 +35,20 @@ SUBSCRIBERS_FILE = os.environ.get("SUBSCRIBERS_FILE", os.path.join(BASE, "subscr
 PORT = int(os.environ.get("PORT", "8000"))
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
+# eBird attribution, required by the eBird API Terms of Use, Section 3:
+# attribute eBird.org as the source wherever the data is used or displayed,
+# with a link back to eBird.org where possible.
+EBIRD_ATTRIBUTION_TEXT = (
+    "\nData from eBird.org (https://ebird.org)\n"
+    "Bird sightings data provided by eBird, Cornell Lab of Ornithology.\n"
+    "This service is not endorsed by the Cornell Lab of Ornithology.\n"
+)
+EBIRD_ATTRIBUTION_HTML = (
+    '<p class="note">Data from <a href="https://ebird.org">eBird.org</a><br>'
+    "Bird sightings data provided by eBird, Cornell Lab of Ornithology.<br>"
+    "This service is not endorsed by the Cornell Lab of Ornithology.</p>"
+)
+
 # Preset towns: name -> (lat, lng). Roswell is the default.
 TOWNS = {
     "Roswell, GA": (34.0232, -84.3616),
@@ -107,6 +121,7 @@ def send_welcome_email(email, town_name):
             f"Turkeys are rare in most towns, so expect silence most weeks, "
             f"not spam. One email per sighting.\n\n"
             f"Stop these alerts: {unsub}\n"
+            f"{EBIRD_ATTRIBUTION_TEXT}"
         ),
     }
     req = urllib.request.Request(
@@ -187,6 +202,7 @@ label {{ font-weight: 600; display: block; margin-top: 1rem; }}
 <input type="text" id="custom_town" name="custom_town" placeholder="e.g. Asheville, NC (leave blank to use the town above)">
 <button type="submit">Notify me</button>
 </form>
+{EBIRD_ATTRIBUTION_HTML}
 </body></html>
 """
 
