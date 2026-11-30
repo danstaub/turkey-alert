@@ -58,13 +58,14 @@ SUBSCRIBERS_FILE = os.environ.get("SUBSCRIBERS_FILE", os.path.join(BASE, "subscr
 RESEND_URL = "https://api.resend.com/emails"
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
-# eBird attribution, required by the eBird API Terms of Use, Section 3:
-# attribute eBird.org as the source wherever the data is used or displayed,
-# with a link back to eBird.org where possible.
+# Email footer: keep it short and friendly, not the full legal wording.
+# The full attribution lives on the signup page (server.py).
+# This still credits eBird.org as the source, and turns it into a nudge:
+# post your own sightings on eBird, that's what makes these alerts happen.
 EBIRD_ATTRIBUTION_TEXT = (
-    "\nData from eBird.org (https://ebird.org)\n"
-    "Bird sightings data provided by eBird, Cornell Lab of Ornithology.\n"
-    "This service is not endorsed by the Cornell Lab of Ornithology.\n"
+    "\nSeen a turkey yourself, or any other bird? Post it on eBird (https://ebird.org) "
+    "and you're the reason the next alert goes out.\n"
+    "Sightings from eBird.org\n"
 )
 
 # Roswell fallback for old subscriber entries that have no lat/lng

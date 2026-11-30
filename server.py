@@ -35,14 +35,19 @@ SUBSCRIBERS_FILE = os.environ.get("SUBSCRIBERS_FILE", os.path.join(BASE, "subscr
 PORT = int(os.environ.get("PORT", "8000"))
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
-# eBird attribution, required by the eBird API Terms of Use, Section 3:
-# attribute eBird.org as the source wherever the data is used or displayed,
-# with a link back to eBird.org where possible.
+# Email footer: keep it short and friendly, not the full legal wording.
+# The full attribution lives on the signup page below (EBIRD_ATTRIBUTION_HTML).
+# This still credits eBird.org as the source, and turns it into a nudge:
+# post your own sightings on eBird, that's what makes these alerts happen.
 EBIRD_ATTRIBUTION_TEXT = (
-    "\nData from eBird.org (https://ebird.org)\n"
-    "Bird sightings data provided by eBird, Cornell Lab of Ornithology.\n"
-    "This service is not endorsed by the Cornell Lab of Ornithology.\n"
+    "\nThis only works because birders post sightings on eBird. Seen a turkey, "
+    "or any other bird? Post it at https://ebird.org, it takes a minute, "
+    "and it's what makes the next alert happen.\n"
+    "Sightings from eBird.org\n"
 )
+# Full eBird attribution for the signup page, required by the eBird API
+# Terms of Use, Section 3: attribute eBird.org as the source wherever
+# the data is used or displayed, with a link back to eBird.org where possible.
 EBIRD_ATTRIBUTION_HTML = (
     '<p class="attribution">Data from <a href="https://ebird.org">eBird.org</a><br>'
     "Bird sightings data provided by eBird, Cornell Lab of Ornithology.<br>"
