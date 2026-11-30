@@ -4,9 +4,7 @@ Wild turkeys show up on eBird, and most of the time nobody you know ever hears a
 
 Leave your email, pick a town, and you get one email when a Wild Turkey is reported on eBird within 25 miles of that town. That is the whole app. No account, no feed, no noise. Turkeys are rare in most towns, so most weeks you will hear nothing at all.
 
-Want more than one town? Use the same email again and pick another. One email address, as many towns as you want.
-
-Made by [Dan Staub](https://www.danstaub.com).
+Want more than one town? Use the same email again and pick another. One email address, as many towns as you want. 
 
 Data from [eBird.org](https://ebird.org). Bird sightings data provided by eBird, Cornell Lab of Ornithology. This service is not endorsed by the Cornell Lab of Ornithology.
 
