@@ -15,8 +15,6 @@ replaces the ones already on file.
 Towns: a preset list of Georgia towns with hardcoded coordinates for
 one-tap signup. Any other town can be typed in; it is geocoded via
 Nominatim (OpenStreetMap, free, no key) and stored with its lat/lng.
-This reuses the pattern from Dan's eBird region finder
-(ebird.danstaub.com), which already does lat/lng + distance lookup.
 
 Run:  python3 server.py            (http://localhost:8000)
       PORT=8000 python3 server.py
@@ -106,9 +104,7 @@ def send_welcome_email(email, town_name):
     """Welcome email on signup, via Resend. Returns True if sent.
 
     Never blocks signup: if keys are missing or Resend fails, log it
-    and let the signup page still confirm. The sender is FROM_EMAIL
-    (dan@danstaub.com), so this also tells the subscriber which address
-    future turkey alerts will come from.
+    and let the signup page still confirm.
     """
     load_dotenv()
     api_key = os.environ.get("RESEND_API_KEY")
@@ -348,10 +344,10 @@ def poll_loop():
 
     This runs in the same container as the signup page, so it shares
     subscribers.json and seen.json with it. A separate Railway cron
-    service would NOT see those files: Railway gives each service its
+    service would not see those files: Railway gives each service its
     own ephemeral filesystem, and volumes cannot be shared between
     services, so a separate cron would find zero subscribers every run
-    and re-email the same sightings. Do not split this out again.
+    and re-email the same sightings.
     """
     try:
         import turkey_alert

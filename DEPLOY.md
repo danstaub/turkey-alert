@@ -1,64 +1,52 @@
-# Deploy turkey alert live
+# Deploying Turkey Alert
 
-## What you need first (nothing to install yet)
+Live at https://alerts.danstaub.com. The code lives at https://github.com/danstaub/turkey-alert.
 
-1. **eBird API key** - free at https://ebird.org/api/keygen (sign in, it generates instantly)
-2. **Resend account + API key** - https://resend.com, then https://resend.com/api-keys
-3. **Resend domain verified** - Resend > Domains > Add Domain > `danstaub.com`, then add the SPF and DKIM records it gives you at your DNS host. Until this is done, Resend can only email your own account address.
+## What it needs
 
-## Push the code
+- An eBird API key, free at https://ebird.org/api/keygen
+- A Resend account and API key, at https://resend.com/api-keys
+- `danstaub.com` verified in Resend, Domains > Add Domain, with the SPF and DKIM records Resend gives you added at the DNS host. Until that is done, Resend can only email your own account address.
+- These variables set on the host:
 
-```bash
-cd turkey-alert
-git init
-git add .
-git commit -m "Turkey alert: per-town eBird alerts via Resend"
-# create an empty repo on GitHub first, then:
-git remote add origin https://github.com/danstaub/turkey-alert.git
-git push -u origin main
+  ```
+  EBIRD_API_KEY
+  RESEND_API_KEY
+  FROM_EMAIL=dan@danstaub.com
+  APP_URL=https://alerts.danstaub.com
+  ```
+
+  Optional: `POLL_INTERVAL_SECONDS` (default 1800), `SUBSCRIBERS_FILE`, `STATE_FILE`, `PORT`.
+
+`.gitignore` excludes `.env` and `seen.json`. Real keys never go in the repo.
+
+## Railway
+
+One web service, nothing else. Deploy from the GitHub repo, set the variables above, and add the custom domain `alerts.danstaub.com` under Settings > Networking, then add the CNAME Railway gives you at your DNS host.
+
+The poller runs inside `server.py` itself, every 30 minutes, in the same container as the signup page. There is no separate cron service, and there should not be one: Railway gives each service its own filesystem, and a separate service would find zero subscribers every run.
+
+Subscribers and alert state live on disk, so the service needs a volume, or a redeploy wipes the list:
+
+- Add a volume to the web service, mount path `/data`, 1 GB.
+- Set `SUBSCRIBERS_FILE=/data/subscribers.json` and `STATE_FILE=/data/seen.json` on that same service.
+
+## Fly.io
+
+`fly launch` uses the Dockerfile. Set the same variables as secrets, add the custom domain with `fly certs add alerts.danstaub.com`, and add the DNS records Fly gives you. The poller runs inside `server.py`, so the app is just `python3 server.py`, no separate scheduled machine.
+
+## A VPS
+
+Copy the files, run `python3 server.py` behind nginx or Caddy, and point `alerts.danstaub.com` at it. Same as above, the poller runs in-process. Only schedule `turkey_alert.py` separately if `DISABLE_POLLER=1` is set, and only on the same filesystem as `subscribers.json` and `seen.json`:
+
+```
+*/30 * * * * cd /path/to/turkey-alert && /usr/bin/python3 turkey_alert.py >> turkey-alert.log 2>&1
 ```
 
-`.gitignore` already excludes `.env` and `seen.json`. Never commit real keys.
+## Checking it works
 
-## Host it (pick one)
+- Visit https://alerts.danstaub.com and sign up with a test email. The confirmation page should say you are in, and a welcome email should arrive.
+- `python3 turkey_alert.py --test` prints a sample alert email without sending anything.
+- `python3 turkey_alert.py --seed` marks current sightings as seen without sending anything. New towns are seeded automatically on signup, so this is only needed for the very first run.
 
-### Railway (recommended, easiest)
-1. https://railway.app > New Project > Deploy from GitHub repo > turkey-alert
-2. Variables: `EBIRD_API_KEY`, `RESEND_API_KEY`, `FROM_EMAIL=dan@danstaub.com`, `APP_URL=https://alerts.danstaub.com`
-3. Settings > Networking > Add custom domain > `alerts.danstaub.com`, then add the CNAME Railway gives you at your DNS host
-4. Add a Cron service in the same project: `python3 turkey_alert.py`, schedule `*/30 * * * *`, same env vars
-
-**Do NOT do step 4 as a separate service.** Railway gives each service its
-own ephemeral filesystem and volumes cannot be shared between services,
-so a separate cron service would find zero subscribers every run and
-re-email the same sightings. The poller now runs inside `server.py`
-itself, every 30 minutes, in the same container as the signup page.
-Instead, add persistence to the web service:
-- In Railway, click the turkey-alert service, three-dot menu > Add Volume,
-  mount path `/data`, size 1 GB.
-- Add two variables to that same service:
-  `SUBSCRIBERS_FILE=/data/subscribers.json`
-  `STATE_FILE=/data/seen.json`
-  Without the volume, a redeploy wipes the subscriber list.
-
-### Fly.io
-1. `fly launch` (uses the Dockerfile), `fly secrets set EBIRD_API_KEY=... RESEND_API_KEY=... FROM_EMAIL=... APP_URL=...`
-2. `fly certs add alerts.danstaub.com`, add the DNS records Fly gives you
-3. Poller: `fly machine run` on a schedule, or a second app with a cron
-
-### A VPS
-1. Copy the files, `python3 server.py` behind nginx/Caddy, point `alerts.danstaub.com` at it
-2. Cron: `*/30 * * * * cd /path/to/turkey-alert && /usr/bin/python3 turkey_alert.py >> turkey-alert.log 2>&1`
-
-## Go-live checks
-
-1. Visit https://alerts.danstaub.com, sign up with your own email, confirm you are in
-2. `python3 turkey_alert.py --seed` once, so the Nov 17 sighting does not alert everyone on the first run
-3. `python3 turkey_alert.py --test` to see the exact email
-4. Wait for the next real turkey, or trigger a test send in Resend
-
-## Notes
-
-- Free tier math: Resend free is 3,000 emails/month, 100/day. Each sighting is one email per subscriber in that town.
-- Subscribers live in `subscribers.json` on the server. Back it up before redeploys; a redeploy that wipes it loses the list.
-- If the list ever grows, add a confirmation email before adding someone, so nobody can sign up someone else's address.
+Resend's free tier is 3,000 emails a month and 100 a day. Each sighting is one email per subscriber in that town.
