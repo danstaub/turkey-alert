@@ -44,7 +44,7 @@ EBIRD_ATTRIBUTION_TEXT = (
     "This service is not endorsed by the Cornell Lab of Ornithology.\n"
 )
 EBIRD_ATTRIBUTION_HTML = (
-    '<p class="note">Data from <a href="https://ebird.org">eBird.org</a><br>'
+    '<p class="attribution">Data from <a href="https://ebird.org">eBird.org</a><br>'
     "Bird sightings data provided by eBird, Cornell Lab of Ornithology.<br>"
     "This service is not endorsed by the Cornell Lab of Ornithology.</p>"
 )
@@ -179,15 +179,29 @@ def page(message="", selected=DEFAULT_TOWN):
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Turkey Alert</title>
+<link href="https://api.fontshare.com/v2/css?f[]=switzer@400,700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-body {{ font-family: system-ui, sans-serif; max-width: 560px; margin: 4rem auto; padding: 0 1rem; line-height: 1.5; }}
-h1 {{ font-size: 1.8rem; }} input, select, button {{ font-size: 1rem; padding: .6rem; margin: .25rem 0; }}
-input, select {{ width: 100%; box-sizing: border-box; }} button {{ cursor: pointer; }}
-label {{ font-weight: 600; display: block; margin-top: 1rem; }}
-.note {{ color: #555; font-size: .9rem; }}
+/* Type: same as danstaub.com, body DM Sans 18px / 28px, headings Switzer.
+   Colors: different, warm light palette from the Turkey Alert mockup,
+   not danstaub.com Yale Blue / cream. */
+body {{ font-family: 'DM Sans', system-ui, sans-serif; font-size: 18px; line-height: 28px; color: #282220; background: #faf6ef; margin: 0; padding: 48px 16px; }}
+.card {{ max-width: 560px; margin: 0 auto; background: #fffdf8; border: 1px solid #e8ddd0; border-radius: 20px; padding: 32px 28px; box-shadow: 0 8px 30px rgba(40, 34, 32, 0.08); }}
+h1 {{ font-family: 'Switzer', Arial, sans-serif; font-size: 34px; line-height: 1.1; letter-spacing: -0.5px; margin: 12px 0 8px; }}
+h1 .turkey {{ font-size: 44px; display: block; margin-bottom: 4px; }}
+p {{ margin: 0 0 8px; }}
+input, select, button {{ font-family: 'DM Sans', system-ui, sans-serif; font-size: 16px; padding: 12px 14px; margin: 6px 0 18px; }}
+input, select {{ width: 100%; box-sizing: border-box; border: 1px solid #e8ddd0; border-radius: 12px; background: #fff; color: #282220; }}
+button {{ width: 100%; box-sizing: border-box; font-size: 17px; font-weight: 700; padding: 14px; border: 0; border-radius: 999px; background: #8a5a2b; color: #fff; cursor: pointer; }}
+button:hover {{ background: #74491f; }}
+label {{ font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; display: block; margin-top: 1rem; }}
+.note {{ color: #6b6560; font-size: 14px; line-height: 1.5; }}
+.attribution {{ color: #6b6560; font-size: 12px; line-height: 1.6; text-align: center; margin: 20px 0 0; }}
+.attribution a {{ color: #8a5a2b; }}
 </style></head>
 <body>
-<h1>🦃 Turkey Alert</h1>
+<div class="card">
+<h1><span class="turkey">🦃</span>Turkey Alert</h1>
 <p>Get an email when a Wild Turkey is reported on eBird within 25 miles of the town you pick.</p>
 <p class="note">Turkeys are rare in most towns, so expect silence most weeks, not spam. One email per sighting, unsubscribe in every email.</p>
 {message}
@@ -203,6 +217,7 @@ label {{ font-weight: 600; display: block; margin-top: 1rem; }}
 <button type="submit">Notify me</button>
 </form>
 {EBIRD_ATTRIBUTION_HTML}
+</div>
 </body></html>
 """
 
