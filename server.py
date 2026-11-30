@@ -232,6 +232,7 @@ def admin_page(subs):
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Turkey Alert subscribers</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🦃</text></svg>">
 <style>
 body {{ font-family: 'DM Sans', system-ui, sans-serif; font-size: 18px; line-height: 28px; color: #282220; background: #faf6ef; margin: 0; padding: 48px 16px; }}
 .card {{ max-width: 560px; margin: 0 auto; background: #fffdf8; border: 1px solid #e8ddd0; border-radius: 20px; padding: 32px 28px; }}
@@ -253,6 +254,7 @@ def page(message="", selected=DEFAULT_TOWN, email=""):
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Turkey Alert</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🦃</text></svg>">
 <link href="https://api.fontshare.com/v2/css?f[]=switzer@400,700&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -274,12 +276,16 @@ label {{ font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transfo
 .attribution a {{ color: #8a5a2b; }}
 .madeby {{ color: #6b6560; font-size: 13px; line-height: 1.6; text-align: center; margin: 12px 0 0; }}
 .madeby a {{ color: #8a5a2b; }}
+.faq {{ margin-top: 32px; border-top: 1px solid #e8ddd0; padding-top: 8px; }}
+.faq h2 {{ font-family: 'Switzer', Arial, sans-serif; font-size: 22px; margin: 16px 0 4px; }}
+.faq h3 {{ font-size: 16px; margin: 16px 0 2px; }}
+.faq p {{ color: #6b6560; font-size: 15px; line-height: 1.5; margin: 0 0 8px; }}
 </style></head>
 <body>
 <div class="card">
 <h1><span class="turkey">🦃</span>Turkey Alert</h1>
 <p>Get an email when a Wild Turkey is reported on eBird within 25 miles of each town you pick.</p>
-<p class="note">Turkeys are rare in most towns, so expect silence most weeks, not spam. One email per sighting, unsubscribe link in every alert email. One email address can cover as many towns as you want: sign up again with the same email to add another town.</p>
+<p class="note">Turkeys are rare, so most weeks are quiet. Then one struts into town and you'll be the first to know.</p>
 {message}
 <form method="post" action="/subscribe">
 <label for="email">Email</label>
@@ -292,6 +298,25 @@ label {{ font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transfo
 <input type="text" id="custom_town" name="custom_town" placeholder="e.g. Asheville, NC (leave blank to use the town above)">
 <button type="submit">Notify me</button>
 </form>
+<div class="faq">
+<h2>Questions</h2>
+<h3>How can I find wild turkeys near me?</h3>
+<p>Wild turkeys are reported by birders on eBird. Leave your email above and Turkey Alert will email you when one is reported within 25 miles of your town.</p>
+<h3>How do I get notified when a wild turkey is spotted near me?</h3>
+<p>Sign up with your email and pick your town. Every 30 minutes Turkey Alert checks eBird for new Wild Turkey sightings near you, and emails you when one shows up.</p>
+<h3>When are wild turkeys most active?</h3>
+<p>Early morning and late afternoon, when they come down from their roost trees to feed in fields and open woods. Midday they are harder to spot.</p>
+<h3>Do wild turkeys stay in the same area?</h3>
+<p>Not really. A flock roams between roost trees and feeding spots, so a sighting is a snapshot of where they were, not where they live.</p>
+<h3>Why haven't I gotten a turkey alert yet?</h3>
+<p>Turkeys are rare, and alerts only come from sightings birders post on eBird within 25 miles of your town. Most weeks there is nothing to report.</p>
+<h3>Can I get alerts for more than one town?</h3>
+<p>Yes. Sign up again with the same email and pick another town. Add as many towns as you want to your account.</p>
+<h3>Is Turkey Alert free?</h3>
+<p>Yes, free.</p>
+<h3>How do I stop the alerts?</h3>
+<p>Every alert email has an unsubscribe link. It takes you off every town at once.</p>
+</div>
 {EBIRD_ATTRIBUTION_HTML}
 <p class="madeby">Made by <a href="https://www.danstaub.com">Dan Staub</a></p>
 </div>
