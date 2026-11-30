@@ -121,7 +121,7 @@ def send_welcome_email(email, town_name):
         "subject": f"You're in, Turkey Alert is on for {town_name}",
         "text": (
             f"You're all set for Turkey Alert.\n\n"
-            f"You will get an email from {from_email} whenever a Wild Turkey "
+            f"You will get an email whenever a Wild Turkey "
             f"is reported on eBird within 25 miles of {town_name}.\n\n"
             f"Turkeys are rare in most towns, so expect silence most weeks, "
             f"not spam. One email per sighting.\n\n"
@@ -219,6 +219,8 @@ label {{ font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transfo
 .note {{ color: #6b6560; font-size: 14px; line-height: 1.5; }}
 .attribution {{ color: #6b6560; font-size: 12px; line-height: 1.6; text-align: center; margin: 20px 0 0; }}
 .attribution a {{ color: #8a5a2b; }}
+.madeby {{ color: #6b6560; font-size: 13px; line-height: 1.6; text-align: center; margin: 12px 0 0; }}
+.madeby a {{ color: #8a5a2b; }}
 </style></head>
 <body>
 <div class="card">
@@ -238,6 +240,7 @@ label {{ font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transfo
 <button type="submit">Notify me</button>
 </form>
 {EBIRD_ATTRIBUTION_HTML}
+<p class="madeby">Made by <a href="https://www.danstaub.com">Dan Staub</a></p>
 </div>
 </body></html>
 """
@@ -304,12 +307,10 @@ class Handler(BaseHTTPRequestHandler):
                 "subscribed_at": datetime.now(timezone.utc).isoformat(),
             })
             save_subscribers(subs)
-            from_email = os.environ.get("FROM_EMAIL", "dan@danstaub.com")
             welcome_sent = send_welcome_email(email, town_name)
             if welcome_sent:
                 msg = (f"<p><strong>You're in, {email}.</strong> You will get an email the next time a Wild Turkey "
-                       f"is reported near {town_name}. A welcome email is on its way from {from_email}, "
-                       f"future alerts will come from that same address.</p>")
+                       f"is reported near {town_name}. A welcome email is on its way.</p>")
             else:
                 msg = f"<p><strong>You're in, {email}.</strong> You will get an email the next time a Wild Turkey is reported near {town_name}.</p>"
         # Seed this town now, so the next poll does not email sightings
