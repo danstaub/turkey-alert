@@ -50,8 +50,8 @@ EBIRD_ATTRIBUTION_TEXT = (
 # the data is used or displayed, with a link back to eBird.org where possible.
 EBIRD_ATTRIBUTION_HTML = (
     '<p class="attribution">Data from <a href="https://ebird.org">eBird.org</a><br>'
-    "Bird sightings data provided by eBird, Cornell Lab of Ornithology.<br>"
-    "This service is not endorsed by the Cornell Lab of Ornithology.</p>"
+    "Sightings by eBird, Cornell Lab of Ornithology.<br>"
+    "Not endorsed by Cornell Lab of Ornithology.</p>"
 )
 
 # FAQ schema for search engines, same questions and answers as the
@@ -317,7 +317,7 @@ button {{ width: 100%; box-sizing: border-box; font-size: 17px; font-weight: 700
 button:hover {{ background: #74491f; }}
 label {{ font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; display: block; margin-top: 1rem; }}
 .note {{ color: #6b6560; font-size: 14px; line-height: 1.5; }}
-.attribution {{ color: #6b6560; font-size: 12px; line-height: 1.6; text-align: center; margin: 20px 0 0; }}
+.attribution {{ color: #6b6560; font-size: 12px; line-height: 1.6; text-align: center; margin: 20px 0 0; white-space: nowrap; }}
 .attribution a {{ color: #8a5a2b; }}
 .madeby {{ color: #6b6560; font-size: 13px; line-height: 1.6; text-align: center; margin: 12px 0 0; }}
 .madeby a {{ color: #8a5a2b; }}
