@@ -3,7 +3,10 @@
 Turkey alert signup page - stdlib only, no dependencies.
 
 Serves a signup form at / and stores emails in subscribers.json.
-Each subscriber picks a town, so alerts are per-town, not just Roswell.
+One email can sign up for multiple towns: each signup is one row
+(email, town), so the same address gets alerts for every town it
+picked. Signing up again with the same email adds a town, it never
+replaces the ones already on file.
 
   GET  /                        signup form (town dropdown + custom town)
   POST /subscribe               fields: email, town, custom_town
@@ -195,7 +198,9 @@ def town_options(selected):
     return "\n".join(out)
 
 
-def page(message="", selected=DEFAULT_TOWN):
+def page(message="", selected=DEFAULT_TOWN, email=""):
+    import html
+    email = html.escape(email, quote=True)
     return f"""<!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -225,12 +230,12 @@ label {{ font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transfo
 <body>
 <div class="card">
 <h1><span class="turkey">🦃</span>Turkey Alert</h1>
-<p>Get an email when a Wild Turkey is reported on eBird within 25 miles of the town you pick.</p>
-<p class="note">Turkeys are rare in most towns, so expect silence most weeks, not spam. One email per sighting, unsubscribe in every email.</p>
+<p>Get an email when a Wild Turkey is reported on eBird within 25 miles of each town you pick.</p>
+<p class="note">Turkeys are rare in most towns, so expect silence most weeks, not spam. One email per sighting, unsubscribe in every email. One email address can cover as many towns as you want: sign up again with the same email to add another town.</p>
 {message}
 <form method="post" action="/subscribe">
 <label for="email">Email</label>
-<input type="email" id="email" name="email" placeholder="you@example.com" required>
+<input type="email" id="email" name="email" placeholder="you@example.com" value="{email}" required>
 <label for="town">Town</label>
 <select id="town" name="town">
 {town_options(selected)}
@@ -265,7 +270,12 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 msg = "<p>That email was not on the list.</p>"
             return self._send(page(msg))
-        return self._send(page())
+        # Prefill the email box when the link came from an alert email,
+        # so adding another town is just pick a town and submit.
+        prefill = urllib.parse.parse_qs(parsed.query).get("email", [""])[0].strip()
+        if not EMAIL_RE.match(prefill):
+            prefill = ""
+        return self._send(page(email=prefill))
 
     def do_POST(self):
         if urllib.parse.urlparse(self.path).path != "/subscribe":
@@ -295,11 +305,12 @@ class Handler(BaseHTTPRequestHandler):
 
         subs = load_subscribers()
         existing = [s for s in subs if s.get("email", "").lower() == email]
-        if existing:
-            # Same person picking a new town: update their town, don't duplicate
-            existing[0].update({"town": town_name, "lat": lat, "lng": lng, "dist_km": 40})
-            save_subscribers(subs)
-            msg = f"<p><strong>Updated, {email}.</strong> You will now get turkey alerts for {town_name}.</p>"
+        # Same town (same coordinates) already on file for this email
+        same_town = [s for s in existing
+                     if round(float(s.get("lat") or 0), 4) == round(lat, 4)
+                     and round(float(s.get("lng") or 0), 4) == round(lng, 4)]
+        if same_town:
+            msg = f"<p><strong>You're already in for {town_name}, {email}.</strong> Want another town too? Sign up again with the same email.</p>"
         else:
             from datetime import datetime, timezone
             subs.append({
@@ -308,15 +319,25 @@ class Handler(BaseHTTPRequestHandler):
             })
             save_subscribers(subs)
             welcome_sent = send_welcome_email(email, town_name)
-            if welcome_sent:
+            towns = [s.get("town") for s in subs if s.get("email", "").lower() == email]
+            if len(towns) > 1:
+                town_list = ", ".join(towns)
+                msg = (f"<p><strong>Added {town_name}, {email}.</strong> You will now get alerts for {town_list}. "
+                       f"Want another town too? Sign up again with the same email.</p>")
+            elif welcome_sent:
                 msg = (f"<p><strong>You're in, {email}.</strong> You will get an email the next time a Wild Turkey "
-                       f"is reported near {town_name}. A welcome email is on its way.</p>")
+                       f"is reported near {town_name}. A welcome email is on its way. "
+                       f"Want another town too? Sign up again with the same email.</p>")
             else:
-                msg = f"<p><strong>You're in, {email}.</strong> You will get an email the next time a Wild Turkey is reported near {town_name}.</p>"
+                msg = (f"<p><strong>You're in, {email}.</strong> You will get an email the next time a Wild Turkey "
+                       f"is reported near {town_name}. "
+                       f"Want another town too? Sign up again with the same email.</p>")
         # Seed this town now, so the next poll does not email sightings
         # from days ago. Best effort, never blocks the signup response.
         seed_town(lat, lng)
-        return self._send(page(msg, selected=town_name if town_name in TOWNS else DEFAULT_TOWN))
+        # Keep their email filled in on the confirmation page, so adding
+        # another town is just pick a town and submit.
+        return self._send(page(msg, selected=town_name if town_name in TOWNS else DEFAULT_TOWN, email=email))
 
     def log_message(self, *args):
         pass

@@ -194,6 +194,7 @@ def send_email(api_key, to_email, from_email, app_url, obs, town):
     lat, lng = obs.get("lat"), obs.get("lng")
     checklist_url = f"https://ebird.org/checklist/{obs['subId']}" if obs.get("subId") else "https://ebird.org/species/wiltur"
     unsub = f"{app_url.rstrip('/')}/unsubscribe?email={urllib.parse.quote(to_email)}"
+    add_town = f"{app_url.rstrip('/')}/?email={urllib.parse.quote(to_email)}"
     subject = f"Wild Turkey spotted near {town} ({count} at {loc})"
     text = (
         f"A Wild Turkey was just reported near {town}.\n\n"
@@ -202,6 +203,7 @@ def send_email(api_key, to_email, from_email, app_url, obs, town):
         f"Seen: {when}\n"
         f"Coordinates: {lat}, {lng}\n"
         f"Checklist: {checklist_url}\n\n"
+        f"Want alerts for another town too? Add one: {add_town}\n"
         f"Stop these alerts: {unsub}\n"
         f"{EBIRD_ATTRIBUTION_TEXT}"
     )
@@ -247,6 +249,7 @@ def main():
             town = s.get("town", "Roswell, GA")
             to_email = s["email"]
             unsub = f"{app_url.rstrip('/')}/unsubscribe?email={urllib.parse.quote(to_email)}"
+            add_town = f"{app_url.rstrip('/')}/?email={urllib.parse.quote(to_email)}"
             print(f"--- TEST EMAIL to {to_email} ({town}) ---")
             print(f"From: {from_email}")
             print(f"Subject: Wild Turkey spotted near {town} (1 at Cottages of Roswell)")
@@ -259,6 +262,7 @@ def main():
             print("Coordinates: 34.0232, -84.3616")
             print("Checklist: https://ebird.org/checklist/S411265952")
             print()
+            print(f"Want alerts for another town too? Add one: {add_town}")
             print(f"Stop these alerts: {unsub}")
             print(EBIRD_ATTRIBUTION_TEXT, end="")
             print("--- end, nothing sent ---")
