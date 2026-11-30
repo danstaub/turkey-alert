@@ -14,12 +14,6 @@ Data from [eBird.org](https://ebird.org). Bird sightings data provided by eBird,
 
 Every 30 minutes it asks eBird for recent Wild Turkey sightings near each town someone signed up for, last 7 days, within 25 miles (40 km). If a sighting is new, it emails everyone signed up for that town. One email per sighting.
 
-A town you just signed up for does not dump a week of old sightings on you. The first check just marks what is already out there as seen, and you only hear about what shows up after that.
-
-Every alert email has an unsubscribe link, which takes you off every town at once, and a link to add another town. That link opens the signup page with your email already filled in.
-
-It runs on Resend's free tier, 3,000 emails a month and 100 a day, which is plenty. One sighting costs one email per subscriber.
-
 ## The files
 
 - `server.py` - the signup page, plus the poller running inside it. Standard library only, no dependencies.
