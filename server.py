@@ -279,6 +279,8 @@ def page(message="", selected=DEFAULT_TOWN, email=""):
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://turkeyalert.com/">
 <meta name="theme-color" content="#8a5a2b">
+<!-- 100% privacy-first analytics -->
+<script async src="https://scripts.simpleanalyticscdn.com/latest.js"></script>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Turkey Alert">
 <meta property="og:title" content="Turkey Alert | Get Notified When a Wild Turkey Is Spotted Near You">

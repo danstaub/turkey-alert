@@ -203,11 +203,11 @@ def send_email(api_key, to_email, from_email, app_url, obs, town):
         f"Seen: {when}\n"
         f"Coordinates: {lat}, {lng}\n"
         f"Checklist: {checklist_url}\n\n"
-        f"Questions or a turkey story of your own? Just reply to this email, "
-        f"I read every one. - Dan\n\n"
         f"Want alerts for another town too? Add one: {add_town}\n"
         f"Stop these alerts: {unsub}\n"
         f"{EBIRD_ATTRIBUTION_TEXT}"
+        f"\nQuestions or a turkey story of your own? Just reply to this email, "
+        f"I read every one. - Dan\n"
     )
     payload = {"from": from_email, "to": [to_email], "subject": subject, "text": text}
     req = urllib.request.Request(
@@ -264,11 +264,11 @@ def main():
             print("Coordinates: 34.0232, -84.3616")
             print("Checklist: https://ebird.org/checklist/S411265952")
             print()
-            print("Questions or a turkey story of your own? Just reply to this email, I read every one. - Dan")
-            print()
             print(f"Want alerts for another town too? Add one: {add_town}")
             print(f"Stop these alerts: {unsub}")
             print(EBIRD_ATTRIBUTION_TEXT, end="")
+            print()
+            print("Questions or a turkey story of your own? Just reply to this email, I read every one. - Dan")
             print("--- end, nothing sent ---")
         return
 
