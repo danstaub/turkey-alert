@@ -42,7 +42,7 @@ EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 # This still credits eBird.org as the source, and turns it into a nudge:
 # post your own sightings on eBird, that's what makes these alerts happen.
 EBIRD_ATTRIBUTION_TEXT = (
-    "\nSeen a turkey yourself? Post it on eBird, that's what makes the next alert happen.\n"
+    "Seen a turkey yourself? Post it on eBird, that's what makes the next alert happen.\n"
     "Sightings from eBird.org\n"
 )
 # Full eBird attribution for the signup page, required by the eBird API
@@ -141,7 +141,7 @@ def send_welcome_email(email, town_name):
             f"Turkeys are rare in most towns, so expect silence most weeks, "
             f"not spam. One email per sighting.\n\n"
             f"{EBIRD_ATTRIBUTION_TEXT}"
-            f"Questions or a turkey story of your own? Just reply to this email, "
+            f"\nQuestions or a turkey story of your own? Just reply to this email, "
             f"I read every one. - Dan\n"
         ),
     }
