@@ -170,20 +170,36 @@ def seed_town(lat, lng):
 
 
 def geocode_town(query):
-    """Free geocode via Nominatim. Returns (display_name, lat, lng) or None."""
-    url = "https://nominatim.openstreetmap.org/search?" + urllib.parse.urlencode(
-        {"q": query, "format": "json", "limit": 1}
-    )
-    req = urllib.request.Request(url, headers={"User-Agent": "turkey-alert/1.0 (danstaub.com)"})
-    try:
-        with urllib.request.urlopen(req, timeout=10) as resp:
-            results = json.load(resp)
-    except (urllib.error.URLError, urllib.error.HTTPError):
-        return None
-    if not results:
-        return None
-    r = results[0]
-    return (r.get("display_name", query), float(r["lat"]), float(r["lon"]))
+    """Free geocode via Nominatim. Returns (display_name, lat, lng) or None.
+
+    Nominatim's free-text search ranks a county above the town of the
+    same name ("Madison, GA" returned Madison County, near Athens, not
+    the town of Madison in Morgan County), so try a structured
+    city/state lookup first, then free-text, and in either case prefer
+    a result that is not a county.
+    """
+    parts = [p.strip() for p in query.split(",")]
+    attempts = []
+    if len(parts) >= 2:
+        attempts.append({"city": parts[0], "state": parts[1],
+                         "country": "USA", "format": "json", "limit": 5})
+    attempts.append({"q": query, "format": "json", "limit": 5,
+                     "countrycodes": "us"})
+    for params in attempts:
+        url = "https://nominatim.openstreetmap.org/search?" + urllib.parse.urlencode(params)
+        req = urllib.request.Request(url, headers={"User-Agent": "turkey-alert/1.0 (danstaub.com)"})
+        try:
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                results = json.load(resp)
+        except (urllib.error.URLError, urllib.error.HTTPError):
+            continue
+        if not results:
+            continue
+        not_county = [r for r in results
+                      if "County" not in r.get("display_name", "")]
+        r = (not_county or results)[0]
+        return (r.get("display_name", query), float(r["lat"]), float(r["lon"]))
+    return None
 
 
 def town_options(selected):
@@ -292,9 +308,12 @@ class Handler(BaseHTTPRequestHandler):
                     400,
                 )
             town_name, lat, lng = found
-            # Shorten Nominatim's long display name to "Town, State" when possible
+            # Shorten Nominatim's long display name to "Town, State" when possible.
+            # The county sits between town and state ("Madison, Morgan County,
+            # Georgia, ..."), so skip a county part.
             parts = [p.strip() for p in town_name.split(",")]
-            town_name = ", ".join(parts[:2]) if len(parts) >= 2 else town_name
+            state_parts = [p for p in parts[1:] if not p.endswith("County")]
+            town_name = f"{parts[0]}, {state_parts[0]}" if state_parts else parts[0]
         else:
             lat, lng = TOWNS.get(town, TOWNS[DEFAULT_TOWN])
             town_name = town
