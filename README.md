@@ -40,7 +40,7 @@ API keys live on the server, never in this repo. Do not share your eBird API key
 
 ## Running it
 
-Live at https://alerts.danstaub.com.
+Live at https://turkeyalert.com.
 
 To run it yourself:
 

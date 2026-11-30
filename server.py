@@ -109,7 +109,7 @@ def send_welcome_email(email, town_name):
     load_dotenv()
     api_key = os.environ.get("RESEND_API_KEY")
     from_email = os.environ.get("FROM_EMAIL")
-    app_url = os.environ.get("APP_URL", "https://alerts.danstaub.com")
+    app_url = os.environ.get("APP_URL", "https://turkeyalert.com")
     if not api_key or not from_email:
         print("Welcome email skipped: RESEND_API_KEY or FROM_EMAIL not set.", file=sys.stderr)
         return False

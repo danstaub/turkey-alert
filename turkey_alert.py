@@ -35,7 +35,7 @@ Env vars (or put them in .env, loaded automatically if present):
   EBIRD_API_KEY       required, from https://ebird.org/api/keygen
   RESEND_API_KEY      required, from https://resend.com/api-keys
   FROM_EMAIL          required, e.g. dan@danstaub.com (verified domain)
-  APP_URL             required, e.g. https://alerts.danstaub.com (for unsubscribe links)
+  APP_URL             required, e.g. https://turkeyalert.com (for unsubscribe links)
   SUBSCRIBERS_FILE    optional, default subscribers.json next to this script
   BACK_DAYS, STATE_FILE  optional (defaults below)
 """
@@ -237,7 +237,7 @@ def main():
         # No keys, no API calls: render the exact email a real sighting
         # would send, using the last known Fulton County sighting.
         from_email = os.environ.get("FROM_EMAIL", "dan@danstaub.com")
-        app_url = os.environ.get("APP_URL", "https://alerts.danstaub.com")
+        app_url = os.environ.get("APP_URL", "https://turkeyalert.com")
         subscribers = load_subscribers()
         recipients = subscribers or [{"email": "test@example.com", "town": "Roswell, GA"}]
         sample = {
