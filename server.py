@@ -141,6 +141,8 @@ def send_welcome_email(email, town_name):
             f"Turkeys are rare in most towns, so expect silence most weeks, "
             f"not spam. One email per sighting.\n\n"
             f"{EBIRD_ATTRIBUTION_TEXT}"
+            f"Questions or a turkey story of your own? Just reply to this email, "
+            f"I read every one. - Dan\n"
         ),
     }
     req = urllib.request.Request(
