@@ -9,7 +9,7 @@ picked. Signing up again with the same email adds a town, it never
 replaces the ones already on file.
 
   GET  /                        signup form (town dropdown + custom town)
-  POST /subscribe               fields: email, town, custom_town
+  POST /subscribe               fields: email, town, custom_town, zip_code
   GET  /unsubscribe?email=...   removes an email, shows confirmation
 
 Towns: a preset list of Georgia towns with hardcoded coordinates for
@@ -36,6 +36,7 @@ SUBSCRIBERS_FILE = os.environ.get("SUBSCRIBERS_FILE", os.path.join(BASE, "subscr
 PORT = int(os.environ.get("PORT", "8000"))
 ADMIN_KEY = os.environ.get("ADMIN_KEY", "")
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+ZIP_RE = re.compile(r"^(\d{5})(?:-\d{4})?$")
 
 # Email footer: keep it short and friendly, not the full legal wording.
 # The full attribution lives on the signup page below (EBIRD_ATTRIBUTION_HTML).
@@ -62,7 +63,7 @@ FAQ_JSONLD = """<script type="application/ld+json">
   "@type": "FAQPage",
   "mainEntity": [
     {"@type": "Question", "name": "How can I find wild turkeys near me?", "acceptedAnswer": {"@type": "Answer", "text": "Wild turkeys are reported by birders on eBird. Leave your email on Turkey Alert and it will email you when one is reported within 25 miles of your town."}},
-    {"@type": "Question", "name": "How do I get notified when a wild turkey is spotted near me?", "acceptedAnswer": {"@type": "Answer", "text": "Sign up with your email and pick your town. Every 30 minutes Turkey Alert checks eBird for new Wild Turkey sightings near you, and emails you when one shows up."}},
+    {"@type": "Question", "name": "How do I get notified when a wild turkey is spotted near me?", "acceptedAnswer": {"@type": "Answer", "text": "Sign up with your email and pick your town or enter your ZIP code. Every 30 minutes Turkey Alert checks eBird for new Wild Turkey sightings near you, and emails you when one shows up."}},
     {"@type": "Question", "name": "When are wild turkeys most active?", "acceptedAnswer": {"@type": "Answer", "text": "Early morning and late afternoon, when they come down from their roost trees to feed in fields and open woods. Midday they are harder to spot."}},
     {"@type": "Question", "name": "Do wild turkeys stay in the same area?", "acceptedAnswer": {"@type": "Answer", "text": "Not really. A flock roams between roost trees and feeding spots, so a sighting is a snapshot of where they were, not where they live."}},
     {"@type": "Question", "name": "Why haven't I gotten a turkey alert yet?", "acceptedAnswer": {"@type": "Answer", "text": "Turkeys are rare, and alerts only come from sightings birders post on eBird within 25 miles of your town. Most weeks there is nothing to report."}},
@@ -219,6 +220,35 @@ def geocode_town(query):
     return None
 
 
+def geocode_zip(zip_code):
+    """Free ZIP lookup via Nominatim. Returns (display_name, lat, lng) or None.
+
+    zip_code is 5 digits. The display name is built from the address
+    details ("Roswell, GA") rather than Nominatim's long display name
+    ("30075, Roswell, Fulton County, Georgia, United States"), so alert
+    emails read like the town signups do.
+    """
+    params = {"postalcode": zip_code, "country": "USA", "format": "json",
+              "addressdetails": 1, "limit": 5}
+    url = "https://nominatim.openstreetmap.org/search?" + urllib.parse.urlencode(params)
+    req = urllib.request.Request(url, headers={"User-Agent": "turkey-alert/1.0 (danstaub.com)"})
+    try:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            results = json.load(resp)
+    except (urllib.error.URLError, urllib.error.HTTPError):
+        return None
+    if not results:
+        return None
+    r = results[0]
+    addr = r.get("address", {})
+    city = (addr.get("city") or addr.get("town") or addr.get("village")
+            or addr.get("hamlet") or addr.get("municipality") or "")
+    iso = addr.get("ISO3166-2-lvl4", "")
+    state = iso.split("-", 1)[1] if iso.startswith("US-") else addr.get("state", "")
+    name = f"{city}, {state}" if city and state else (city or r.get("display_name", zip_code))
+    return (name, float(r["lat"]), float(r["lon"]))
+
+
 def town_options(selected):
     out = []
     for name in TOWNS:
@@ -337,7 +367,7 @@ label {{ font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transfo
 <body>
 <div class="card">
 <h1><span class="turkey">🦃</span>Turkey Alert</h1>
-<p>Get an email when a Wild Turkey is reported on eBird within 25 miles of each town you pick.</p>
+<p>Get an email when a Wild Turkey is reported on eBird within 25 miles of each town or ZIP code you pick.</p>
 <p class="note">Turkeys are rare, so most weeks are quiet. Then one struts into town and you'll be the first to know.</p>
 {message}
 <form method="post" action="/subscribe">
@@ -348,7 +378,9 @@ label {{ font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transfo
 {town_options(selected)}
 </select>
 <label for="custom_town">Or any other town</label>
-<input type="text" id="custom_town" name="custom_town" placeholder="e.g. Asheville, NC (leave blank to use the town above)">
+<input type="text" id="custom_town" name="custom_town" placeholder="e.g. Asheville, NC">
+<label for="zip_code">Or a ZIP code</label>
+<input type="text" id="zip_code" name="zip_code" placeholder="e.g. 30075" inputmode="numeric" autocomplete="postal-code">
 <button type="submit">Notify me</button>
 </form>
 <div class="faq">
@@ -359,7 +391,7 @@ label {{ font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transfo
 </details>
 <details>
 <summary>How do I get notified when a wild turkey is spotted near me?</summary>
-<p>Sign up with your email and pick your town. Every 30 minutes Turkey Alert checks eBird for new Wild Turkey sightings near you, and emails you when one shows up.</p>
+<p>Sign up with your email and pick your town or enter your ZIP code. Every 30 minutes Turkey Alert checks eBird for new Wild Turkey sightings near you, and emails you when one shows up.</p>
 </details>
 <details>
 <summary>When are wild turkeys most active?</summary>
@@ -447,10 +479,31 @@ class Handler(BaseHTTPRequestHandler):
         email = fields.get("email", [""])[0].lower().strip()
         town = fields.get("town", [DEFAULT_TOWN])[0]
         custom = fields.get("custom_town", [""])[0].strip()
+        zip_code = fields.get("zip_code", [""])[0].strip()
         if not EMAIL_RE.match(email):
             return self._send(page("<p><strong>That does not look like an email address.</strong></p>"), 400)
 
-        if custom:
+        # A ZIP code wins over a typed town or the dropdown: it resolves
+        # to the same "Town, ST" the other paths produce, so alerts read
+        # the same either way.
+        zip_used = ""
+        if zip_code:
+            import html
+            m = ZIP_RE.match(zip_code)
+            if not m:
+                return self._send(
+                    page(f"<p><strong>'{html.escape(zip_code)}' does not look like a ZIP code.</strong> Enter 5 digits, like 30075.</p>"),
+                    400,
+                )
+            found = geocode_zip(m.group(1))
+            if not found:
+                return self._send(
+                    page(f"<p><strong>Could not find ZIP code '{m.group(1)}'.</strong> Check the digits and try again.</p>"),
+                    400,
+                )
+            town_name, lat, lng = found
+            zip_used = m.group(1)
+        elif custom:
             found = geocode_town(custom)
             if not found:
                 return self._send(
@@ -478,10 +531,13 @@ class Handler(BaseHTTPRequestHandler):
             msg = f"<p><strong>You're already in for {town_name}, {email}.</strong> Want another town too? Sign up again with the same email.</p>"
         else:
             from datetime import datetime, timezone
-            subs.append({
+            record = {
                 "email": email, "town": town_name, "lat": lat, "lng": lng, "dist_km": 40,
                 "subscribed_at": datetime.now(timezone.utc).isoformat(),
-            })
+            }
+            if zip_used:
+                record["zip"] = zip_used
+            subs.append(record)
             save_subscribers(subs)
             welcome_sent = send_welcome_email(email, town_name)
             towns = [s.get("town") for s in subs if s.get("email", "").lower() == email]
