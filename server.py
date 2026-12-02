@@ -455,6 +455,7 @@ label {{ font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transfo
 .faq details p {{ color: #6b6560; font-size: 15px; line-height: 1.5; margin: 8px 0 4px; }}
 .sightings {{ margin-top: 28px; }}
 .sightings a {{ color: #8a5a2b; }}
+.sightings li {{ white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
 .sightings h2 {{ font-family: 'Switzer', Arial, sans-serif; font-size: 22px; margin: 16px 0 4px; }}
 .sightings ul {{ margin: 8px 0; padding-left: 20px; }}
 .sightings li {{ margin: 6px 0; font-size: 15px; line-height: 1.5; }}
@@ -637,18 +638,6 @@ _SIGHTINGS_CACHE = {}
 _SIGHTINGS_TTL = 1800  # 30 minutes, matches the poll interval
 
 
-def _display_loc(loc_name, town):
-    """Town-level location for display. eBird location names can contain
-    street addresses, so anything that looks like one falls back to the
-    town. Coordinates are never shown."""
-    loc_name = loc_name or ""
-    if re.match(r"^\d+\s", loc_name):
-        return town
-    if re.search(r"\b\d+\s+\S+\s+(St|Street|Ave|Avenue|Ln|Lane|Rd|Road|Dr|Drive|Ct|Court|Way|Blvd)\b", loc_name):
-        return town
-    return loc_name or town
-
-
 def fetch_recent_sightings(lat, lng):
     """Recent Wild Turkey observations near a town, from eBird. Returns a
     list of observations or []. Never raises: no key, a failed fetch, or
@@ -692,14 +681,13 @@ def sightings_html(town, lat, lng):
     items = []
     for o in obs_list[:5]:
         count = o.get("howMany") or 1
-        loc = _display_loc(o.get("locName", ""), town)
         try:
             d = datetime.strptime(o.get("obsDt", "")[:10], "%Y-%m-%d")
             when = f"{d.strftime('%b')} {d.day}, {d.year}"
         except (ValueError, TypeError):
             when = "recently"
         noun = "Wild Turkeys" if count != 1 else "Wild Turkey"
-        items.append(f"<li><strong>{count} {noun}</strong> at {html.escape(loc)}, {when}.</li>")
+        items.append(f"<li><strong>{count} {noun}</strong> on {when}.</li>")
     body = "\n".join(items)
     return (
         f'<div class="sightings">\n<h2>Recently spotted near {html.escape(town)}</h2>\n<ul>\n{body}\n</ul>\n'
@@ -732,7 +720,6 @@ def homepage_sightings_html():
     items = []
     for _dt, slug, name, o in all_obs[:5]:
         count = o.get("howMany") or 1
-        loc = _display_loc(o.get("locName", ""), name)
         try:
             d = datetime.strptime(o.get("obsDt", "")[:10], "%Y-%m-%d")
             when = f"{d.strftime('%b')} {d.day}, {d.year}"
@@ -742,7 +729,7 @@ def homepage_sightings_html():
         items.append(
             f"<li><strong>{count} {noun}</strong> in "
             f'<a href="/towns/{html.escape(slug)}">{html.escape(name)}</a> '
-            f"at {html.escape(loc)}, {when}.</li>"
+            f"on {when}.</li>"
         )
     if not items:
         return ""
