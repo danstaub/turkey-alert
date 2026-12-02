@@ -89,6 +89,7 @@ TOWNS = {
     "Macon, GA": (32.8407, -83.6324),
     "Gainesville, GA": (34.2979, -83.8247),
     "Charlotte, NC": (35.2271, -80.8431),
+    "Cambridge, MA": (42.3656347, -71.1040018),
 }
 DEFAULT_TOWN = "Roswell, GA"
 
@@ -298,28 +299,61 @@ ul {{ margin: 0; padding-left: 20px; }} li {{ margin-bottom: 2px; }}
 </div></body></html>"""
 
 
-def page(message="", selected=DEFAULT_TOWN, email=""):
+def page(message="", selected=DEFAULT_TOWN, email="", title=None,
+         description=None, og_description=None, canonical_url=None,
+         extra_faq=None, extra_section="", show_faq_heading=True,
+         heading=None):
     import html
     email = html.escape(email, quote=True)
+    if title is None:
+        title = "Turkey Alert | Get Notified When a Wild Turkey Is Spotted Near You"
+    if description is None:
+        description = "Get an email when a Wild Turkey is reported on eBird within 25 miles of your town. Free wild turkey sighting alerts for any town in the US."
+    if og_description is None:
+        og_description = "Get an email when a Wild Turkey is reported on eBird within 25 miles of your town. Free alerts for any town in the US."
+    if canonical_url is None:
+        canonical_url = "https://turkeyalert.com/"
+    if heading is None:
+        heading = "Turkey Alert"
+    extra_faq = extra_faq or []
+    extra_faq_html = "".join(
+        f"<details>\n<summary>{html.escape(q)}</summary>\n<p>{html.escape(a)}</p>\n</details>\n"
+        for q, a in extra_faq
+    )
+    if extra_faq:
+        extra_json = json.dumps({
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            "mainEntity": [
+                {"@type": "Question", "name": q,
+                 "acceptedAnswer": {"@type": "Answer", "text": a}}
+                for q, a in extra_faq
+            ],
+        })
+        extra_faq_jsonld = f'<script type="application/ld+json">\n{extra_json}\n</script>'
+    else:
+        extra_faq_jsonld = ""
+    faq_heading_html = "<h2>Questions</h2>\n" if show_faq_heading else ""
     return f"""<!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Turkey Alert | Get Notified When a Wild Turkey Is Spotted Near You</title>
-<meta name="description" content="Get an email when a Wild Turkey is reported on eBird within 25 miles of your town. Free wild turkey sighting alerts for any town in the US.">
+<title>{title}</title>
+<meta name="description" content="{description}">
 <meta name="robots" content="index, follow">
-<link rel="canonical" href="https://turkeyalert.com/">
+<link rel="canonical" href="{canonical_url}">
 <meta name="theme-color" content="#8a5a2b">
 <!-- 100% privacy-first analytics -->
 <script async src="https://scripts.simpleanalyticscdn.com/latest.js"></script>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Turkey Alert">
-<meta property="og:title" content="Turkey Alert | Get Notified When a Wild Turkey Is Spotted Near You">
-<meta property="og:description" content="Get an email when a Wild Turkey is reported on eBird within 25 miles of your town. Free alerts for any town in the US.">
-<meta property="og:url" content="https://turkeyalert.com/">
+<meta property="og:title" content="{title}">
+<meta property="og:description" content="{og_description}">
+<meta property="og:url" content="{canonical_url}">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="Turkey Alert | Get Notified When a Wild Turkey Is Spotted Near You">
-<meta name="twitter:description" content="Get an email when a Wild Turkey is reported on eBird within 25 miles of your town. Free alerts for any town in the US.">
+<meta name="twitter:title" content="{title}">
+<meta name="twitter:description" content="{og_description}">
 {FAQ_JSONLD}
+{extra_faq_jsonld}
 <script type="application/ld+json">
 {{
   "@context": "https://schema.org",
@@ -328,8 +362,8 @@ def page(message="", selected=DEFAULT_TOWN, email=""):
   "applicationCategory": "UtilitiesApplication",
   "operatingSystem": "Any",
   "isAccessibleForFree": true,
-  "url": "https://turkeyalert.com/",
-  "description": "Get an email when a Wild Turkey is reported on eBird within 25 miles of your town. Free wild turkey sighting alerts for any town in the US.",
+  "url": "{canonical_url}",
+  "description": "{description}",
   "author": {{"@type": "Person", "name": "Dan Staub", "url": "https://www.danstaub.com"}}
 }}
 </script>
@@ -363,10 +397,14 @@ label {{ font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transfo
 .faq summary::after {{ content: "+"; flex-shrink: 0; color: #8a5a2b; }}
 .faq details[open] summary::after {{ content: "\\2212"; color: #8a5a2b; }}
 .faq details p {{ color: #6b6560; font-size: 15px; line-height: 1.5; margin: 8px 0 4px; }}
+.sightings {{ margin-top: 28px; }}
+.sightings h2 {{ font-family: 'Switzer', Arial, sans-serif; font-size: 22px; margin: 16px 0 4px; }}
+.sightings ul {{ margin: 8px 0; padding-left: 20px; }}
+.sightings li {{ margin: 6px 0; font-size: 15px; line-height: 1.5; }}
 </style></head>
 <body>
 <div class="card">
-<h1><span class="turkey">🦃</span>Turkey Alert</h1>
+<h1><span class="turkey">🦃</span>{heading}</h1>
 <p>Get an email when a Wild Turkey is reported on eBird within 25 miles of each town or ZIP code you pick.</p>
 <p class="note">Turkeys are rare, so most weeks are quiet. Then one struts into town and you'll be the first to know.</p>
 {message}
@@ -383,9 +421,8 @@ label {{ font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transfo
 <input type="text" id="zip_code" name="zip_code" placeholder="e.g. 30075" inputmode="numeric" autocomplete="postal-code">
 <button type="submit">Notify me</button>
 </form>
-<div class="faq">
-<h2>Questions</h2>
-<details>
+{extra_section}<div class="faq">
+{faq_heading_html}{extra_faq_html}<details>
 <summary>How can I find wild turkeys near me?</summary>
 <p>Wild turkeys are reported by birders on eBird. Leave your email above and Turkey Alert will email you when one is reported within 25 miles of your town.</p>
 </details>
@@ -425,6 +462,99 @@ label {{ font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transfo
 """
 
 
+CAMBRIDGE_FAQ = [
+    ("Where are wild turkeys seen in Cambridge, MA?",
+     "Around Harvard Square and Harvard Yard, along Massachusetts Avenue, and on residential side streets between Harvard and Central Square. Sightings cluster where there is open grass and foot traffic."),
+    ("Why are there so many wild turkeys in Cambridge?",
+     "Turkeys were reintroduced across Massachusetts starting in the 1970s and adapted well to city life. The state now has an estimated 30,000 to 35,000 wild turkeys, and roughly half of the wild turkeys in the US live in cities or suburbs."),
+]
+
+_SIGHTINGS_CACHE = {}
+_SIGHTINGS_TTL = 1800  # 30 minutes, matches the poll interval
+
+
+def _display_loc(loc_name, town):
+    """Town-level location for display. eBird location names can contain
+    street addresses, so anything that looks like one falls back to the
+    town. Coordinates are never shown."""
+    loc_name = loc_name or ""
+    if re.match(r"^\d+\s", loc_name):
+        return town
+    if re.search(r"\b\d+\s+\S+\s+(St|Street|Ave|Avenue|Ln|Lane|Rd|Road|Dr|Drive|Ct|Court|Way|Blvd)\b", loc_name):
+        return town
+    return loc_name or town
+
+
+def fetch_recent_sightings(lat, lng):
+    """Recent Wild Turkey observations near a town, from eBird. Returns a
+    list of observations or []. Never raises: no key, a failed fetch, or
+    no sightings all mean the section is simply left off the page."""
+    api_key = os.environ.get("EBIRD_API_KEY", "")
+    if not api_key:
+        return []
+    url = (
+        "https://api.ebird.org/v2/data/obs/geo/recent/wiltur"
+        f"?lat={lat}&lng={lng}&dist=40&back=7"
+        "&maxResults=5&includeProvisional=false"
+    )
+    req = urllib.request.Request(url, headers={"x-ebirdapitoken": api_key, "Accept": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            return json.load(resp)
+    except Exception as e:
+        print(f"eBird sightings fetch failed for {lat},{lng}: {e}", file=sys.stderr)
+        return []
+
+
+def sightings_html(town, lat, lng):
+    """'Recently spotted near <town>' section, or '' when there is nothing
+    to show. Cached 30 minutes per town."""
+    import html
+    from datetime import datetime
+    now = time.time()
+    cached = _SIGHTINGS_CACHE.get(town)
+    if cached and now - cached[0] < _SIGHTINGS_TTL:
+        obs_list = cached[1]
+    else:
+        obs_list = fetch_recent_sightings(lat, lng)
+        _SIGHTINGS_CACHE[town] = (now, obs_list)
+    if not obs_list:
+        return ""
+    items = []
+    for o in obs_list[:5]:
+        count = o.get("howMany") or 1
+        loc = _display_loc(o.get("locName", ""), town)
+        try:
+            d = datetime.strptime(o.get("obsDt", "")[:10], "%Y-%m-%d")
+            when = f"{d.strftime('%b')} {d.day}, {d.year}"
+        except (ValueError, TypeError):
+            when = "recently"
+        noun = "Wild Turkeys" if count != 1 else "Wild Turkey"
+        items.append(f"<li><strong>{count} {noun}</strong> at {html.escape(loc)}, {when}.</li>")
+    body = "\n".join(items)
+    return (
+        f'<div class="sightings">\n<h2>Recently spotted near {html.escape(town)}</h2>\n<ul>\n{body}\n</ul>\n'
+        f'<p class="note">Spotted by birders on eBird in the last 7 days.</p>\n</div>\n'
+    )
+
+
+def town_page_cambridge():
+    """The Cambridge, MA programmatic page: the exact live page, with
+    Cambridge preselected, Cambridge-specific search tags, Cambridge
+    FAQ entries, and recent sightings near Cambridge."""
+    return page(
+        selected="Cambridge, MA",
+        title="Wild Turkey Sightings in Cambridge, MA | Turkey Alert",
+        description="Cambridge has some of the boldest urban turkeys in the country. Get a free email alert when a wild turkey is reported on eBird within 25 miles of Cambridge, MA.",
+        og_description="Get a free email alert when a wild turkey is reported on eBird within 25 miles of Cambridge, MA.",
+        canonical_url="https://turkeyalert.com/towns/cambridge-ma",
+        extra_faq=CAMBRIDGE_FAQ,
+        extra_section=sightings_html("Cambridge, MA", 42.3656347, -71.1040018),
+        show_faq_heading=False,
+        heading="Turkey Alert in Cambridge, MA",
+    )
+
+
 class Handler(BaseHTTPRequestHandler):
     def _send(self, html, status=200):
         self.send_response(status)
@@ -444,7 +574,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_response(200)
             self.send_header("Content-Type", "application/xml; charset=utf-8")
             self.end_headers()
-            self.wfile.write(b'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>https://turkeyalert.com/</loc><changefreq>weekly</changefreq></url>\n</urlset>\n')
+            self.wfile.write(b'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>https://turkeyalert.com/</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/cambridge-ma</loc><changefreq>weekly</changefreq></url>\n</urlset>\n')
             return
         if parsed.path == "/admin":
             import hmac
@@ -464,6 +594,10 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 msg = "<p>That email was not on the list.</p>"
             return self._send(page(msg))
+        if parsed.path == "/towns/cambridge-ma":
+            return self._send(town_page_cambridge())
+        if parsed.path.startswith("/towns/"):
+            return self._send("Not found", 404)
         # Prefill the email box when the link came from an alert email,
         # so adding another town is just pick a town and submit.
         prefill = urllib.parse.parse_qs(parsed.query).get("email", [""])[0].strip()
