@@ -701,16 +701,12 @@ def homepage_sightings_html():
     pages, so a homepage load never refetches a town fetched in the last
     30 minutes. Returns '' when there is nothing to show."""
     import html
-    from concurrent.futures import ThreadPoolExecutor
     from datetime import datetime
 
-    def fetch_one(item):
-        slug, (name, _desc) = item
+    results = []
+    for slug, (name, _desc) in TOWN_PAGES.items():
         lat, lng = TOWNS[name]
-        return slug, name, _cached_sightings(name, lat, lng)
-
-    with ThreadPoolExecutor(max_workers=5) as pool:
-        results = list(pool.map(fetch_one, TOWN_PAGES.items()))
+        results.append((slug, name, _cached_sightings(name, lat, lng)))
 
     all_obs = []
     for slug, name, obs_list in results:

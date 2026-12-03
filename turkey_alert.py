@@ -44,6 +44,7 @@ import json
 import os
 import re
 import sys
+import time
 import urllib.parse
 import urllib.request
 import urllib.error
@@ -134,8 +135,8 @@ def seed_location(lat, lng, dist_km=40):
     try:
         obs_list = fetch_turkeys(api_key, lat, lng, dist_km)
     except BaseException as e:
-        # fetch_turkeys calls sys.exit(1) on an eBird HTTP error, which
-        # is a SystemExit, not an Exception, so catch both here.
+        # fetch_turkeys returns [] on an eBird error now, so this is
+        # just a backstop for anything unexpected.
         print(f"Seed for {lat},{lng} failed: {e}", file=sys.stderr)
         return False
     seen, seeded_towns = load_state()
@@ -184,7 +185,10 @@ def fetch_turkeys(api_key, lat, lng, dist_km):
         print(f"eBird request failed for {lat},{lng}: HTTP {e.code} {e.reason}", file=sys.stderr)
         if e.code == 403:
             print("  403 usually means a missing/invalid eBird API key.", file=sys.stderr)
-        sys.exit(1)
+        return []
+    except urllib.error.URLError as e:
+        print(f"eBird request failed for {lat},{lng}: {e.reason}", file=sys.stderr)
+        return []
 
 
 def send_email(api_key, to_email, from_email, app_url, obs, town):
@@ -294,7 +298,10 @@ def main():
 
     seen, seeded_towns = load_state()
     total_new = 0
-    for (lat, lng, dist_km), group in groups.items():
+    for i, ((lat, lng, dist_km), group) in enumerate(groups.items()):
+        if i:
+            # eBird guideline is about 1 request per second max.
+            time.sleep(1)
         town = group[0]["town"]
         obs_list = fetch_turkeys(ebird_key, lat, lng, dist_km)
         new = [o for o in obs_list if f"{lat},{lng}:{o.get('subId')}" not in seen]
