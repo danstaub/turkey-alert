@@ -717,7 +717,7 @@ def sightings_html(town, lat, lng):
     body = _grouped_sightings_html(_group_items(obs_list, li_for))
     return (
         f'<div class="sightings">\n<h2>Recently spotted near {html.escape(town)}</h2>\n{body}\n'
-        f'<p class="note">Spotted by birders on eBird in the last 7 days.</p>\n</div>\n'
+        f'</div>\n'
     )
 
 
@@ -759,9 +759,9 @@ def homepage_sightings_html():
         return ""
     body = _grouped_sightings_html(groups)
     return (
-        '<div class="sightings">\n<h2>Recently spotted</h2>\n'
+        '<div class="sightings">\n<h2>Recently spotted on eBird</h2>\n'
         f"{body}\n"
-        '<p class="note">Spotted by birders on eBird in the last 7 days.</p>\n</div>\n'
+        '</div>\n'
     )
 
 
