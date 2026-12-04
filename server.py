@@ -456,6 +456,7 @@ label {{ font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transfo
 .sightings {{ margin-top: 28px; }}
 .sightings a {{ color: #8a5a2b; }}
 .sightings h2 {{ font-family: 'Switzer', Arial, sans-serif; font-size: 22px; margin: 16px 0 4px; }}
+.sightings h3 {{ font-family: 'Switzer', Arial, sans-serif; font-size: 16px; margin: 14px 0 2px; }}
 .sightings ul {{ margin: 8px 0; padding-left: 0; list-style: none; }}
 .sightings li {{ margin: 6px 0; font-size: 15px; line-height: 1.5; }}
 </style></head>
@@ -669,27 +670,53 @@ def _cached_sightings(town, lat, lng):
     return obs_list
 
 
+def _sighting_date(o):
+    """(group key, heading label) for an observation: e.g. ('2026-12-03',
+    'Dec 3'). Unparseable dates fall back to ('', 'Recently')."""
+    from datetime import datetime
+    try:
+        d = datetime.strptime(o.get("obsDt", "")[:10], "%Y-%m-%d")
+        return (o.get("obsDt", "")[:10], f"{d.strftime('%b')} {d.day}")
+    except (ValueError, TypeError):
+        return ("", "Recently")
+
+
+def _grouped_sightings_html(groups):
+    """groups: list of (heading label, [li, ...]) in newest-first order.
+    Each date gets one heading, so the date is shown once per group
+    instead of repeated on every line."""
+    parts = []
+    for label, items in groups:
+        parts.append(f"<h3>{label}</h3>\n<ul>\n" + "\n".join(items) + "\n</ul>")
+    return "\n".join(parts)
+
+
+def _group_items(obs_list, li_for):
+    """Group the first 5 observations by date, newest first. li_for(o)
+    builds one <li> without any date in it."""
+    groups = {}
+    for o in obs_list[:5]:
+        key, label = _sighting_date(o)
+        groups.setdefault(key, (label, []))[1].append(li_for(o))
+    return [(label, items) for label, items in groups.values()]
+
+
 def sightings_html(town, lat, lng):
     """'Recently spotted near <town>' section, or '' when there is nothing
     to show. Cached 30 minutes per town."""
     import html
-    from datetime import datetime
     obs_list = _cached_sightings(town, lat, lng)
     if not obs_list:
         return ""
-    items = []
-    for o in obs_list[:5]:
+
+    def li_for(o):
         count = o.get("howMany") or 1
-        try:
-            d = datetime.strptime(o.get("obsDt", "")[:10], "%Y-%m-%d")
-            when = f"{d.strftime('%b')} {d.day}, {d.year}"
-        except (ValueError, TypeError):
-            when = "recently"
         noun = "Wild Turkeys" if count != 1 else "Wild Turkey"
-        items.append(f"<li><strong>{count} {noun}</strong> on {when}.</li>")
-    body = "\n".join(items)
+        return f"<li><strong>{count} {noun}</strong>.</li>"
+
+    body = _grouped_sightings_html(_group_items(obs_list, li_for))
     return (
-        f'<div class="sightings">\n<h2>Recently spotted near {html.escape(town)}</h2>\n<ul>\n{body}\n</ul>\n'
+        f'<div class="sightings">\n<h2>Recently spotted near {html.escape(town)}</h2>\n{body}\n'
         f'<p class="note">Spotted by birders on eBird in the last 7 days.</p>\n</div>\n'
     )
 
@@ -712,26 +739,28 @@ def homepage_sightings_html():
         for o in obs_list:
             all_obs.append((o.get("obsDt", ""), slug, name, o))
     all_obs.sort(key=lambda t: t[0], reverse=True)
-    items = []
-    for _dt, slug, name, o in all_obs[:5]:
+
+    def li_for(entry):
+        _dt, slug, name, o = entry
         count = o.get("howMany") or 1
-        try:
-            d = datetime.strptime(o.get("obsDt", "")[:10], "%Y-%m-%d")
-            when = f"{d.strftime('%b')} {d.day}, {d.year}"
-        except (ValueError, TypeError):
-            when = "recently"
         noun = "Wild Turkeys" if count != 1 else "Wild Turkey"
-        items.append(
+        return (
             f"<li><strong>{count} {noun}</strong> in "
-            f'<a href="/towns/{html.escape(slug)}">{html.escape(name)}</a> '
-            f"on {when}.</li>"
+            f'<a href="/towns/{html.escape(slug)}">{html.escape(name)}</a>.</li>'
         )
-    if not items:
+
+    # Group by date while keeping each observation's town with it.
+    grouped = {}
+    for entry in all_obs[:5]:
+        key, label = _sighting_date(entry[3])
+        grouped.setdefault(key, (label, []))[1].append(li_for(entry))
+    groups = [(label, items) for label, items in grouped.values()]
+    if not groups:
         return ""
-    body = "\n".join(items)
+    body = _grouped_sightings_html(groups)
     return (
-        '<div class="sightings">\n<h2>Recently spotted</h2>\n<ul>\n'
-        f"{body}\n</ul>\n"
+        '<div class="sightings">\n<h2>Recently spotted</h2>\n'
+        f"{body}\n"
         '<p class="note">Spotted by birders on eBird in the last 7 days.</p>\n</div>\n'
     )
 
