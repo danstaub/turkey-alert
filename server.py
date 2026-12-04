@@ -455,7 +455,6 @@ label {{ font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transfo
 .faq details p {{ color: #6b6560; font-size: 15px; line-height: 1.5; margin: 8px 0 4px; }}
 .sightings {{ margin-top: 28px; }}
 .sightings a {{ color: #8a5a2b; }}
-.sightings li {{ white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
 .sightings h2 {{ font-family: 'Switzer', Arial, sans-serif; font-size: 22px; margin: 16px 0 4px; }}
 .sightings ul {{ margin: 8px 0; padding-left: 0; list-style: none; }}
 .sightings li {{ margin: 6px 0; font-size: 15px; line-height: 1.5; }}
