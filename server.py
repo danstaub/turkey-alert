@@ -672,11 +672,11 @@ def _cached_sightings(town, lat, lng):
 
 def _sighting_date(o):
     """(group key, heading label) for an observation: e.g. ('2026-12-03',
-    'Dec 3'). Unparseable dates fall back to ('', 'Recently')."""
+    'December 3'). Unparseable dates fall back to ('', 'Recently')."""
     from datetime import datetime
     try:
         d = datetime.strptime(o.get("obsDt", "")[:10], "%Y-%m-%d")
-        return (o.get("obsDt", "")[:10], f"{d.strftime('%b')} {d.day}")
+        return (o.get("obsDt", "")[:10], f"{d.strftime('%B')} {d.day}")
     except (ValueError, TypeError):
         return ("", "Recently")
 
