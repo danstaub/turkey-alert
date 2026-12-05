@@ -720,6 +720,12 @@ def sightings_html(town, lat, lng):
     def li_for(o):
         count = o.get("howMany") or 1
         noun = "Wild Turkeys" if count != 1 else "Wild Turkey"
+        sub = o.get("subId")
+        if sub:
+            return (
+                f'<li><a href="https://ebird.org/checklist/{html.escape(sub)}" '
+                f'target="_blank" rel="noopener"><strong>{count} {noun}</strong></a>.</li>'
+            )
         return f"<li><strong>{count} {noun}</strong>.</li>"
 
     body = _grouped_sightings_html(_group_items(obs_list, li_for))
@@ -752,8 +758,16 @@ def homepage_sightings_html():
         _dt, slug, name, o = entry
         count = o.get("howMany") or 1
         noun = "Wild Turkeys" if count != 1 else "Wild Turkey"
+        sub = o.get("subId")
+        if sub:
+            count_html = (
+                f'<a href="https://ebird.org/checklist/{html.escape(sub)}" '
+                f'target="_blank" rel="noopener"><strong>{count} {noun}</strong></a>'
+            )
+        else:
+            count_html = f"<strong>{count} {noun}</strong>"
         return (
-            f"<li><strong>{count} {noun}</strong> in "
+            f"<li>{count_html} in "
             f'<a href="/towns/{html.escape(slug)}">{html.escape(name)}</a>.</li>'
         )
 
