@@ -768,7 +768,7 @@ def homepage_sightings_html():
             count_html = f"<strong>{count} {noun}</strong>"
         return (
             f"<li>{count_html} in "
-            f'<a href="/towns/{html.escape(slug)}">{html.escape(name)}</a>.</li>'
+            f'<a href="/{html.escape(slug)}">{html.escape(name)}</a>.</li>'
         )
 
     # Group by date while keeping each observation's town with it.
@@ -796,7 +796,7 @@ def town_page_cambridge():
         title="Wild Turkey Sightings in Cambridge, MA | Turkey Alert",
         description="Cambridge has some of the boldest urban turkeys in the country. Get a free email alert when a wild turkey is reported on eBird within 25 miles of Cambridge, MA.",
         og_description="Get a free email alert when a wild turkey is reported on eBird within 25 miles of Cambridge, MA.",
-        canonical_url="https://turkeyalert.com/towns/cambridge-ma",
+        canonical_url="https://turkeyalert.com/cambridge-ma",
         extra_faq=CAMBRIDGE_FAQ,
         extra_section=sightings_html("Cambridge, MA", 42.3656347, -71.1040018),
         show_faq_heading=False,
@@ -812,7 +812,7 @@ def town_page_staten_island():
         title="Wild Turkey Sightings in Staten Island, NY | Turkey Alert",
         description="Hundreds of wild turkeys roam Staten Island. Get a free email alert when a wild turkey is reported on eBird within 25 miles of Staten Island, NY.",
         og_description="Get a free email alert when a wild turkey is reported on eBird within 25 miles of Staten Island, NY.",
-        canonical_url="https://turkeyalert.com/towns/staten-island-ny",
+        canonical_url="https://turkeyalert.com/staten-island-ny",
         extra_faq=STATEN_ISLAND_FAQ,
         extra_section=sightings_html("Staten Island, NY", 40.5834557, -74.1496048),
         show_faq_heading=False,
@@ -828,7 +828,7 @@ def town_page_rochester():
         title="Wild Turkey Sightings in Rochester, NY | Turkey Alert",
         description="Genny the turkey roams Genesee Park in Rochester. Get a free email alert when a wild turkey is reported on eBird within 25 miles of Rochester, NY.",
         og_description="Get a free email alert when a wild turkey is reported on eBird within 25 miles of Rochester, NY.",
-        canonical_url="https://turkeyalert.com/towns/rochester-ny",
+        canonical_url="https://turkeyalert.com/rochester-ny",
         extra_faq=ROCHESTER_FAQ,
         extra_section=sightings_html("Rochester, NY", 43.1572850, -77.6152140),
         show_faq_heading=False,
@@ -844,7 +844,7 @@ def town_page_winthrop_harbor():
         title="Wild Turkey Sightings in Winthrop Harbor, IL | Turkey Alert",
         description="Seven wild turkeys locals call the Magnificent Seven strut through Winthrop Harbor. Get a free email alert when a wild turkey is reported on eBird within 25 miles of Winthrop Harbor, IL.",
         og_description="Get a free email alert when a wild turkey is reported on eBird within 25 miles of Winthrop Harbor, IL.",
-        canonical_url="https://turkeyalert.com/towns/winthrop-harbor-il",
+        canonical_url="https://turkeyalert.com/winthrop-harbor-il",
         extra_faq=WINTHROP_HARBOR_FAQ,
         extra_section=sightings_html("Winthrop Harbor, IL", 42.4789340, -87.8238485),
         show_faq_heading=False,
@@ -860,7 +860,7 @@ def town_page_evanston():
         title="Wild Turkey Sightings in Evanston, IL | Turkey Alert",
         description="Wild turkeys have been spotted around Evanston. Get a free email alert when a wild turkey is reported on eBird within 25 miles of Evanston, IL.",
         og_description="Get a free email alert when a wild turkey is reported on eBird within 25 miles of Evanston, IL.",
-        canonical_url="https://turkeyalert.com/towns/evanston-il",
+        canonical_url="https://turkeyalert.com/evanston-il",
         extra_faq=EVANSTON_FAQ,
         extra_section=sightings_html("Evanston, IL", 42.0470043, -87.6846053),
         show_faq_heading=False,
@@ -876,7 +876,7 @@ def town_page_beverly():
         title="Wild Turkey Sightings in Beverly, Chicago, IL | Turkey Alert",
         description="Wild turkeys have been spotted in Beverly, Chicago. Get a free email alert when a wild turkey is reported on eBird within 25 miles of Beverly, Chicago, IL.",
         og_description="Get a free email alert when a wild turkey is reported on eBird within 25 miles of Beverly, Chicago, IL.",
-        canonical_url="https://turkeyalert.com/towns/beverly-il",
+        canonical_url="https://turkeyalert.com/beverly-il",
         extra_faq=BEVERLY_FAQ,
         extra_section=sightings_html("Beverly, Chicago, IL", 41.7181532, -87.6717674),
         show_faq_heading=False,
@@ -892,7 +892,7 @@ def town_page_south_holland():
         title="Wild Turkey Sightings in South Holland, IL | Turkey Alert",
         description="Turkeys roam the woodland clearings around Sand Ridge Nature Center. Get a free email alert when a wild turkey is reported on eBird within 25 miles of South Holland, IL.",
         og_description="Get a free email alert when a wild turkey is reported on eBird within 25 miles of South Holland, IL.",
-        canonical_url="https://turkeyalert.com/towns/south-holland-il",
+        canonical_url="https://turkeyalert.com/south-holland-il",
         extra_faq=SOUTH_HOLLAND_FAQ,
         extra_section=sightings_html("South Holland, IL", 41.6008681, -87.6069894),
         show_faq_heading=False,
@@ -908,7 +908,7 @@ def town_page_bull_valley():
         title="Wild Turkey Sightings in Bull Valley, IL | Turkey Alert",
         description="In Bull Valley, the turkeys rule the road. Get a free email alert when a wild turkey is reported on eBird within 25 miles of Bull Valley, IL.",
         og_description="Get a free email alert when a wild turkey is reported on eBird within 25 miles of Bull Valley, IL.",
-        canonical_url="https://turkeyalert.com/towns/bull-valley-il",
+        canonical_url="https://turkeyalert.com/bull-valley-il",
         extra_faq=BULL_VALLEY_FAQ,
         extra_section=sightings_html("Bull Valley, IL", 42.3205773, -88.3550887),
         show_faq_heading=False,
@@ -924,7 +924,7 @@ def town_page_pittsburgh():
         title="Wild Turkey Sightings in Pittsburgh, PA | Turkey Alert",
         description="A flock in Pittsburgh's Brighton Heights has been chasing pedestrians. Get a free email alert when a wild turkey is reported on eBird within 25 miles of Pittsburgh, PA.",
         og_description="Get a free email alert when a wild turkey is reported on eBird within 25 miles of Pittsburgh, PA.",
-        canonical_url="https://turkeyalert.com/towns/pittsburgh-pa",
+        canonical_url="https://turkeyalert.com/pittsburgh-pa",
         extra_faq=PITTSBURGH_FAQ,
         extra_section=sightings_html("Pittsburgh, PA", 40.4406968, -80.0025666),
         show_faq_heading=False,
@@ -940,7 +940,7 @@ def town_page_minneapolis():
         title="Wild Turkey Sightings in Minneapolis, MN | Turkey Alert",
         description="Wild turkeys roam Minneapolis backyards and streets. Get a free email alert when a wild turkey is reported on eBird within 25 miles of Minneapolis, MN.",
         og_description="Get a free email alert when a wild turkey is reported on eBird within 25 miles of Minneapolis, MN.",
-        canonical_url="https://turkeyalert.com/towns/minneapolis-mn",
+        canonical_url="https://turkeyalert.com/minneapolis-mn",
         extra_faq=MINNEAPOLIS_FAQ,
         extra_section=sightings_html("Minneapolis, MN", 44.9772995, -93.2654692),
         show_faq_heading=False,
@@ -956,7 +956,7 @@ def town_page_toms_river():
         title="Wild Turkey Sightings in Toms River, NJ | Turkey Alert",
         description="A flock of 40 to 60 turkeys roams Holiday City in Toms River. Get a free email alert when a wild turkey is reported on eBird within 25 miles of Toms River, NJ.",
         og_description="Get a free email alert when a wild turkey is reported on eBird within 25 miles of Toms River, NJ.",
-        canonical_url="https://turkeyalert.com/towns/toms-river-nj",
+        canonical_url="https://turkeyalert.com/toms-river-nj",
         extra_faq=TOMS_RIVER_FAQ,
         extra_section=sightings_html("Toms River, NJ", 39.9528389, -74.1967410),
         show_faq_heading=False,
@@ -972,7 +972,7 @@ def town_page_ava():
         title="Wild Turkey Sightings in Ava, MO | Turkey Alert",
         description="Ava sits in the Missouri Ozarks at the edge of the Mark Twain National Forest. Get a free email alert when a wild turkey is reported on eBird within 25 miles of Ava, MO.",
         og_description="Get a free email alert when a wild turkey is reported on eBird within 25 miles of Ava, MO.",
-        canonical_url="https://turkeyalert.com/towns/ava-mo",
+        canonical_url="https://turkeyalert.com/ava-mo",
         extra_faq=AVA_FAQ,
         extra_section=sightings_html("Ava, MO", 36.9519236, -92.6600096),
         show_faq_heading=False,
@@ -988,7 +988,7 @@ def town_page_springfield():
         title="Wild Turkey Sightings in Springfield, MO | Turkey Alert",
         description="Springfield sits in the Missouri Ozarks, with turkeys at the Conservation Nature Center and Wilson's Creek National Battlefield. Get a free email alert when a wild turkey is reported on eBird within 25 miles of Springfield, MO.",
         og_description="Get a free email alert when a wild turkey is reported on eBird within 25 miles of Springfield, MO.",
-        canonical_url="https://turkeyalert.com/towns/springfield-mo",
+        canonical_url="https://turkeyalert.com/springfield-mo",
         extra_faq=SPRINGFIELD_FAQ,
         extra_section=sightings_html("Springfield, MO", 37.2081729, -93.2922715),
         show_faq_heading=False,
@@ -1004,7 +1004,7 @@ def town_page_custer():
         title="Wild Turkey Sightings in Custer, SD | Turkey Alert",
         description="Custer sits in the Black Hills of South Dakota. Get a free email alert when a wild turkey is reported on eBird within 25 miles of Custer, SD.",
         og_description="Get a free email alert when a wild turkey is reported on eBird within 25 miles of Custer, SD.",
-        canonical_url="https://turkeyalert.com/towns/custer-sd",
+        canonical_url="https://turkeyalert.com/custer-sd",
         extra_faq=CUSTER_FAQ,
         extra_section=sightings_html("Custer, SD", 43.7666510, -103.5988060),
         show_faq_heading=False,
@@ -1020,7 +1020,7 @@ def town_page_kerrville():
         title="Wild Turkey Sightings in Kerrville, TX | Turkey Alert",
         description="Kerrville sits in the Texas Hill Country along the Guadalupe River. Get a free email alert when a wild turkey is reported on eBird within 25 miles of Kerrville, TX.",
         og_description="Get a free email alert when a wild turkey is reported on eBird within 25 miles of Kerrville, TX.",
-        canonical_url="https://turkeyalert.com/towns/kerrville-tx",
+        canonical_url="https://turkeyalert.com/kerrville-tx",
         extra_faq=KERRVILLE_FAQ,
         extra_section=sightings_html("Kerrville, TX", 30.0484690, -99.1399464),
         show_faq_heading=False,
@@ -1036,7 +1036,7 @@ def town_page_ocala():
         title="Wild Turkey Sightings in Ocala, FL | Turkey Alert",
         description="Ocala sits next to the Ocala National Forest in central Florida. Get a free email alert when a wild turkey is reported on eBird within 25 miles of Ocala, FL.",
         og_description="Get a free email alert when a wild turkey is reported on eBird within 25 miles of Ocala, FL.",
-        canonical_url="https://turkeyalert.com/towns/ocala-fl",
+        canonical_url="https://turkeyalert.com/ocala-fl",
         extra_faq=OCALA_FAQ,
         extra_section=sightings_html("Ocala, FL", 29.1871986, -82.1400923),
         show_faq_heading=False,
@@ -1052,7 +1052,7 @@ def town_page_kane():
         title="Wild Turkey Sightings in Kane, PA | Turkey Alert",
         description="Kane sits in the Allegheny National Forest in northwest Pennsylvania. Get a free email alert when a wild turkey is reported on eBird within 25 miles of Kane, PA.",
         og_description="Get a free email alert when a wild turkey is reported on eBird within 25 miles of Kane, PA.",
-        canonical_url="https://turkeyalert.com/towns/kane-pa",
+        canonical_url="https://turkeyalert.com/kane-pa",
         extra_faq=KANE_FAQ,
         extra_section=sightings_html("Kane, PA", 41.6628394, -78.8111427),
         show_faq_heading=False,
@@ -1068,7 +1068,7 @@ def town_page_emporia():
         title="Wild Turkey Sightings in Emporia, KS | Turkey Alert",
         description="Emporia sits in the Flint Hills of Kansas. Get a free email alert when a wild turkey is reported on eBird within 25 miles of Emporia, KS.",
         og_description="Get a free email alert when a wild turkey is reported on eBird within 25 miles of Emporia, KS.",
-        canonical_url="https://turkeyalert.com/towns/emporia-ks",
+        canonical_url="https://turkeyalert.com/emporia-ks",
         extra_faq=EMPORIA_FAQ,
         extra_section=sightings_html("Emporia, KS", 38.4040054, -96.1816230),
         show_faq_heading=False,
@@ -1084,7 +1084,7 @@ def town_page_talladega():
         title="Wild Turkey Sightings in Talladega, AL | Turkey Alert",
         description="Talladega sits next to the Talladega National Forest in Alabama. Get a free email alert when a wild turkey is reported on eBird within 25 miles of Talladega, AL.",
         og_description="Get a free email alert when a wild turkey is reported on eBird within 25 miles of Talladega, AL.",
-        canonical_url="https://turkeyalert.com/towns/talladega-al",
+        canonical_url="https://turkeyalert.com/talladega-al",
         extra_faq=TALLADEGA_FAQ,
         extra_section=sightings_html("Talladega, AL", 33.4332833, -86.0986310),
         show_faq_heading=False,
@@ -1100,7 +1100,7 @@ def town_page_black_river_falls():
         title="Wild Turkey Sightings in Black River Falls, WI | Turkey Alert",
         description="Black River Falls sits next to the Black River State Forest in Wisconsin. Get a free email alert when a wild turkey is reported on eBird within 25 miles of Black River Falls, WI.",
         og_description="Get a free email alert when a wild turkey is reported on eBird within 25 miles of Black River Falls, WI.",
-        canonical_url="https://turkeyalert.com/towns/black-river-falls-wi",
+        canonical_url="https://turkeyalert.com/black-river-falls-wi",
         extra_faq=BLACK_RIVER_FALLS_FAQ,
         extra_section=sightings_html("Black River Falls, WI", 44.2952152, -90.8484137),
         show_faq_heading=False,
@@ -1182,7 +1182,7 @@ def towns_index():
         icon = STATE_ICONS.get(state, "")
         items += (f'<li><svg class="state-icon" viewBox="0 0 100 100" aria-hidden="true">'
                   f'<path d="{icon}" fill-rule="evenodd"/></svg>'
-                  f'<a href="/towns/{html.escape(slug)}">{html.escape(name)}</a></li>\n')
+                  f'<a href="/{html.escape(slug)}">{html.escape(name)}</a></li>\n')
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1236,7 +1236,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_response(200)
             self.send_header("Content-Type", "application/xml; charset=utf-8")
             self.end_headers()
-            self.wfile.write(b'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>https://turkeyalert.com/</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/cambridge-ma</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/staten-island-ny</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/rochester-ny</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/winthrop-harbor-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/evanston-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/beverly-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/south-holland-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/bull-valley-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/pittsburgh-pa</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/minneapolis-mn</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/toms-river-nj</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/ava-mo</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/springfield-mo</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/custer-sd</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/kerrville-tx</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/ocala-fl</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/kane-pa</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/emporia-ks</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/talladega-al</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/black-river-falls-wi</loc><changefreq>weekly</changefreq></url>\n</urlset>\n')
+            self.wfile.write(b'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>https://turkeyalert.com/</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/cambridge-ma</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/staten-island-ny</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/rochester-ny</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/winthrop-harbor-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/evanston-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/beverly-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/south-holland-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/bull-valley-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/pittsburgh-pa</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/minneapolis-mn</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/toms-river-nj</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/ava-mo</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/springfield-mo</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/custer-sd</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/kerrville-tx</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/ocala-fl</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/kane-pa</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/emporia-ks</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/talladega-al</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/black-river-falls-wi</loc><changefreq>weekly</changefreq></url>\n</urlset>\n')
             return
         if parsed.path == "/admin":
             import hmac
@@ -1258,47 +1258,55 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(page(msg))
         if parsed.path == "/towns":
             return self._send(towns_index())
-        if parsed.path == "/towns/cambridge-ma":
+        if parsed.path == "/cambridge-ma":
             return self._send(town_page_cambridge())
-        if parsed.path == "/towns/staten-island-ny":
+        if parsed.path == "/staten-island-ny":
             return self._send(town_page_staten_island())
-        if parsed.path == "/towns/rochester-ny":
+        if parsed.path == "/rochester-ny":
             return self._send(town_page_rochester())
-        if parsed.path == "/towns/winthrop-harbor-il":
+        if parsed.path == "/winthrop-harbor-il":
             return self._send(town_page_winthrop_harbor())
-        if parsed.path == "/towns/evanston-il":
+        if parsed.path == "/evanston-il":
             return self._send(town_page_evanston())
-        if parsed.path == "/towns/beverly-il":
+        if parsed.path == "/beverly-il":
             return self._send(town_page_beverly())
-        if parsed.path == "/towns/south-holland-il":
+        if parsed.path == "/south-holland-il":
             return self._send(town_page_south_holland())
-        if parsed.path == "/towns/bull-valley-il":
+        if parsed.path == "/bull-valley-il":
             return self._send(town_page_bull_valley())
-        if parsed.path == "/towns/pittsburgh-pa":
+        if parsed.path == "/pittsburgh-pa":
             return self._send(town_page_pittsburgh())
-        if parsed.path == "/towns/minneapolis-mn":
+        if parsed.path == "/minneapolis-mn":
             return self._send(town_page_minneapolis())
-        if parsed.path == "/towns/toms-river-nj":
+        if parsed.path == "/toms-river-nj":
             return self._send(town_page_toms_river())
-        if parsed.path == "/towns/ava-mo":
+        if parsed.path == "/ava-mo":
             return self._send(town_page_ava())
-        if parsed.path == "/towns/springfield-mo":
+        if parsed.path == "/springfield-mo":
             return self._send(town_page_springfield())
-        if parsed.path == "/towns/custer-sd":
+        if parsed.path == "/custer-sd":
             return self._send(town_page_custer())
-        if parsed.path == "/towns/kerrville-tx":
+        if parsed.path == "/kerrville-tx":
             return self._send(town_page_kerrville())
-        if parsed.path == "/towns/ocala-fl":
+        if parsed.path == "/ocala-fl":
             return self._send(town_page_ocala())
-        if parsed.path == "/towns/kane-pa":
+        if parsed.path == "/kane-pa":
             return self._send(town_page_kane())
-        if parsed.path == "/towns/emporia-ks":
+        if parsed.path == "/emporia-ks":
             return self._send(town_page_emporia())
-        if parsed.path == "/towns/talladega-al":
+        if parsed.path == "/talladega-al":
             return self._send(town_page_talladega())
-        if parsed.path == "/towns/black-river-falls-wi":
+        if parsed.path == "/black-river-falls-wi":
             return self._send(town_page_black_river_falls())
         if parsed.path.startswith("/towns/"):
+            # Old town URLs redirect to the short form, so links and
+            # search results pointing at /towns/<slug> keep working.
+            slug = parsed.path[len("/towns/"):]
+            if slug in TOWN_PAGES:
+                self.send_response(301)
+                self.send_header("Location", f"/{slug}")
+                self.end_headers()
+                return
             return self._send("Not found", 404)
         # Prefill the email box when the link came from an alert email,
         # so adding another town is just pick a town and submit.
