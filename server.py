@@ -137,6 +137,7 @@ TOWNS = {
     "Minneapolis, MN": (44.9772995, -93.2654692),
     "Toms River, NJ": (39.9528389, -74.1967410),
     "Ava, MO": (36.9519236, -92.6600096),
+    "Springfield, MO": (37.2081729, -93.2922715),
     "Custer, SD": (43.7666510, -103.5988060),
     "Kerrville, TX": (30.0484690, -99.1399464),
     "Ocala, FL": (29.1871986, -82.1400923),
@@ -585,6 +586,13 @@ AVA_FAQ = [
      WHY_NATIONAL),
 ]
 
+SPRINGFIELD_FAQ = [
+    ("Where are wild turkeys seen in Springfield, MO?",
+     "Around the Springfield Conservation Nature Center and Wilson's Creek National Battlefield, in oak-hickory woods, glades, and along trails, plus yards and clearings around Lake Springfield. Sightings cluster at forest edges, in clearings, and along quiet roads."),
+    ("Why are there so many wild turkeys in Springfield?",
+     WHY_NATIONAL),
+]
+
 CUSTER_FAQ = [
     ("Where are wild turkeys seen in Custer, SD?",
      "Around Custer and the Black Hills, in pine forest and meadows, and along roads near Custer State Park. Sightings cluster at forest edges, in clearings, and along quiet roads."),
@@ -959,6 +967,22 @@ def town_page_ava():
     )
 
 
+def town_page_springfield():
+    """The Springfield, MO programmatic page, same pattern as Cambridge."""
+    return page(
+        selected="Springfield, MO",
+        title="Wild Turkey Sightings in Springfield, MO | Turkey Alert",
+        description="Springfield sits in the Missouri Ozarks, with turkeys at the Conservation Nature Center and Wilson's Creek National Battlefield. Get a free email alert when a wild turkey is reported on eBird within 25 miles of Springfield, MO.",
+        og_description="Get a free email alert when a wild turkey is reported on eBird within 25 miles of Springfield, MO.",
+        canonical_url="https://turkeyalert.com/towns/springfield-mo",
+        extra_faq=SPRINGFIELD_FAQ,
+        extra_section=sightings_html("Springfield, MO", 37.2081729, -93.2922715),
+        show_faq_heading=False,
+        heading="Turkey Alert in Springfield, MO",
+        include_generic_faq=False,
+    )
+
+
 def town_page_custer():
     """The Custer, SD programmatic page, same pattern as Cambridge."""
     return page(
@@ -1098,6 +1122,8 @@ TOWN_PAGES = {
                       "Wild Turkey Sightings in Toms River, NJ"),
     "ava-mo": ("Ava, MO",
                "Wild Turkey Sightings in Ava, MO"),
+    "springfield-mo": ("Springfield, MO",
+                       "Wild Turkey Sightings in Springfield, MO"),
     "custer-sd": ("Custer, SD",
                   "Wild Turkey Sightings in Custer, SD"),
     "kerrville-tx": ("Kerrville, TX",
@@ -1196,7 +1222,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_response(200)
             self.send_header("Content-Type", "application/xml; charset=utf-8")
             self.end_headers()
-            self.wfile.write(b'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>https://turkeyalert.com/</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/cambridge-ma</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/staten-island-ny</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/rochester-ny</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/winthrop-harbor-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/evanston-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/beverly-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/south-holland-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/bull-valley-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/pittsburgh-pa</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/minneapolis-mn</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/toms-river-nj</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/ava-mo</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/custer-sd</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/kerrville-tx</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/ocala-fl</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/kane-pa</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/emporia-ks</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/talladega-al</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/black-river-falls-wi</loc><changefreq>weekly</changefreq></url>\n</urlset>\n')
+            self.wfile.write(b'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>https://turkeyalert.com/</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/cambridge-ma</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/staten-island-ny</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/rochester-ny</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/winthrop-harbor-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/evanston-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/beverly-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/south-holland-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/bull-valley-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/pittsburgh-pa</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/minneapolis-mn</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/toms-river-nj</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/ava-mo</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/springfield-mo</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/custer-sd</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/kerrville-tx</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/ocala-fl</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/kane-pa</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/emporia-ks</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/talladega-al</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns/black-river-falls-wi</loc><changefreq>weekly</changefreq></url>\n</urlset>\n')
             return
         if parsed.path == "/admin":
             import hmac
@@ -1242,6 +1268,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(town_page_toms_river())
         if parsed.path == "/towns/ava-mo":
             return self._send(town_page_ava())
+        if parsed.path == "/towns/springfield-mo":
+            return self._send(town_page_springfield())
         if parsed.path == "/towns/custer-sd":
             return self._send(town_page_custer())
         if parsed.path == "/towns/kerrville-tx":
