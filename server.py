@@ -642,6 +642,13 @@ BLACK_RIVER_FALLS_FAQ = [
      WHY_NATIONAL),
 ]
 
+CHARLOTTE_FAQ = [
+    ("Where are wild turkeys seen in Charlotte, NC?",
+     "Around the north side, near Huntersville and Lake Norman: Killian Farm Road, the Torrence Creek Greenway, and Cowan's Ford Wildlife Refuge. Wild turkeys are rare in Mecklenburg County, so a sighting here is a good one. Sightings cluster where there is open grass and foot traffic."),
+    ("Why are there wild turkeys in Charlotte, NC?",
+     "Wild turkeys were nearly wiped out in North Carolina by the early 1900s, down to about 2,000 birds statewide by 1970. The NC Wildlife Resources Commission then spent 50 years trapping and moving wild turkeys to new ground, 6,031 birds to 358 sites, and the population is now about 270,000 across all 100 counties."),
+]
+
 _SIGHTINGS_CACHE = {}
 _SIGHTINGS_TTL = 1800  # 30 minutes, matches the poll interval
 
@@ -1109,6 +1116,22 @@ def town_page_black_river_falls():
     )
 
 
+def town_page_charlotte():
+    """The Charlotte, NC programmatic page, same pattern as Cambridge."""
+    return page(
+        selected="Charlotte, NC",
+        title="Wild Turkey Sightings in Charlotte, NC | Turkey Alert",
+        description="Charlotte sits in the North Carolina Piedmont, with turkeys on the north side near Huntersville and Lake Norman. Get a free email alert when a wild turkey is reported on eBird within 25 miles of Charlotte, NC.",
+        og_description="Get a free email alert when a wild turkey is reported on eBird within 25 miles of Charlotte, NC.",
+        canonical_url="https://turkeyalert.com/charlotte-nc",
+        extra_faq=CHARLOTTE_FAQ,
+        extra_section=sightings_html("Charlotte, NC", 35.2271, -80.8431),
+        show_faq_heading=False,
+        heading="Turkey Alert in Charlotte, NC",
+        include_generic_faq=False,
+    )
+
+
 # Towns with a programmatic page: slug -> (display name, one-line description).
 # The /towns index lists these; add a town here when its page exists.
 TOWN_PAGES = {
@@ -1152,6 +1175,8 @@ TOWN_PAGES = {
                      "Wild Turkey Sightings in Talladega, AL"),
     "black-river-falls-wi": ("Black River Falls, WI",
                              "Wild Turkey Sightings in Black River Falls, WI"),
+    "charlotte-nc": ("Charlotte, NC",
+                     "Wild Turkey Sightings in Charlotte, NC"),
 }
 
 # Small state-outline icons for the /towns index, generated from
@@ -1169,7 +1194,8 @@ STATE_ICONS = {
     "FL": "M29.9,14.5L35.8,14.4L37.5,17.9L54.0,18.7L69.6,19.6L70.1,22.2L71.6,22.2L72.1,19.7L71.7,17.5L72.8,16.5L75.6,17.5L78.9,18.0L79.6,23.2L81.2,29.1L84.7,36.9L90.0,45.2L89.2,45.8L89.5,49.6L91.8,53.9L95.3,62.6L96.0,65.3L95.9,68.1L94.6,78.1L93.5,78.3L92.3,81.4L92.7,82.4L90.4,84.7L89.4,84.1L87.2,85.1L83.3,85.6L82.2,84.3L82.7,82.5L80.0,77.1L77.9,76.1L76.0,76.8L74.6,73.9L74.2,71.4L71.7,68.7L71.1,66.9L71.5,64.3L70.1,63.9L70.4,65.4L69.2,65.8L65.3,59.2L63.8,57.6L67.4,52.7L65.0,53.0L63.5,54.5L61.9,52.1L64.0,45.5L64.4,40.0L62.9,38.7L62.5,36.9L60.1,36.5L57.4,33.6L55.2,32.4L55.1,30.6L53.6,29.9L52.3,27.9L47.7,25.3L43.6,25.9L43.8,27.7L42.5,27.4L37.5,29.7L32.1,30.2L32.2,28.9L31.0,27.3L24.7,23.7L20.2,22.2L16.1,21.8L12.7,22.0L5.4,23.2L7.2,21.4L6.3,20.4L6.7,18.4L4.0,16.1L4.4,14.5L29.9,14.5Z",
     "KS": "M5.8,31.4L87.4,31.4L88.6,32.6L92.6,33.5L89.8,37.1L91.4,38.3L93.4,41.2L96.0,41.8L95.9,68.5L28.3,68.5L4.1,68.6L4.0,31.4L5.8,31.4Z",
     "AL": "M36.9,4.0L70.8,4.3L74.2,21.0L78.9,45.4L81.2,50.8L83.3,53.9L82.4,55.8L84.7,57.0L81.4,59.4L81.5,61.9L79.8,65.2L81.7,71.0L80.3,76.1L82.4,81.4L72.9,81.5L32.2,81.5L31.6,84.0L35.9,87.7L35.2,90.9L36.6,92.5L33.8,95.4L31.1,96.0L26.3,92.8L25.7,88.1L24.2,87.5L22.4,91.1L21.8,94.6L16.8,93.7L15.3,64.1L19.8,27.3L22.5,6.1L20.5,4.1L36.9,4.0Z",
-    "WI": "M42.8,21.0L45.7,22.0L47.5,24.7L63.6,27.8L70.4,30.2L72.4,29.6L79.1,31.2L80.9,33.2L84.2,35.1L84.0,37.8L82.6,40.0L86.3,40.3L84.8,42.6L87.2,44.2L86.6,46.1L83.6,46.4L81.0,50.0L80.1,52.5L81.9,53.0L84.3,51.3L86.9,48.2L90.1,47.0L92.7,43.1L96.0,42.2L95.7,44.3L93.5,46.2L89.1,52.7L87.9,56.3L88.0,58.9L86.4,59.8L84.9,63.3L85.4,66.3L84.0,68.3L82.1,73.2L82.6,77.1L84.5,80.5L83.9,85.1L68.4,85.1L39.3,84.8L38.2,82.8L32.6,81.0L31.4,78.5L30.9,75.0L32.7,73.1L30.4,71.6L30.2,69.2L29.4,67.4L29.8,64.9L26.8,61.5L24.3,60.9L19.8,58.2L19.1,56.2L14.2,54.4L12.6,52.7L9.3,52.5L5.2,49.6L6.3,43.8L6.0,41.2L7.8,38.8L5.8,36.8L4.0,36.6L4.3,34.4L7.9,31.0L12.3,29.7L13.3,28.8L13.3,19.5L16.5,18.2L17.7,18.9L21.2,19.1L32.1,16.4L36.2,14.9L37.6,16.0L35.4,18.1L40.6,20.8L42.8,21.0Z"
+    "WI": "M42.8,21.0L45.7,22.0L47.5,24.7L63.6,27.8L70.4,30.2L72.4,29.6L79.1,31.2L80.9,33.2L84.2,35.1L84.0,37.8L82.6,40.0L86.3,40.3L84.8,42.6L87.2,44.2L86.6,46.1L83.6,46.4L81.0,50.0L80.1,52.5L81.9,53.0L84.3,51.3L86.9,48.2L90.1,47.0L92.7,43.1L96.0,42.2L95.7,44.3L93.5,46.2L89.1,52.7L87.9,56.3L88.0,58.9L86.4,59.8L84.9,63.3L85.4,66.3L84.0,68.3L82.1,73.2L82.6,77.1L84.5,80.5L83.9,85.1L68.4,85.1L39.3,84.8L38.2,82.8L32.6,81.0L31.4,78.5L30.9,75.0L32.7,73.1L30.4,71.6L30.2,69.2L29.4,67.4L29.8,64.9L26.8,61.5L24.3,60.9L19.8,58.2L19.1,56.2L14.2,54.4L12.6,52.7L9.3,52.5L5.2,49.6L6.3,43.8L6.0,41.2L7.8,38.8L5.8,36.8L4.0,36.6L4.3,34.4L7.9,31.0L12.3,29.7L13.3,28.8L13.3,19.5L16.5,18.2L17.7,18.9L21.2,19.1L32.1,16.4L36.2,14.9L37.6,16.0L35.4,18.1L40.6,20.8L42.8,21.0Z",
+    "NC": "M39.7,35.6L47.0,35.8L55.4,35.9L94.4,35.7L95.6,40.0L92.6,39.6L88.6,40.8L88.0,41.4L85.6,41.5L85.8,42.3L88.7,41.8L92.3,41.7L93.4,42.7L95.3,42.3L96.0,44.9L95.4,46.1L94.1,46.2L91.4,48.9L87.8,49.0L87.2,50.8L88.7,52.6L90.0,53.0L87.7,55.9L85.8,55.6L82.4,55.9L80.0,56.5L76.3,58.6L73.4,61.3L71.9,64.7L69.6,63.9L65.8,64.6L53.7,54.4L41.7,54.2L41.8,53.0L40.2,51.2L39.1,51.8L39.0,50.7L25.8,50.2L22.9,50.6L20.6,51.6L16.9,52.3L11.5,52.5L4.0,52.4L4.3,49.9L6.4,49.7L7.2,47.9L9.9,46.3L12.8,46.3L15.4,44.6L18.2,44.1L20.5,41.7L22.0,41.0L22.3,42.0L26.5,40.0L28.4,40.4L29.8,38.4L31.8,37.8L32.2,35.3L39.7,35.6Z",
 }
 
 
@@ -1236,7 +1262,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_response(200)
             self.send_header("Content-Type", "application/xml; charset=utf-8")
             self.end_headers()
-            self.wfile.write(b'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>https://turkeyalert.com/</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/cambridge-ma</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/staten-island-ny</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/rochester-ny</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/winthrop-harbor-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/evanston-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/beverly-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/south-holland-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/bull-valley-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/pittsburgh-pa</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/minneapolis-mn</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/toms-river-nj</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/ava-mo</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/springfield-mo</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/custer-sd</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/kerrville-tx</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/ocala-fl</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/kane-pa</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/emporia-ks</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/talladega-al</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/black-river-falls-wi</loc><changefreq>weekly</changefreq></url>\n</urlset>\n')
+            self.wfile.write(b'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>https://turkeyalert.com/</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/cambridge-ma</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/staten-island-ny</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/rochester-ny</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/winthrop-harbor-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/evanston-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/beverly-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/south-holland-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/bull-valley-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/pittsburgh-pa</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/minneapolis-mn</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/toms-river-nj</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/ava-mo</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/springfield-mo</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/custer-sd</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/kerrville-tx</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/ocala-fl</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/kane-pa</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/emporia-ks</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/talladega-al</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/black-river-falls-wi</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/charlotte-nc</loc><changefreq>weekly</changefreq></url>\n</urlset>\n')
             return
         if parsed.path == "/admin":
             import hmac
@@ -1298,6 +1324,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(town_page_talladega())
         if parsed.path == "/black-river-falls-wi":
             return self._send(town_page_black_river_falls())
+        if parsed.path == "/charlotte-nc":
+            return self._send(town_page_charlotte())
         if parsed.path.startswith("/towns/"):
             # Old town URLs redirect to the short form, so links and
             # search results pointing at /towns/<slug> keep working.
