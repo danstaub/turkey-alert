@@ -40,6 +40,7 @@ Env vars (or put them in .env, loaded automatically if present):
   BACK_DAYS, STATE_FILE  optional (defaults below)
 """
 
+import html
 import json
 import os
 import re
@@ -59,15 +60,9 @@ SUBSCRIBERS_FILE = os.environ.get("SUBSCRIBERS_FILE", os.path.join(BASE, "subscr
 RESEND_URL = "https://api.resend.com/emails"
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
-# Email footer: keep it short and friendly, not the full legal wording.
+# Email footer: one short attribution line, nothing else.
 # The full attribution lives on the signup page (server.py).
-# This still credits eBird.org as the source, and turns it into a nudge:
-# post your own sightings on eBird, that's what makes these alerts happen.
-EBIRD_ATTRIBUTION_TEXT = (
-    "\nSeen a turkey yourself, or any other bird? Post it on eBird (https://ebird.org) "
-    "and you're the reason the next alert goes out.\n"
-    "Sightings from eBird.org\n"
-)
+EBIRD_ATTRIBUTION_TEXT = "Sightings from eBird.org\n"
 
 # Roswell fallback for old subscriber entries that have no lat/lng
 DEFAULT_LAT, DEFAULT_LNG, DEFAULT_TOWN = 34.0232, -84.3616, "Roswell, GA"
@@ -191,29 +186,50 @@ def fetch_turkeys(api_key, lat, lng, dist_km):
         return []
 
 
+def _format_seen(when):
+    """eBird obsDt looks like '2026-12-05 13:05' -> 'Dec 5 at 1:05 PM'."""
+    try:
+        return datetime.strptime(when, "%Y-%m-%d %H:%M").strftime("%b %-d at %-I:%M %p")
+    except (ValueError, TypeError):
+        return when
+
+
 def send_email(api_key, to_email, from_email, app_url, obs, town):
     count = obs.get("howMany") or "?"
     loc = obs.get("locName", f"near {town}")
-    when = obs.get("obsDt", "recently")
-    lat, lng = obs.get("lat"), obs.get("lng")
+    when = _format_seen(obs.get("obsDt", "recently"))
     checklist_url = f"https://ebird.org/checklist/{obs['subId']}" if obs.get("subId") else "https://ebird.org/species/wiltur"
     unsub = f"{app_url.rstrip('/')}/unsubscribe?email={urllib.parse.quote(to_email)}"
     add_town = f"{app_url.rstrip('/')}/?email={urllib.parse.quote(to_email)}"
-    subject = f"Wild Turkey spotted near {town} ({count} at {loc})"
+    try:
+        n = int(count)
+        headline = f"1 Wild Turkey near {town}" if n == 1 else f"{n} Wild Turkeys near {town}"
+    except (ValueError, TypeError):
+        headline = f"Wild Turkeys near {town}"
+    # Subject stays short: no count or location in it, so a street address
+    # from the eBird location name never lands in the subject line.
+    subject = f"Wild Turkey spotted near {town}"
+    reply_line = "Questions or a turkey story of your own? Just reply to this email, I read every one. - Dan"
     text = (
-        f"A Wild Turkey was just reported near {town}.\n\n"
-        f"Count: {count}\n"
-        f"Location: {loc}\n"
-        f"Seen: {when}\n"
-        f"Coordinates: {lat}, {lng}\n"
-        f"Checklist: {checklist_url}\n\n"
-        f"Want alerts for another town too? Add one: {add_town}\n"
-        f"Stop these alerts: {unsub}\n"
+        f"{headline}\n"
+        f"Seen {when} at {loc}\n"
+        f"View on eBird: {checklist_url}\n"
+        f"\n"
+        f"Add another town: {add_town}\n"
+        f"Unsubscribe: {unsub}\n"
         f"{EBIRD_ATTRIBUTION_TEXT}"
-        f"\nQuestions or a turkey story of your own? Just reply to this email, "
-        f"I read every one. - Dan\n"
+        f"\n{reply_line}\n"
     )
-    payload = {"from": from_email, "to": [to_email], "subject": subject, "text": text}
+    html_body = (
+        f"<p><strong>{html.escape(headline)}</strong><br>\n"
+        f"Seen {html.escape(when)} at {html.escape(loc)}<br>\n"
+        f"<a href=\"{html.escape(checklist_url, quote=True)}\">View on eBird</a></p>\n"
+        f"<p><a href=\"{html.escape(add_town, quote=True)}\">Add another town</a> &middot; "
+        f"<a href=\"{html.escape(unsub, quote=True)}\">Unsubscribe</a></p>\n"
+        f"<p>{html.escape(EBIRD_ATTRIBUTION_TEXT.strip())}</p>\n"
+        f"<p>{html.escape(reply_line)}</p>\n"
+    )
+    payload = {"from": from_email, "to": [to_email], "subject": subject, "text": text, "html": html_body}
     req = urllib.request.Request(
         RESEND_URL,
         data=json.dumps(payload).encode(),
