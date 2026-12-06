@@ -358,7 +358,7 @@ ul {{ margin: 0; padding-left: 20px; }} li {{ margin-bottom: 2px; }}
 def page(message="", selected=DEFAULT_TOWN, email="", title=None,
          description=None, og_description=None, canonical_url=None,
          extra_faq=None, extra_section="", show_faq_heading=True,
-         heading=None, include_generic_faq=True):
+         heading=None, include_generic_faq=True, og_image=None):
     import html
     email = html.escape(email, quote=True)
     if title is None:
@@ -392,6 +392,19 @@ def page(message="", selected=DEFAULT_TOWN, email="", title=None,
     faq_heading_html = "<h2>Questions</h2>\n" if show_faq_heading else ""
     generic_faq_html = GENERIC_FAQ_HTML if include_generic_faq else ""
     faq_jsonld = FAQ_JSONLD if include_generic_faq else ""
+    # Preview image for link shares. Only pages passed an og_image get
+    # one, so the card shows the photo; the page itself looks the same.
+    if og_image:
+        twitter_card = "summary_large_image"
+        og_image_html = (
+            f'<meta property="og:image" content="{og_image}">\n'
+            '<meta property="og:image:width" content="1280">\n'
+            '<meta property="og:image:height" content="853">\n'
+            f'<meta name="twitter:image" content="{og_image}">\n'
+        )
+    else:
+        twitter_card = "summary"
+        og_image_html = ""
     return f"""<!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -407,7 +420,7 @@ def page(message="", selected=DEFAULT_TOWN, email="", title=None,
 <meta property="og:title" content="{title}">
 <meta property="og:description" content="{og_description}">
 <meta property="og:url" content="{canonical_url}">
-<meta name="twitter:card" content="summary">
+{og_image_html}<meta name="twitter:card" content="{twitter_card}">
 <meta name="twitter:title" content="{title}">
 <meta name="twitter:description" content="{og_description}">
 {faq_jsonld}
@@ -1140,11 +1153,17 @@ def town_page_charlotte():
     )
 
 
+# Shared preview image for town pages: a wild turkey hen in snow,
+# U.S. Fish and Wildlife Service photo, public domain. 1280x853.
+# Hosted on Wikimedia Commons; the URL is stable (content-addressed).
+OG_IMAGE_TURKEY = "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c1/Wild_turkey_%2854177966947%29.jpg/1280px-Wild_turkey_%2854177966947%29.jpg"
+
+
 def town_page_louisville():
     """The Louisville, KY programmatic page, same pattern as Charlotte."""
     return page(
         selected="Louisville, KY",
-        title="Wild Turkey Sightings in Louisville, KY | Turkey Alert",
+        title="Turkey Alert in Louisville, KY",
         description="Wild turkeys are showing up around Rose Hill in Louisville. Get a free email alert when a wild turkey is reported on eBird within 25 miles of Louisville, KY.",
         og_description="Get a free email alert when a wild turkey is reported on eBird within 25 miles of Louisville, KY.",
         canonical_url="https://turkeyalert.com/louisville-ky",
@@ -1153,6 +1172,7 @@ def town_page_louisville():
         show_faq_heading=False,
         heading="Turkey Alert in Louisville, KY",
         include_generic_faq=False,
+        og_image=OG_IMAGE_TURKEY,
     )
 
 
