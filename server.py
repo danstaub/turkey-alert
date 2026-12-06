@@ -663,11 +663,21 @@ CHARLOTTE_FAQ = [
      "Wild turkeys were nearly wiped out in North Carolina by the early 1900s, down to about 2,000 birds statewide by 1970. The NC Wildlife Resources Commission then spent 50 years trapping and moving wild turkeys to new ground, 6,031 birds to 358 sites, and the population is now about 270,000 across all 100 counties."),
 ]
 
+LOUISVILLE_WHY = (
+    "Kentucky stocked wild turkeys in the 1950s, when fewer than 900 remained "
+    "in the state, and the birds have since spread across Kentucky. Around "
+    "Louisville they have the Ohio River corridor and Jefferson Memorial "
+    "Forest, the largest municipally run forest in the country, with more "
+    "than 6,000 acres of Knobs-region woods on the city's south side. That is "
+    "why the most consistent sightings are just across the river at Rose Hill "
+    "in Jeffersonville and near Charlestown State Park in Indiana."
+)
+
 LOUISVILLE_FAQ = [
     ("Where are wild turkeys seen in Louisville, KY?",
      "Around Rose Hill in Jeffersonville, just across the Ohio River, where groups of 6 have been reported on eBird again and again, and near Charlestown State Park in Indiana. Sightings cluster where there is open grass and foot traffic."),
     ("Why are there wild turkeys in Louisville, KY?",
-     WHY_NATIONAL),
+     LOUISVILLE_WHY),
 ]
 
 _SIGHTINGS_CACHE = {}
