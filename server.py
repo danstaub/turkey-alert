@@ -684,7 +684,7 @@ def fetch_recent_sightings(lat, lng):
     url = (
         "https://api.ebird.org/v2/data/obs/geo/recent/wiltur"
         f"?lat={lat}&lng={lng}&dist=40&back=7"
-        "&maxResults=5&includeProvisional=false"
+        "&maxResults=10&includeProvisional=false"
     )
     req = urllib.request.Request(url, headers={"x-ebirdapitoken": api_key, "Accept": "application/json"})
     try:
@@ -728,10 +728,10 @@ def _grouped_sightings_html(groups):
 
 
 def _group_items(obs_list, li_for):
-    """Group the first 5 observations by date, newest first. li_for(o)
+    """Group the first 10 observations by date, newest first. li_for(o)
     builds one <li> without any date in it."""
     groups = {}
-    for o in obs_list[:5]:
+    for o in obs_list[:10]:
         key, label = _sighting_date(o)
         groups.setdefault(key, (label, []))[1].append(li_for(o))
     return [(label, items) for label, items in groups.values()]
