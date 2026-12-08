@@ -147,6 +147,7 @@ TOWNS = {
     "Black River Falls, WI": (44.2952152, -90.8484137),
     "Louisville, KY": (38.25489, -85.76666),
     "Fort Collins, CO": (40.5853, -105.0844),
+    "Madison, WI": (43.0747, -89.3842),
 }
 DEFAULT_TOWN = "Roswell, GA"
 
@@ -356,6 +357,31 @@ ul {{ margin: 0; padding-left: 20px; }} li {{ margin-bottom: 2px; }}
 </div></body></html>"""
 
 
+def _render_faq_item(item):
+    """One town FAQ <details> block. item is (question, answer) or
+    (question, answer, sources) where sources is [(label, url), ...].
+    Markers like [1] in the answer render as superscript footnote
+    numbers, and the sources render as a small numbered Sources list
+    under the answer, academic style. Items without sources render
+    exactly as before."""
+    import html
+    q, a = item[0], item[1]
+    sources = item[2] if len(item) > 2 else []
+    a_html = re.sub(r"\[(\d+)\]", r"<sup>\1</sup>", html.escape(a))
+    src_html = ""
+    if sources:
+        lis = "".join(
+            f'<li><a href="{html.escape(url)}" target="_blank" rel="noopener">'
+            f"{html.escape(label)}</a></li>"
+            for label, url in sources
+        )
+        src_html = f'<div class="sources"><p>Sources</p><ol>{lis}</ol></div>'
+    return (
+        f"<details>\n<summary>{html.escape(q)}</summary>\n"
+        f"<p>{a_html}</p>\n{src_html}</details>\n"
+    )
+
+
 def page(message="", selected=DEFAULT_TOWN, email="", title=None,
          description=None, og_description=None, canonical_url=None,
          extra_faq=None, extra_section="", show_faq_heading=True,
@@ -373,18 +399,20 @@ def page(message="", selected=DEFAULT_TOWN, email="", title=None,
     if heading is None:
         heading = "Turkey Alert"
     extra_faq = extra_faq or []
-    extra_faq_html = "".join(
-        f"<details>\n<summary>{html.escape(q)}</summary>\n<p>{html.escape(a)}</p>\n</details>\n"
-        for q, a in extra_faq
-    )
+    # Town FAQs can carry sources: (question, answer, [(label, url), ...]).
+    # Footnote markers like [1] in the answer become superscripts, and the
+    # sources render as a small numbered list under the answer. Items
+    # without sources render exactly as before.
+    extra_faq_html = "".join(_render_faq_item(item) for item in extra_faq)
     if extra_faq:
         extra_json = json.dumps({
             "@context": "https://schema.org",
             "@type": "FAQPage",
             "mainEntity": [
-                {"@type": "Question", "name": q,
-                 "acceptedAnswer": {"@type": "Answer", "text": a}}
-                for q, a in extra_faq
+                {"@type": "Question", "name": item[0],
+                 "acceptedAnswer": {"@type": "Answer",
+                                    "text": re.sub(r"\[\d+\]", "", item[1])}}
+                for item in extra_faq
             ],
         })
         extra_faq_jsonld = f'<script type="application/ld+json">\n{extra_json}\n</script>'
@@ -469,6 +497,12 @@ label {{ font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transfo
 .faq summary::after {{ content: "+"; flex-shrink: 0; color: #8a5a2b; }}
 .faq details[open] summary::after {{ content: "\\2212"; color: #8a5a2b; }}
 .faq details p {{ color: #6b6560; font-size: 15px; line-height: 1.5; margin: 8px 0 4px; }}
+.faq sup {{ font-size: 11px; color: #8a5a2b; }}
+.faq .sources {{ margin: 10px 0 4px; }}
+.faq .sources p {{ font-size: 13px; font-weight: 700; margin: 0 0 2px; color: #282220; }}
+.faq .sources ol {{ margin: 0; padding-left: 18px; }}
+.faq .sources li {{ font-size: 13px; line-height: 1.5; color: #6b6560; margin: 2px 0; }}
+.faq .sources a {{ color: #8a5a2b; }}
 .sightings {{ margin-top: 28px; }}
 .sightings a {{ color: #8a5a2b; }}
 .sightings h2 {{ font-family: 'Switzer', Arial, sans-serif; font-size: 22px; margin: 16px 0 4px; }}
@@ -701,6 +735,39 @@ FORT_COLLINS_FAQ = [
      "On the east side around Loveland and Wellington: a flock of about 50 was reported on West County Road 18E in Loveland, 21 near the I-25 frontage road in Wellington, and smaller groups along US Highway 34. Turkeys also roam the trails around Fort Collins itself, where the well-known local turkey Arrow has been seen for years. Sightings cluster where there is open grass and foot traffic."),
     ("Why are there wild turkeys in Fort Collins, CO?",
      FORT_COLLINS_WHY),
+]
+
+# Madison, WI: the sample page for the academic citation style. Footnote
+# markers like [1] in an answer render as superscripts, and each answer
+# carries a small numbered Sources list. Only authoritative sources:
+# state agency and university pages. No single eBird checklists.
+MADISON_WHY = (
+    "Wild turkeys were gone from Wisconsin by the early 1900s, the last "
+    "one recorded in Lafayette County in 1881.[1][2] In January 1976 the "
+    "Wisconsin DNR brought 29 wild turkeys from Missouri and released "
+    "them in Vernon County, and 334 more followed over the next nine "
+    "years.[2] The birds spread to all 72 counties.[2] In Madison they "
+    "settled into the UW Arboretum and the city's leafy neighborhoods, "
+    "where mature trees give them roosting spots and lawns give them "
+    "food.[3]"
+)
+
+MADISON_FAQ = [
+    ("Where are wild turkeys seen in Madison, WI?",
+     "Year-round in the UW Arboretum and the Eagle Heights area, and "
+     "wandering lawns around campus and through neighborhoods all over "
+     "Madison.[1] Sightings cluster where there is open grass and foot "
+     "traffic.",
+     [("Wisconsin Alumni Association: Turkeys on Campus",
+       "https://www.uwalumni.com/news/turkeys-on-campus/")]),
+    ("Why are there wild turkeys in Madison, WI?",
+     MADISON_WHY,
+     [("UW-Madison Division of Extension: Giving Thanks for Turkeys in Wisconsin",
+       "https://naturalresources.extension.wisc.edu/giving-thanks-for-turkeys-in-wisconsin/"),
+      ("Wisconsin DNR: Things You (Probably) Didn't Know About Wisconsin's Wild Turkeys",
+       "https://dnr.wisconsin.gov/topic/research/snapshot/articles/Nov2026"),
+      ("Wisconsin Alumni Association: Turkeys on Campus",
+       "https://www.uwalumni.com/news/turkeys-on-campus/")]),
 ]
 
 _SIGHTINGS_CACHE = {}
@@ -1226,6 +1293,25 @@ def town_page_fort_collins():
     )
 
 
+def town_page_madison():
+    """The Madison, WI programmatic page, same pattern as Fort Collins.
+    Sample page for the academic citation style: its FAQs carry
+    footnote markers and a small numbered Sources list."""
+    return page(
+        selected="Madison, WI",
+        title="Turkey Alert in Madison, WI",
+        description="Wild turkeys roam the UW Arboretum and neighborhoods all over Madison. Get a free email alert when a wild turkey is reported on eBird within 25 miles of Madison, WI.",
+        og_description="Get a free email alert when a wild turkey is reported on eBird within 25 miles of Madison, WI.",
+        canonical_url="https://turkeyalert.com/madison-wi",
+        extra_faq=MADISON_FAQ,
+        extra_section=sightings_html("Madison, WI", 43.0747, -89.3842),
+        show_faq_heading=False,
+        heading="Turkey Alert in Madison, WI",
+        include_generic_faq=False,
+        og_image=OG_IMAGE_TURKEY,
+    )
+
+
 # Towns with a programmatic page: slug -> (display name, one-line description).
 # The /towns index lists these; add a town here when its page exists.
 TOWN_PAGES = {
@@ -1275,6 +1361,8 @@ TOWN_PAGES = {
                       "Wild Turkey Sightings in Louisville, KY"),
     "fort-collins-co": ("Fort Collins, CO",
                         "Wild Turkey Sightings in Fort Collins, CO"),
+    "madison-wi": ("Madison, WI",
+                   "Wild Turkey Sightings in Madison, WI"),
 }
 
 # Small state-outline icons for the /towns index, generated from
@@ -1362,7 +1450,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_response(200)
             self.send_header("Content-Type", "application/xml; charset=utf-8")
             self.end_headers()
-            self.wfile.write(b'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>https://turkeyalert.com/</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/cambridge-ma</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/staten-island-ny</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/rochester-ny</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/winthrop-harbor-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/evanston-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/beverly-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/south-holland-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/bull-valley-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/pittsburgh-pa</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/minneapolis-mn</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/toms-river-nj</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/ava-mo</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/springfield-mo</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/custer-sd</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/kerrville-tx</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/ocala-fl</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/kane-pa</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/emporia-ks</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/talladega-al</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/black-river-falls-wi</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/charlotte-nc</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/louisville-ky</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/fort-collins-co</loc><changefreq>weekly</changefreq></url>\n</urlset>\n')
+            self.wfile.write(b'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>https://turkeyalert.com/</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/cambridge-ma</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/staten-island-ny</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/rochester-ny</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/winthrop-harbor-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/evanston-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/beverly-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/south-holland-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/bull-valley-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/pittsburgh-pa</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/minneapolis-mn</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/toms-river-nj</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/ava-mo</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/springfield-mo</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/custer-sd</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/kerrville-tx</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/ocala-fl</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/kane-pa</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/emporia-ks</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/talladega-al</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/black-river-falls-wi</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/charlotte-nc</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/louisville-ky</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/fort-collins-co</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/madison-wi</loc><changefreq>weekly</changefreq></url>\n</urlset>\n')
             return
         if parsed.path == "/admin":
             import hmac
@@ -1430,6 +1518,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(town_page_louisville())
         if parsed.path == "/fort-collins-co":
             return self._send(town_page_fort_collins())
+        if parsed.path == "/madison-wi":
+            return self._send(town_page_madison())
         if parsed.path.startswith("/towns/"):
             # Old town URLs redirect to the short form, so links and
             # search results pointing at /towns/<slug> keep working.
