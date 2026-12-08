@@ -146,6 +146,7 @@ TOWNS = {
     "Talladega, AL": (33.4332833, -86.0986310),
     "Black River Falls, WI": (44.2952152, -90.8484137),
     "Louisville, KY": (38.25489, -85.76666),
+    "Fort Collins, CO": (40.5853, -105.0844),
 }
 DEFAULT_TOWN = "Roswell, GA"
 
@@ -680,6 +681,28 @@ LOUISVILLE_FAQ = [
      LOUISVILLE_WHY),
 ]
 
+FORT_COLLINS_WHY = (
+    "Wild turkeys were wiped out in Colorado in the late 1800s, and the "
+    "birds around Fort Collins today are the result of reintroduction. "
+    "Colorado Parks and Wildlife started trapping and moving Merriam's "
+    "turkeys back into the foothills in the 1950s, then ran an aggressive "
+    "reintroduction with the National Wild Turkey Federation in the 1980s, "
+    "and the statewide population is now more than 35,000 birds in 53 of "
+    "64 counties. Fort Collins sits where the two meet: Merriam's turkeys "
+    "live in the ponderosa pine foothills west of I-25 around Horsetooth "
+    "Reservoir and Lory State Park, and Rio Grande turkeys follow the Cache "
+    "la Poudre River corridor. That is why the most consistent sightings "
+    "are just east of town around Loveland and Wellington, and along the "
+    "trails where the well-known local turkey, Arrow, has roamed for years."
+)
+
+FORT_COLLINS_FAQ = [
+    ("Where are wild turkeys seen in Fort Collins, CO?",
+     "On the east side around Loveland and Wellington: a flock of about 50 was reported on West County Road 18E in Loveland, 21 near the I-25 frontage road in Wellington, and smaller groups along US Highway 34. Turkeys also roam the trails around Fort Collins itself, where the well-known local turkey Arrow has been seen for years. Sightings cluster where there is open grass and foot traffic."),
+    ("Why are there wild turkeys in Fort Collins, CO?",
+     FORT_COLLINS_WHY),
+]
+
 _SIGHTINGS_CACHE = {}
 _SIGHTINGS_TTL = 1800  # 30 minutes, matches the poll interval
 
@@ -1186,6 +1209,23 @@ def town_page_louisville():
     )
 
 
+def town_page_fort_collins():
+    """The Fort Collins, CO programmatic page, same pattern as Louisville."""
+    return page(
+        selected="Fort Collins, CO",
+        title="Turkey Alert in Fort Collins, CO",
+        description="Wild turkeys are showing up around Loveland and Wellington near Fort Collins. Get a free email alert when a wild turkey is reported on eBird within 25 miles of Fort Collins, CO.",
+        og_description="Get a free email alert when a wild turkey is reported on eBird within 25 miles of Fort Collins, CO.",
+        canonical_url="https://turkeyalert.com/fort-collins-co",
+        extra_faq=FORT_COLLINS_FAQ,
+        extra_section=sightings_html("Fort Collins, CO", 40.5853, -105.0844),
+        show_faq_heading=False,
+        heading="Turkey Alert in Fort Collins, CO",
+        include_generic_faq=False,
+        og_image=OG_IMAGE_TURKEY,
+    )
+
+
 # Towns with a programmatic page: slug -> (display name, one-line description).
 # The /towns index lists these; add a town here when its page exists.
 TOWN_PAGES = {
@@ -1233,6 +1273,8 @@ TOWN_PAGES = {
                      "Wild Turkey Sightings in Charlotte, NC"),
     "louisville-ky": ("Louisville, KY",
                       "Wild Turkey Sightings in Louisville, KY"),
+    "fort-collins-co": ("Fort Collins, CO",
+                        "Wild Turkey Sightings in Fort Collins, CO"),
 }
 
 # Small state-outline icons for the /towns index, generated from
@@ -1253,6 +1295,7 @@ STATE_ICONS = {
     "WI": "M42.8,21.0L45.7,22.0L47.5,24.7L63.6,27.8L70.4,30.2L72.4,29.6L79.1,31.2L80.9,33.2L84.2,35.1L84.0,37.8L82.6,40.0L86.3,40.3L84.8,42.6L87.2,44.2L86.6,46.1L83.6,46.4L81.0,50.0L80.1,52.5L81.9,53.0L84.3,51.3L86.9,48.2L90.1,47.0L92.7,43.1L96.0,42.2L95.7,44.3L93.5,46.2L89.1,52.7L87.9,56.3L88.0,58.9L86.4,59.8L84.9,63.3L85.4,66.3L84.0,68.3L82.1,73.2L82.6,77.1L84.5,80.5L83.9,85.1L68.4,85.1L39.3,84.8L38.2,82.8L32.6,81.0L31.4,78.5L30.9,75.0L32.7,73.1L30.4,71.6L30.2,69.2L29.4,67.4L29.8,64.9L26.8,61.5L24.3,60.9L19.8,58.2L19.1,56.2L14.2,54.4L12.6,52.7L9.3,52.5L5.2,49.6L6.3,43.8L6.0,41.2L7.8,38.8L5.8,36.8L4.0,36.6L4.3,34.4L7.9,31.0L12.3,29.7L13.3,28.8L13.3,19.5L16.5,18.2L17.7,18.9L21.2,19.1L32.1,16.4L36.2,14.9L37.6,16.0L35.4,18.1L40.6,20.8L42.8,21.0Z",
     "NC": "M39.7,35.6L47.0,35.8L55.4,35.9L94.4,35.7L95.6,40.0L92.6,39.6L88.6,40.8L88.0,41.4L85.6,41.5L85.8,42.3L88.7,41.8L92.3,41.7L93.4,42.7L95.3,42.3L96.0,44.9L95.4,46.1L94.1,46.2L91.4,48.9L87.8,49.0L87.2,50.8L88.7,52.6L90.0,53.0L87.7,55.9L85.8,55.6L82.4,55.9L80.0,56.5L76.3,58.6L73.4,61.3L71.9,64.7L69.6,63.9L65.8,64.6L53.7,54.4L41.7,54.2L41.8,53.0L40.2,51.2L39.1,51.8L39.0,50.7L25.8,50.2L22.9,50.6L20.6,51.6L16.9,52.3L11.5,52.5L4.0,52.4L4.3,49.9L6.4,49.7L7.2,47.9L9.9,46.3L12.8,46.3L15.4,44.6L18.2,44.1L20.5,41.7L22.0,41.0L22.3,42.0L26.5,40.0L28.4,40.4L29.8,38.4L31.8,37.8L32.2,35.3L39.7,35.6Z",
     "KY": "M72.1,38.0L74.9,39.7L76.9,38.8L81.5,39.8L82.9,38.6L84.6,38.2L85.2,40.3L86.6,40.6L88.3,42.3L87.9,46.0L89.4,48.4L91.4,50.2L92.0,51.6L94.4,53.0L96.0,53.2L91.3,56.6L86.7,58.4L86.7,59.3L84.9,60.1L84.8,61.2L82.4,61.7L81.6,63.1L75.0,64.8L64.2,64.9L55.0,64.5L52.6,64.6L38.9,64.1L23.3,64.4L20.6,63.9L20.8,66.1L5.5,66.0L4.0,66.1L4.7,64.5L6.5,65.1L7.5,60.1L6.9,59.4L8.8,57.2L10.2,57.1L14.8,59.0L16.3,58.0L15.2,56.4L15.6,55.1L20.7,53.9L19.6,51.8L21.2,50.0L22.3,48.8L25.4,48.7L26.5,47.8L27.5,48.7L29.2,48.3L32.3,50.1L33.3,48.8L36.4,47.6L37.2,48.8L40.0,48.4L39.8,47.0L42.5,45.5L43.0,46.9L45.7,48.0L47.2,47.2L48.3,44.1L50.5,43.5L51.3,41.9L53.4,40.9L53.2,38.5L56.4,39.0L58.7,37.9L60.9,37.8L59.9,34.4L60.8,33.9L65.6,33.9L68.1,36.5L68.3,37.6L72.1,38.0Z",
+    "CO": "M18.9,23.7L47.7,23.8L69.6,23.7L95.9,23.7L95.9,36.9L96.0,76.3L83.4,76.2L65.9,76.3L32.7,76.3L25.5,76.2L4.2,76.2L4.2,60.9L4.0,59.5L4.1,48.3L4.1,23.8L18.9,23.7Z",
 }
 
 
@@ -1319,7 +1362,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_response(200)
             self.send_header("Content-Type", "application/xml; charset=utf-8")
             self.end_headers()
-            self.wfile.write(b'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>https://turkeyalert.com/</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/cambridge-ma</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/staten-island-ny</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/rochester-ny</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/winthrop-harbor-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/evanston-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/beverly-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/south-holland-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/bull-valley-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/pittsburgh-pa</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/minneapolis-mn</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/toms-river-nj</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/ava-mo</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/springfield-mo</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/custer-sd</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/kerrville-tx</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/ocala-fl</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/kane-pa</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/emporia-ks</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/talladega-al</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/black-river-falls-wi</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/charlotte-nc</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/louisville-ky</loc><changefreq>weekly</changefreq></url>\n</urlset>\n')
+            self.wfile.write(b'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>https://turkeyalert.com/</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/cambridge-ma</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/staten-island-ny</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/rochester-ny</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/winthrop-harbor-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/evanston-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/beverly-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/south-holland-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/bull-valley-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/pittsburgh-pa</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/minneapolis-mn</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/toms-river-nj</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/ava-mo</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/springfield-mo</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/custer-sd</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/kerrville-tx</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/ocala-fl</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/kane-pa</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/emporia-ks</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/talladega-al</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/black-river-falls-wi</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/charlotte-nc</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/louisville-ky</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/fort-collins-co</loc><changefreq>weekly</changefreq></url>\n</urlset>\n')
             return
         if parsed.path == "/admin":
             import hmac
@@ -1385,6 +1428,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(town_page_charlotte())
         if parsed.path == "/louisville-ky":
             return self._send(town_page_louisville())
+        if parsed.path == "/fort-collins-co":
+            return self._send(town_page_fort_collins())
         if parsed.path.startswith("/towns/"):
             # Old town URLs redirect to the short form, so links and
             # search results pointing at /towns/<slug> keep working.
