@@ -541,200 +541,279 @@ label {{ font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transfo
 
 CAMBRIDGE_FAQ = [
     ("Where are wild turkeys seen in Cambridge, MA?",
-     "Around Harvard Square and Harvard Yard, along Massachusetts Avenue, and on residential side streets between Harvard and Central Square. Sightings cluster where there is open grass and foot traffic."),
+     "Around Harvard Square and Harvard Yard[1], along Massachusetts Avenue[1], and on residential side streets between Harvard and Central Square. Sightings cluster where there is open grass and foot traffic.",
+     [("Harvard Magazine: Summer in the City",
+       "https://www.harvardmagazine.com/2019/08/summer-in-the-city")]),
     ("Why are there so many wild turkeys in Cambridge?",
-     "Turkeys were reintroduced across Massachusetts starting in the 1970s and adapted well to city life. The state now has an estimated 30,000 to 35,000 wild turkeys, and roughly half of the wild turkeys in the US live in cities or suburbs."),
+     "Turkeys were reintroduced across Massachusetts starting in the 1970s[1] and adapted well to city life. The state now has an estimated 30,000 to 35,000 wild turkeys[1].",
+     [("MassWildlife: MassWildlife Monthly, November 2024",
+       "https://www.mass.gov/info-details/masswildlife-monthly-november-2024")]),
 ]
 
 # Shared "why so many" answers, grounded in reporting.
 WHY_NATIONAL = ("Wild turkeys were nearly wiped out across the US by the early "
-    "1900s, then brought back by restoration programs. They adapted well to "
-    "suburbs and cities, and today they are found in every state but Alaska, "
-    "with roughly half living in cities or suburbs.")
-WHY_ILLINOIS = ("Wild turkeys were wiped out in Illinois by 1910, then "
-    "reintroduced starting in the late 1950s. The population boomed to about "
-    "150,000 statewide, and they are now found in every county in Illinois.")
-WHY_NEW_JERSEY = ("Wild turkeys were nearly wiped out in New Jersey, then "
-    "restored. They are now found in all 21 counties, and have adapted well "
-    "to suburban neighborhoods.")
+    "1900s[1][2], then brought back by restoration programs[1]. They adapted well to "
+    "suburbs and cities, and today they are found in every state but Alaska[3].")
+WHY_NATIONAL_SOURCES = [
+    ("National Wild Turkey Federation: State by State, America's Wild Turkey Comeback",
+     "https://www.nwtf.org/content-hub/state-by-state-americas-wild-turkey-comeback"),
+    ("Colorado Outdoors (CPW): Conservation Programs Help Colorado's Fish and Wildlife Thrive",
+     "https://coloradooutdoorsmag.com/2017/08/22/thanks-to-conservation-programs-colorados-fish-and-wildlife-are-thriving-2/amp/"),
+    ("MassWildlife: MassWildlife Monthly, November 2024",
+     "https://www.mass.gov/info-details/masswildlife-monthly-november-2024"),
+]
+WHY_ILLINOIS = ("Wild turkeys were wiped out in Illinois by 1910[1], then "
+    "reintroduced starting in the late 1950s[1]. The population boomed to about "
+    "150,000 statewide[1], and they are now found in every county in Illinois[1].")
+WHY_ILLINOIS_SOURCES = [
+    ("Lake County Forest Preserves: The Real Thanksgiving Turkey",
+     "https://lakecountynature.com/2014/11/20/the-real-thanksgiving-turkey/"),
+]
+WHY_NEW_JERSEY = ("Wild turkeys were nearly wiped out in New Jersey[1], then "
+    "restored[1]. They are now found in all 21 counties, and have adapted well "
+    "to suburban neighborhoods[2].")
+WHY_NEW_JERSEY_SOURCES = [
+    ("New Jersey Division of Fish and Wildlife: Wild Turkey",
+     "https://dep.nj.gov/njfw/wildlife/wild-turkey/"),
+    ("New Jersey Conservation Foundation: Turkey Time",
+     "https://www.njconservation.org/turkey-time/"),
+]
 
 STATEN_ISLAND_FAQ = [
     ("Where are wild turkeys seen in Staten Island, NY?",
-     "Around Staten Island University Hospital, Stapleton, Ocean Breeze, and Dongan Hills. Sightings cluster where there is open grass and foot traffic."),
+     "Around Staten Island University Hospital, Stapleton, Ocean Breeze, and Dongan Hills.[1] Sightings cluster where there is open grass and foot traffic.",
+     [("New York Post: Inside Staten Island's Wild Turkey Invasion",
+       "https://nypost.com/2026/11/18/lifestyle/inside-staten-islands-wild-turkey-invasion/")]),
     ("Why are there so many wild turkeys in Staten Island?",
-     WHY_NATIONAL),
+     WHY_NATIONAL,
+     WHY_NATIONAL_SOURCES),
 ]
 
 ROCHESTER_FAQ = [
     ("Where are wild turkeys seen in Rochester, NY?",
-     "Around Genesee Park, where Genny the turkey roams, and on residential streets nearby. Sightings cluster where there is open grass and foot traffic."),
+     "Around Genesee Valley Park, where Genny the turkey roams[1], and on residential streets nearby. Sightings cluster where there is open grass and foot traffic.",
+     [("WHEC News10NBC: He's Part of the Neighborhood, Turkey Becomes Mascot in Rochester's 19th Ward",
+       "https://www.wysl1040.com/hes-part-of-the-neighborhood-turkey-becomes-mascot-in-rochesters-19th-ward/")]),
     ("Why are there so many wild turkeys in Rochester?",
-     WHY_NATIONAL),
+     WHY_NATIONAL,
+     WHY_NATIONAL_SOURCES),
 ]
 
 WINTHROP_HARBOR_FAQ = [
     ("Where are wild turkeys seen in Winthrop Harbor, IL?",
-     "Through neighborhood yards, roosting in nearby oak trees. The seven birds locals call the Magnificent Seven strut through the village. Sightings cluster where there is open grass and foot traffic."),
+     "Through neighborhood yards, roosting in nearby oak trees. The seven birds locals call the Magnificent Seven strut through the village.[1] Sightings cluster where there is open grass and foot traffic.",
+     [("Chicago Tribune / Courier-News: A Holiday Success Story",
+       "https://edition.pagesuite.com/tribune/article_popover.aspx?guid=e167f91f-4f49-4b8c-bece-33825ebab35e")]),
     ("Why are there so many wild turkeys in Winthrop Harbor?",
-     WHY_ILLINOIS),
+     WHY_ILLINOIS,
+     WHY_ILLINOIS_SOURCES),
 ]
 
 EVANSTON_FAQ = [
     ("Where are wild turkeys seen in Evanston, IL?",
      "Around residential neighborhoods, yards, and open grass. Sightings cluster where there is open grass and foot traffic."),
     ("Why are there so many wild turkeys in Evanston?",
-     WHY_ILLINOIS),
+     WHY_ILLINOIS,
+     WHY_ILLINOIS_SOURCES),
 ]
 
 BEVERLY_FAQ = [
     ("Where are wild turkeys seen in Beverly, Chicago, IL?",
-     "Around front yards and residential streets near 106th and 107th streets, Leavitt Street, and Hamilton Avenue. Sightings cluster where there is open grass and foot traffic."),
+     "Around front yards and residential streets in Beverly. Sightings cluster where there is open grass and foot traffic."),
     ("Why are there so many wild turkeys in Beverly?",
-     WHY_ILLINOIS),
+     WHY_ILLINOIS,
+     WHY_ILLINOIS_SOURCES),
 ]
 
 SOUTH_HOLLAND_FAQ = [
     ("Where are wild turkeys seen in South Holland, IL?",
-     "Around Sand Ridge Nature Center and its woodland clearings. Sightings cluster where there is open grass and foot traffic."),
+     "Around Sand Ridge Nature Center and its woodland clearings.[1] Sightings cluster where there is open grass and foot traffic.",
+     [("Chicago Tribune / Courier-News: A Holiday Success Story",
+       "https://edition.pagesuite.com/tribune/article_popover.aspx?guid=e167f91f-4f49-4b8c-bece-33825ebab35e")]),
     ("Why are there so many wild turkeys in South Holland?",
-     WHY_ILLINOIS),
+     WHY_ILLINOIS,
+     WHY_ILLINOIS_SOURCES),
 ]
 
 BULL_VALLEY_FAQ = [
     ("Where are wild turkeys seen in Bull Valley, IL?",
-     "On village roads, in yards and fields, and around the oak woods. The birds here rule the road and move at their own pace. Sightings cluster where there is open grass and foot traffic."),
+     "On village roads, in yards and fields, and around the oak woods. The birds here rule the road and move at their own pace.[1] Sightings cluster where there is open grass and foot traffic.",
+     [("Chicago Tribune / Courier-News: A Holiday Success Story",
+       "https://edition.pagesuite.com/tribune/article_popover.aspx?guid=e167f91f-4f49-4b8c-bece-33825ebab35e")]),
     ("Why are there so many wild turkeys in Bull Valley?",
-     WHY_ILLINOIS),
+     WHY_ILLINOIS,
+     WHY_ILLINOIS_SOURCES),
 ]
 
 PITTSBURGH_FAQ = [
     ("Where are wild turkeys seen in Pittsburgh, PA?",
-     "Around Brighton Heights, especially Woods Run Avenue, where a flock has chased pedestrians. Sightings cluster where there is open grass and foot traffic."),
+     "Around Brighton Heights, especially Woods Run Avenue, where a flock has chased pedestrians.[1] Sightings cluster where there is open grass and foot traffic.",
+     [("RMU Sentry Media: Turkey Turmoil Unfolds in Pittsburgh Neighborhood",
+       "https://www.rmusentrymedia.com/news/turkey-turmoil-unfolds-in-pittsburgh-neighborhood/")]),
     ("Why are there so many wild turkeys in Pittsburgh?",
-     WHY_NATIONAL),
+     WHY_NATIONAL,
+     WHY_NATIONAL_SOURCES),
 ]
 
 MINNEAPOLIS_FAQ = [
     ("Where are wild turkeys seen in Minneapolis, MN?",
      "Around residential neighborhoods like Standish, in backyards and on quiet streets. Sightings cluster where there is open grass and foot traffic."),
     ("Why are there so many wild turkeys in Minneapolis?",
-     WHY_NATIONAL),
+     WHY_NATIONAL,
+     WHY_NATIONAL_SOURCES),
 ]
 
 TOMS_RIVER_FAQ = [
     ("Where are wild turkeys seen in Toms River, NJ?",
-     "In the Holiday City section, on lawns, streets, and even roofs. A flock of 40 to 60 turkeys roams there. Sightings cluster where there is open grass and foot traffic."),
+     "In the Holiday City section, on lawns, streets, and even roofs. A flock of 40 to 60 turkeys roams there.[1] Sightings cluster where there is open grass and foot traffic.",
+     [("Asbury Park Press: N.J. to Remove Aggressive Wild Turkeys From Toms River's Holiday City",
+       "https://7d53629b-cbbf-40a1-9516-a3f91b08fe10.p.creative-connect-beta.gannettdigital.com/story/news/local/animals/2019/11/13/nj-remove-aggressive-wild-turkeys-toms-rivers-holiday-city/2582738001/")]),
     ("Why are there so many wild turkeys in Toms River?",
-     WHY_NEW_JERSEY),
+     WHY_NEW_JERSEY,
+     WHY_NEW_JERSEY_SOURCES),
 ]
 
 AVA_FAQ = [
     ("Where are wild turkeys seen in Ava, MO?",
      "Around Ava and the Mark Twain National Forest, in oak woods, clearings, and along quiet forest roads. Sightings cluster at forest edges, in clearings, and along quiet roads."),
     ("Why are there so many wild turkeys in Ava?",
-     WHY_NATIONAL),
+     WHY_NATIONAL,
+     WHY_NATIONAL_SOURCES),
 ]
 
 SPRINGFIELD_FAQ = [
     ("Where are wild turkeys seen in Springfield, MO?",
      "Around the Springfield Conservation Nature Center and Wilson's Creek National Battlefield, in oak-hickory woods, glades, and along trails, plus yards and clearings around Lake Springfield. Sightings cluster at forest edges, in clearings, and along quiet roads."),
     ("Why are there so many wild turkeys in Springfield?",
-     WHY_NATIONAL),
+     WHY_NATIONAL,
+     WHY_NATIONAL_SOURCES),
 ]
 
 CUSTER_FAQ = [
     ("Where are wild turkeys seen in Custer, SD?",
-     "Around Custer and the Black Hills, in pine forest and meadows, and along roads near Custer State Park. Sightings cluster at forest edges, in clearings, and along quiet roads."),
+     "Around Custer and the Black Hills, in pine forest and meadows, and along roads near Custer State Park.[1] Sightings cluster at forest edges, in clearings, and along quiet roads.",
+     [("BlackHills.org: Wild Turkeys",
+       "https://BlackHills.org/wildlife/wild-turkeys.html")]),
     ("Why are there so many wild turkeys in Custer?",
-     WHY_NATIONAL),
+     WHY_NATIONAL,
+     WHY_NATIONAL_SOURCES),
 ]
 
 KERRVILLE_FAQ = [
     ("Where are wild turkeys seen in Kerrville, TX?",
      "Around Kerrville and the Texas Hill Country, in oak-juniper woodlands and along the Guadalupe River. Sightings cluster at woodland edges, in clearings, and along quiet roads."),
     ("Why are there so many wild turkeys in Kerrville?",
-     WHY_NATIONAL),
+     WHY_NATIONAL,
+     WHY_NATIONAL_SOURCES),
 ]
 
 OCALA_FAQ = [
     ("Where are wild turkeys seen in Ocala, FL?",
      "Around Ocala and the Ocala National Forest, in pine flatwoods and oak hammocks. Sightings cluster at forest edges, in clearings, and along quiet roads."),
     ("Why are there so many wild turkeys in Ocala?",
-     WHY_NATIONAL),
+     WHY_NATIONAL,
+     WHY_NATIONAL_SOURCES),
 ]
 
 KANE_FAQ = [
     ("Where are wild turkeys seen in Kane, PA?",
      "Around Kane and the Allegheny National Forest, in hardwood forest and along forest roads. Sightings cluster at forest edges, in clearings, and along quiet roads."),
     ("Why are there so many wild turkeys in Kane?",
-     WHY_NATIONAL),
+     WHY_NATIONAL,
+     WHY_NATIONAL_SOURCES),
 ]
 
 EMPORIA_FAQ = [
     ("Where are wild turkeys seen in Emporia, KS?",
      "Around Emporia and the Flint Hills, in tallgrass prairie and oak woodlands along creeks. Sightings cluster at woodland edges, in clearings, and along quiet roads."),
     ("Why are there so many wild turkeys in Emporia?",
-     WHY_NATIONAL),
+     WHY_NATIONAL,
+     WHY_NATIONAL_SOURCES),
 ]
 
 TALLADEGA_FAQ = [
     ("Where are wild turkeys seen in Talladega, AL?",
      "Around Talladega and the Talladega National Forest, in oak-pine woods and along forest roads. Sightings cluster at forest edges, in clearings, and along quiet roads."),
     ("Why are there so many wild turkeys in Talladega?",
-     WHY_NATIONAL),
+     WHY_NATIONAL,
+     WHY_NATIONAL_SOURCES),
 ]
 
 BLACK_RIVER_FALLS_FAQ = [
     ("Where are wild turkeys seen in Black River Falls, WI?",
-     "Around Black River Falls and the Black River State Forest, in oak-pine woods and along forest roads. Sightings cluster at forest edges, in clearings, and along quiet roads."),
+     "Around Black River Falls and the Black River State Forest[1], in oak-pine woods and along forest roads. Sightings cluster at forest edges, in clearings, and along quiet roads.",
+     [("Wisconsin DNR: Black River State Forest",
+       "https://dnr.wisconsin.gov/topic/StateForests/blackriver/recreation/hunting")]),
     ("Why are there so many wild turkeys in Black River Falls?",
-     WHY_NATIONAL),
+     WHY_NATIONAL,
+     WHY_NATIONAL_SOURCES),
 ]
 
 CHARLOTTE_FAQ = [
     ("Where are wild turkeys seen in Charlotte, NC?",
-     "Around the north side, near Huntersville and Lake Norman: Killian Farm Road, the Torrence Creek Greenway, and Cowan's Ford Wildlife Refuge. Wild turkeys are rare in Mecklenburg County, so a sighting here is a good one. Sightings cluster where there is open grass and foot traffic."),
+     "Around the north side, near Huntersville and Lake Norman: Killian Farm Road, the Torrence Creek Greenway, and Cowan's Ford Wildlife Refuge[1]. Wild turkeys are rare in Mecklenburg County[1], so a sighting here is a good one. Sightings cluster where there is open grass and foot traffic.",
+     [("Carolina Bird Club: Wild Turkey",
+       "https://www.carolinabirdclub.org/BOCC/Non-Passerines/03%20Turkeys/Wild%20Turkey.pdf")]),
     ("Why are there wild turkeys in Charlotte, NC?",
-     "Wild turkeys were nearly wiped out in North Carolina by the early 1900s, down to about 2,000 birds statewide by 1970. The NC Wildlife Resources Commission then spent 50 years trapping and moving wild turkeys to new ground, 6,031 birds to 358 sites, and the population is now about 270,000 across all 100 counties."),
+     "Wild turkeys were nearly wiped out in North Carolina by the early 1900s[1], down to about 2,000 birds statewide by 1970[1]. The NC Wildlife Resources Commission then spent 50 years trapping and moving wild turkeys to new ground, 6,031 birds to 358 sites[1], and the population is now about 270,000 across all 100 counties[1].",
+     [("NC Wildlife Resources Commission: Wild Turkey",
+       "https://www.ncwildlife.gov/species/wild-turkey")]),
 ]
 
 LOUISVILLE_WHY = (
-    "Kentucky stocked wild turkeys in the 1950s, when fewer than 900 remained "
-    "in the state, and the birds have since spread across Kentucky. Around "
-    "Louisville they have the Ohio River corridor and Jefferson Memorial "
-    "Forest, the largest municipally run forest in the country, with more "
-    "than 6,000 acres of Knobs-region woods on the city's south side. That is "
-    "why the most consistent sightings are just across the river at Rose Hill "
-    "in Jeffersonville and near Charlestown State Park in Indiana."
+    "Wild turkeys nearly disappeared from Kentucky, down to an estimated "
+    "850 birds statewide in 1954[1]. Restoration released over 6,700 birds "
+    "from 1978 to 1997[1], and flocks are now present in all 120 counties[1]. "
+    "Around Louisville they have the Ohio River corridor and Jefferson "
+    "Memorial Forest, the largest municipally run forest in the country[2], "
+    "with more than 6,000 acres[3] on the city's south side. That is why the "
+    "most consistent sightings are just across the river at Rose Hill in "
+    "Jeffersonville and near Charlestown State Park in Indiana."
 )
 
 LOUISVILLE_FAQ = [
     ("Where are wild turkeys seen in Louisville, KY?",
      "Around Rose Hill in Jeffersonville, just across the Ohio River, where groups of 6 have been reported on eBird again and again, and near Charlestown State Park in Indiana. Sightings cluster where there is open grass and foot traffic."),
     ("Why are there wild turkeys in Louisville, KY?",
-     LOUISVILLE_WHY),
+     LOUISVILLE_WHY,
+     [("Kentucky Department of Fish and Wildlife Resources: 2017 Wild Turkey Status Report",
+       "https://fw.ky.gov/Hunt/Documents/WildTurkeyStatusReport2017.pdf"),
+      ("Trust for Public Land: 400 Acres Added to Jefferson Memorial Forest",
+       "https://www.tpl.org/media-room/400-acres-added-jefferson-memorial-forest-ky"),
+      ("Kentucky Energy and Environment Cabinet: Jefferson Memorial Forest",
+       "https://eec.ky.gov/Nature-Preserves/Locations/Pages/Jefferson-Memorial-Forest.aspx")]),
 ]
 
 FORT_COLLINS_WHY = (
-    "Wild turkeys were wiped out in Colorado in the late 1800s, and the "
-    "birds around Fort Collins today are the result of reintroduction. "
-    "Colorado Parks and Wildlife started trapping and moving Merriam's "
-    "turkeys back into the foothills in the 1950s, then ran an aggressive "
-    "reintroduction with the National Wild Turkey Federation in the 1980s, "
-    "and the statewide population is now more than 35,000 birds in 53 of "
-    "64 counties. Fort Collins sits where the two meet: Merriam's turkeys "
-    "live in the ponderosa pine foothills west of I-25 around Horsetooth "
-    "Reservoir and Lory State Park, and Rio Grande turkeys follow the Cache "
-    "la Poudre River corridor. That is why the most consistent sightings "
-    "are just east of town around Loveland and Wellington, and along the "
-    "trails where the well-known local turkey, Arrow, has roamed for years."
+    "Colorado had no open season on wild turkeys from 1899 until a "
+    "three-day season in October 1949[1]. The state began building the "
+    "population back up in the late 1930s and early 1940s, and extensive "
+    "trapping and transplanting from 1943 raised it from 6,000 to 18,000 "
+    "birds[1]. Colorado Parks and Wildlife later launched an aggressive "
+    "reintroduction with the National Wild Turkey Federation in the "
+    "1980s[2], and the statewide population is now more than 35,000 birds "
+    "in 53 of 64 counties[2]. Fort Collins sits where the two meet: native "
+    "Merriam's turkeys live in the foothills and mountain meadows west of "
+    "I-25 around Horsetooth Reservoir and Lory State Park[2][4], and Rio "
+    "Grande turkeys were introduced to riparian corridors on the Eastern "
+    "Plains[3]. That is why the most consistent sightings are just east of "
+    "town around Loveland and Wellington, and along the trails where the "
+    "well-known local turkey, Arrow, has roamed for years."
 )
 
 FORT_COLLINS_FAQ = [
     ("Where are wild turkeys seen in Fort Collins, CO?",
      "On the east side around Loveland and Wellington: a flock of about 50 was reported on West County Road 18E in Loveland, 21 near the I-25 frontage road in Wellington, and smaller groups along US Highway 34. Turkeys also roam the trails around Fort Collins itself, where the well-known local turkey Arrow has been seen for years. Sightings cluster where there is open grass and foot traffic."),
     ("Why are there wild turkeys in Fort Collins, CO?",
-     FORT_COLLINS_WHY),
+     FORT_COLLINS_WHY,
+     [("US Fish and Wildlife Service: Federal Aid Helps Wild Turkey Restoration (Feb. 27, 1950)",
+       "https://www.fws.gov/sites/default/files/documents/historic-news-releases/1950/19500227.PDF"),
+      ("Colorado Outdoors (CPW): Conservation Programs Help Colorado's Fish and Wildlife Thrive",
+       "https://coloradooutdoorsmag.com/2017/08/22/thanks-to-conservation-programs-colorados-fish-and-wildlife-are-thriving-2/amp/"),
+      ("Colorado Parks and Wildlife: Turkey Conservation and Management",
+       "https://cpw.state.co.us/activities/hunting/turkey-hunting/turkey-conservation-and-management"),
+      ("Colorado Parks and Wildlife: Wild Turkey",
+       "https://cpw.state.co.us/species/turkey")]),
 ]
 
 # Madison, WI: the sample page for the academic citation style. Footnote
