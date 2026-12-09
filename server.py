@@ -531,7 +531,7 @@ label {{ font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transfo
 </form>
 {extra_section}<div class="faq">
 {faq_heading_html}{extra_faq_html}{generic_faq_html}</div>
-<p class="madeby"><a href="/">Home</a> &middot; <a href="/towns">Towns</a></p>
+<p class="madeby"><a href="/">Home</a> &middot; <a href="/towns">Towns</a> &middot; <a href="/whats-new">What&rsquo;s new</a></p>
 {EBIRD_ATTRIBUTION_HTML}
 <p class="madeby">Made by <a href="https://www.danstaub.com">Dan Staub</a></p>
 </div>
@@ -1498,6 +1498,9 @@ ul {{ margin: 16px 0 0; padding-left: 0; list-style: none; }}
 li {{ margin: 12px 0; display: flex; align-items: center; gap: 10px; }}
 .state-icon {{ width: 30px; height: 30px; flex-shrink: 0; fill: #8a5a2b; }}
 a {{ color: #8a5a2b; font-weight: 700; }}
+h2 {{ font-family: 'Switzer', Arial, sans-serif; font-size: 20px; margin: 24px 0 4px; }}
+.madeby {{ color: #6b6560; font-size: 13px; line-height: 1.6; text-align: center; margin: 24px 0 0; }}
+.madeby a {{ color: #8a5a2b; }}
 </style></head>
 <body>
 <div class="card">
@@ -1505,6 +1508,67 @@ a {{ color: #8a5a2b; font-weight: 700; }}
 <p>Wild turkey sighting pages for towns where the birds roam.</p>
 <ul>
 {items}</ul>
+<p class="madeby"><a href="/">Home</a> &middot; <a href="/towns">Towns</a> &middot; <a href="/whats-new">What&rsquo;s new</a></p>
+</div>
+</body></html>
+"""
+
+
+# What's new entries, newest first: (date, [notes]).
+WHATS_NEW = [
+    ("December 7, 2026", [
+        "Sources on every town page. Each town page now cites its sources under its answers, so you can see where the local turkey history comes from.",
+    ]),
+    ("December 6, 2026", [
+        "Town pages now show the 10 newest sightings instead of 5.",
+    ]),
+    ("December 1, 2026", [
+        "Sign up with a ZIP code. Type a ZIP code instead of a town and alerts follow the same 25-mile radius.",
+    ]),
+    ("November 30, 2026", [
+        "Turkey Alert launches. Free email alerts when a wild turkey is reported on eBird within 25 miles of your town.",
+    ]),
+]
+
+
+def whats_new():
+    """What's new page, same look as the towns index."""
+    items = ""
+    for date, notes in WHATS_NEW:
+        items += f"<h2>{date}</h2>\n<ul>\n"
+        for note in notes:
+            items += f"<li>{note}</li>\n"
+        items += "</ul>\n"
+    return f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What's new | Turkey Alert</title>
+<meta name="description" content="What's new in Turkey Alert: new town pages, better alert emails, and other recent changes.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://turkeyalert.com/whats-new">
+<meta name="theme-color" content="#8a5a2b">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🦃</text></svg>">
+<link href="https://api.fontshare.com/v2/css?f[]=switzer@400,700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body {{ font-family: 'DM Sans', system-ui, sans-serif; font-size: 18px; line-height: 28px; color: #282220; background: #faf6ef; margin: 0; padding: 48px 16px; }}
+.card {{ max-width: 560px; margin: 0 auto; background: #fffdf8; border: 1px solid #e8ddd0; border-radius: 20px; padding: 32px 28px; box-shadow: 0 8px 30px rgba(40, 34, 32, 0.08); }}
+h1 {{ font-family: 'Switzer', Arial, sans-serif; font-size: 34px; line-height: 1.1; letter-spacing: -0.5px; margin: 12px 0 8px; }}
+h1 .turkey {{ font-size: 44px; display: block; margin-bottom: 4px; }}
+p {{ margin: 0 0 8px; }}
+h2 {{ font-family: 'Switzer', Arial, sans-serif; font-size: 20px; margin: 24px 0 4px; }}
+ul {{ margin: 4px 0 0; padding-left: 20px; }}
+li {{ margin: 6px 0; font-size: 16px; line-height: 1.5; }}
+a {{ color: #8a5a2b; font-weight: 700; }}
+.madeby {{ color: #6b6560; font-size: 13px; line-height: 1.6; text-align: center; margin: 24px 0 0; }}
+.madeby a {{ color: #8a5a2b; }}
+</style></head>
+<body>
+<div class="card">
+<h1><span class="turkey">🦃</span>What's new</h1>
+<p>What changed in Turkey Alert, newest first.</p>
+{items}
+<p class="madeby"><a href="/">Home</a> &middot; <a href="/towns">Towns</a> &middot; <a href="/whats-new">What&rsquo;s new</a></p>
 </div>
 </body></html>
 """
@@ -1529,7 +1593,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_response(200)
             self.send_header("Content-Type", "application/xml; charset=utf-8")
             self.end_headers()
-            self.wfile.write(b'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>https://turkeyalert.com/</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/cambridge-ma</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/staten-island-ny</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/rochester-ny</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/winthrop-harbor-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/evanston-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/beverly-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/south-holland-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/bull-valley-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/pittsburgh-pa</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/minneapolis-mn</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/toms-river-nj</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/ava-mo</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/springfield-mo</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/custer-sd</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/kerrville-tx</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/ocala-fl</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/kane-pa</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/emporia-ks</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/talladega-al</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/black-river-falls-wi</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/charlotte-nc</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/louisville-ky</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/fort-collins-co</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/madison-wi</loc><changefreq>weekly</changefreq></url>\n</urlset>\n')
+            self.wfile.write(b'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>https://turkeyalert.com/</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/whats-new</loc><changefreq>monthly</changefreq></url>\n<url><loc>https://turkeyalert.com/cambridge-ma</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/staten-island-ny</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/rochester-ny</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/winthrop-harbor-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/evanston-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/beverly-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/south-holland-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/bull-valley-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/pittsburgh-pa</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/minneapolis-mn</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/toms-river-nj</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/ava-mo</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/springfield-mo</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/custer-sd</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/kerrville-tx</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/ocala-fl</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/kane-pa</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/emporia-ks</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/talladega-al</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/black-river-falls-wi</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/charlotte-nc</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/louisville-ky</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/fort-collins-co</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/madison-wi</loc><changefreq>weekly</changefreq></url>\n</urlset>\n')
             return
         if parsed.path == "/admin":
             import hmac
@@ -1551,6 +1615,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(page(msg))
         if parsed.path == "/towns":
             return self._send(towns_index())
+        if parsed.path == "/whats-new":
+            return self._send(whats_new())
         if parsed.path == "/cambridge-ma":
             return self._send(town_page_cambridge())
         if parsed.path == "/staten-island-ny":
