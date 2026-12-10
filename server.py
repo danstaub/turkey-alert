@@ -125,6 +125,7 @@ TOWNS = {
     "Macon, GA": (32.8407, -83.6324),
     "Gainesville, GA": (34.2979, -83.8247),
     "Charlotte, NC": (35.2271, -80.8431),
+    "Columbia, SC": (34.0008, -81.0352),
     "Cambridge, MA": (42.3656347, -71.1040018),
     "Staten Island, NY": (40.5834557, -74.1496048),
     "Rochester, NY": (43.1572850, -77.6152140),
@@ -343,6 +344,8 @@ def admin_page(subs):
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Turkey Alert subscribers</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🦃</text></svg>">
+<link rel="icon" type="image/png" sizes="64x64" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <style>
 body {{ font-family: 'DM Sans', system-ui, sans-serif; font-size: 18px; line-height: 28px; color: #282220; background: #faf6ef; margin: 0; padding: 48px 16px; }}
 .card {{ max-width: 560px; margin: 0 auto; background: #fffdf8; border: 1px solid #e8ddd0; border-radius: 20px; padding: 32px 28px; }}
@@ -468,6 +471,8 @@ def page(message="", selected=DEFAULT_TOWN, email="", title=None,
 }}
 </script>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🦃</text></svg>">
+<link rel="icon" type="image/png" sizes="64x64" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link href="https://api.fontshare.com/v2/css?f[]=switzer@400,700&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -847,6 +852,40 @@ MADISON_FAQ = [
        "https://dnr.wisconsin.gov/topic/research/snapshot/articles/Nov2026"),
       ("Wisconsin Alumni Association: Turkeys on Campus",
        "https://www.uwalumni.com/news/turkeys-on-campus/")]),
+]
+
+# Columbia, SC: same academic citation style as Madison. Only
+# authoritative sources: state agency and National Park Service pages.
+# No single eBird checklists.
+COLUMBIA_WHY = (
+    "Wild turkeys once thrived across South Carolina, but in the "
+    "piedmont and coastal plain they declined dramatically in the early "
+    "1900s as habitat was lost and birds were taken faster than they "
+    "could recover[1]. The state brought them back by live-trapping wild "
+    "birds and moving them: 328 turkeys were trapped in the Francis "
+    "Marion National Forest and relocated from 1951 to 1958[1], and a "
+    "coastal plain restoration plan begun in 1975 eventually restocked "
+    "3,716 turkeys on 205 sites statewide[1]. Wild turkeys are now "
+    "present in all 46 South Carolina counties[1]. Around Columbia, the "
+    "Congaree River bottomland hardwood forest southeast of the city is "
+    "the habitat they use, and Park Service bird monitoring found them "
+    "at about half of its survey sites there[2]."
+)
+
+COLUMBIA_FAQ = [
+    ("Where are wild turkeys seen in Columbia, SC?",
+     "Congaree National Park, about 18 miles southeast of Columbia[1]. "
+     "The park protects an old-growth bottomland hardwood forest, and "
+     "National Park Service bird monitoring detected wild turkeys at 52% "
+     "of its survey sites there[1].",
+     [("National Park Service: Congaree National Park Landbird Community Monitoring, 2017",
+       "https://irma.nps.gov/DataStore/DownloadFile/671426")]),
+    ("Why are there wild turkeys in Columbia, SC?",
+     COLUMBIA_WHY,
+     [("South Carolina DNR: DNR on the Forefront of Successful Wild Turkey Re-Introduction Efforts",
+       "https://www.dnr.sc.gov/news/yr2014/nov27/nov27_restore.html"),
+      ("National Park Service: Congaree National Park Landbird Community Monitoring, 2017",
+       "https://irma.nps.gov/DataStore/DownloadFile/671426")]),
 ]
 
 _SIGHTINGS_CACHE = {}
@@ -1335,6 +1374,21 @@ def town_page_charlotte():
 # Shared preview image for town pages: a wild turkey hen in snow,
 # U.S. Fish and Wildlife Service photo, public domain. 1280x853.
 # Hosted on Wikimedia Commons; the URL is stable (content-addressed).
+def _load_icon_b64(name):
+    """Decode a base64 icon file shipped in the repo. The GitHub push
+    tool only handles text files, so PNGs travel as .b64."""
+    try:
+        import base64 as _b64
+        with open(os.path.join(os.path.dirname(__file__), name), "rb") as f:
+            return _b64.b64decode(f.read())
+    except Exception:
+        return b""
+
+
+FAVICON_PNG = _load_icon_b64("favicon.png.b64")
+APPLE_TOUCH_ICON_PNG = _load_icon_b64("apple-touch-icon.png.b64")
+
+
 OG_IMAGE_TURKEY = "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c1/Wild_turkey_%2854177966947%29.jpg/1280px-Wild_turkey_%2854177966947%29.jpg"
 
 
@@ -1391,6 +1445,23 @@ def town_page_madison():
     )
 
 
+def town_page_columbia():
+    """The Columbia, SC programmatic page, same pattern as Madison."""
+    return page(
+        selected="Columbia, SC",
+        title="Turkey Alert in Columbia, SC",
+        description="Wild turkeys roam Congaree National Park just southeast of Columbia. Get a free email alert when a wild turkey is reported on eBird within 25 miles of Columbia, SC.",
+        og_description="Get a free email alert when a wild turkey is reported on eBird within 25 miles of Columbia, SC.",
+        canonical_url="https://turkeyalert.com/columbia-sc",
+        extra_faq=COLUMBIA_FAQ,
+        extra_section=sightings_html("Columbia, SC", 34.0008, -81.0352),
+        show_faq_heading=False,
+        heading="Turkey Alert in Columbia, SC",
+        include_generic_faq=False,
+        og_image=OG_IMAGE_TURKEY,
+    )
+
+
 # Towns with a programmatic page: slug -> (display name, one-line description).
 # The /towns index lists these; add a town here when its page exists.
 TOWN_PAGES = {
@@ -1442,6 +1513,8 @@ TOWN_PAGES = {
                         "Wild Turkey Sightings in Fort Collins, CO"),
     "madison-wi": ("Madison, WI",
                    "Wild Turkey Sightings in Madison, WI"),
+    "columbia-sc": ("Columbia, SC",
+                    "Wild Turkey Sightings in Columbia, SC"),
 }
 
 # Small state-outline icons for the /towns index, generated from
@@ -1463,6 +1536,7 @@ STATE_ICONS = {
     "NC": "M39.7,35.6L47.0,35.8L55.4,35.9L94.4,35.7L95.6,40.0L92.6,39.6L88.6,40.8L88.0,41.4L85.6,41.5L85.8,42.3L88.7,41.8L92.3,41.7L93.4,42.7L95.3,42.3L96.0,44.9L95.4,46.1L94.1,46.2L91.4,48.9L87.8,49.0L87.2,50.8L88.7,52.6L90.0,53.0L87.7,55.9L85.8,55.6L82.4,55.9L80.0,56.5L76.3,58.6L73.4,61.3L71.9,64.7L69.6,63.9L65.8,64.6L53.7,54.4L41.7,54.2L41.8,53.0L40.2,51.2L39.1,51.8L39.0,50.7L25.8,50.2L22.9,50.6L20.6,51.6L16.9,52.3L11.5,52.5L4.0,52.4L4.3,49.9L6.4,49.7L7.2,47.9L9.9,46.3L12.8,46.3L15.4,44.6L18.2,44.1L20.5,41.7L22.0,41.0L22.3,42.0L26.5,40.0L28.4,40.4L29.8,38.4L31.8,37.8L32.2,35.3L39.7,35.6Z",
     "KY": "M72.1,38.0L74.9,39.7L76.9,38.8L81.5,39.8L82.9,38.6L84.6,38.2L85.2,40.3L86.6,40.6L88.3,42.3L87.9,46.0L89.4,48.4L91.4,50.2L92.0,51.6L94.4,53.0L96.0,53.2L91.3,56.6L86.7,58.4L86.7,59.3L84.9,60.1L84.8,61.2L82.4,61.7L81.6,63.1L75.0,64.8L64.2,64.9L55.0,64.5L52.6,64.6L38.9,64.1L23.3,64.4L20.6,63.9L20.8,66.1L5.5,66.0L4.0,66.1L4.7,64.5L6.5,65.1L7.5,60.1L6.9,59.4L8.8,57.2L10.2,57.1L14.8,59.0L16.3,58.0L15.2,56.4L15.6,55.1L20.7,53.9L19.6,51.8L21.2,50.0L22.3,48.8L25.4,48.7L26.5,47.8L27.5,48.7L29.2,48.3L32.3,50.1L33.3,48.8L36.4,47.6L37.2,48.8L40.0,48.4L39.8,47.0L42.5,45.5L43.0,46.9L45.7,48.0L47.2,47.2L48.3,44.1L50.5,43.5L51.3,41.9L53.4,40.9L53.2,38.5L56.4,39.0L58.7,37.9L60.9,37.8L59.9,34.4L60.8,33.9L65.6,33.9L68.1,36.5L68.3,37.6L72.1,38.0Z",
     "CO": "M18.9,23.7L47.7,23.8L69.6,23.7L95.9,23.7L95.9,36.9L96.0,76.3L83.4,76.2L65.9,76.3L32.7,76.3L25.5,76.2L4.2,76.2L4.2,60.9L4.0,59.5L4.1,48.3L4.1,23.8L18.9,23.7Z",
+    "SC": "M15.0,22.2L19.1,20.4L24.4,19.6L48.0,20.6L48.1,22.6L50.1,21.4L53.0,24.7L52.7,26.9L74.3,27.2L96.0,45.5L92.6,46.4L88.4,49.6L84.3,54.5L83.6,58.5L80.4,61.7L76.0,61.7L75.1,64.0L70.6,66.5L68.1,69.2L64.1,70.4L59.8,73.3L59.3,74.7L55.4,76.3L51.1,80.4L46.6,78.7L46.5,75.4L43.5,70.3L40.9,68.9L40.7,64.8L39.4,61.7L34.2,58.7L30.9,55.1L31.1,52.9L25.9,49.7L23.4,46.1L19.0,43.7L16.0,39.7L15.3,37.5L12.4,33.3L10.4,33.6L4.0,29.5L4.3,27.5L8.4,23.4L15.0,22.2Z",
 }
 
 
@@ -1485,6 +1559,8 @@ def towns_index():
 <link rel="canonical" href="https://turkeyalert.com/towns">
 <meta name="theme-color" content="#8a5a2b">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🦃</text></svg>">
+<link rel="icon" type="image/png" sizes="64x64" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link href="https://api.fontshare.com/v2/css?f[]=switzer@400,700&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -1548,6 +1624,8 @@ def whats_new():
 <link rel="canonical" href="https://turkeyalert.com/whats-new">
 <meta name="theme-color" content="#8a5a2b">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🦃</text></svg>">
+<link rel="icon" type="image/png" sizes="64x64" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link href="https://api.fontshare.com/v2/css?f[]=switzer@400,700&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -1589,11 +1667,29 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(b"User-agent: *\nAllow: /\nSitemap: https://turkeyalert.com/sitemap.xml\n")
             return
+        if parsed.path in ("/favicon.png", "/favicon.ico"):
+            if not FAVICON_PNG:
+                return self._send("Not found", 404)
+            self.send_response(200)
+            self.send_header("Content-Type", "image/png")
+            self.send_header("Cache-Control", "public, max-age=86400")
+            self.end_headers()
+            self.wfile.write(FAVICON_PNG)
+            return
+        if parsed.path == "/apple-touch-icon.png":
+            if not APPLE_TOUCH_ICON_PNG:
+                return self._send("Not found", 404)
+            self.send_response(200)
+            self.send_header("Content-Type", "image/png")
+            self.send_header("Cache-Control", "public, max-age=86400")
+            self.end_headers()
+            self.wfile.write(APPLE_TOUCH_ICON_PNG)
+            return
         if parsed.path == "/sitemap.xml":
             self.send_response(200)
             self.send_header("Content-Type", "application/xml; charset=utf-8")
             self.end_headers()
-            self.wfile.write(b'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>https://turkeyalert.com/</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/whats-new</loc><changefreq>monthly</changefreq></url>\n<url><loc>https://turkeyalert.com/cambridge-ma</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/staten-island-ny</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/rochester-ny</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/winthrop-harbor-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/evanston-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/beverly-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/south-holland-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/bull-valley-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/pittsburgh-pa</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/minneapolis-mn</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/toms-river-nj</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/ava-mo</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/springfield-mo</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/custer-sd</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/kerrville-tx</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/ocala-fl</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/kane-pa</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/emporia-ks</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/talladega-al</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/black-river-falls-wi</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/charlotte-nc</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/louisville-ky</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/fort-collins-co</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/madison-wi</loc><changefreq>weekly</changefreq></url>\n</urlset>\n')
+            self.wfile.write(b'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>https://turkeyalert.com/</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/whats-new</loc><changefreq>monthly</changefreq></url>\n<url><loc>https://turkeyalert.com/cambridge-ma</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/staten-island-ny</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/rochester-ny</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/winthrop-harbor-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/evanston-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/beverly-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/south-holland-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/bull-valley-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/pittsburgh-pa</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/minneapolis-mn</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/toms-river-nj</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/ava-mo</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/springfield-mo</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/custer-sd</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/kerrville-tx</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/ocala-fl</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/kane-pa</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/emporia-ks</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/talladega-al</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/black-river-falls-wi</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/charlotte-nc</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/louisville-ky</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/fort-collins-co</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/madison-wi</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/columbia-sc</loc><changefreq>weekly</changefreq></url>\n</urlset>\n')
             return
         if parsed.path == "/admin":
             import hmac
@@ -1665,6 +1761,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(town_page_fort_collins())
         if parsed.path == "/madison-wi":
             return self._send(town_page_madison())
+        if parsed.path == "/columbia-sc":
+            return self._send(town_page_columbia())
         if parsed.path.startswith("/towns/"):
             # Old town URLs redirect to the short form, so links and
             # search results pointing at /towns/<slug> keep working.
