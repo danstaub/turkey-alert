@@ -917,6 +917,32 @@ COLUMBIA_FAQ = [
        "https://irma.nps.gov/DataStore/DownloadFile/671426")]),
 ]
 
+ROSWELL_WHY = (
+    "Wild turkeys were nearly gone from Georgia by the early 1900s, "
+    "after decades of being taken faster than they could recover and "
+    "losing forest habitat[1]. In 1973 the state counted about 17,000 "
+    "birds, and Georgia's wildlife agency started a restoration program "
+    "that trapped and moved more than 4,800 wild turkeys to over 300 "
+    "sites across the state[1]. The program ended in 1996, and the "
+    "population has since grown to over 400,000 birds[1], so turkeys are "
+    "now common even in metro Atlanta, including the river woods around "
+    "Roswell."
+)
+
+ROSWELL_FAQ = [
+    ("Where are wild turkeys seen in Roswell, GA?",
+     "Along the Chattahoochee River corridor, around Vickery Creek and "
+     "the Chattahoochee Nature Center. The undisturbed riverbank forests "
+     "of the Chattahoochee River National Recreation Area are home to "
+     "large populations of wild turkeys[1].",
+     [("SherpaGuides: Chattahoochee River National Recreation Area",
+       "https://SherpaGuides.com/georgia/wildlife_viewing/atlanta_metro/29.html")]),
+    ("Why are there wild turkeys in Roswell, GA?",
+     ROSWELL_WHY,
+     [("Georgia Department of Natural Resources: Eastern Wild Turkey Fact Sheet",
+       "https://dlg.usg.edu/record/dlg_ggpd_s-ga-bn200-pg2-bm1-b2005-bw54-belec-p-btext/fulltext.text")]),
+]
+
 _SIGHTINGS_CACHE = {}
 _SIGHTINGS_TTL = 1800  # 30 minutes, matches the poll interval
 
@@ -1870,6 +1896,23 @@ def town_page_columbia():
     )
 
 
+def town_page_roswell():
+    """The Roswell, GA programmatic page, same pattern as Columbia."""
+    return page(
+        selected="Roswell, GA",
+        title="Turkey Alert in Roswell, GA",
+        description="Wild turkeys roam the Chattahoochee River corridor in Roswell. Get a free email alert when a wild turkey is reported on eBird within 25 miles of Roswell, GA.",
+        og_description="Get a free email alert when a wild turkey is reported on eBird within 25 miles of Roswell, GA.",
+        canonical_url="https://turkeyalert.com/roswell-ga",
+        extra_faq=ROSWELL_FAQ,
+        extra_section=sightings_html("Roswell, GA", 34.0232, -84.3616),
+        show_faq_heading=False,
+        heading="Turkey Alert in Roswell, GA",
+        include_generic_faq=False,
+        og_image=OG_IMAGE_TURKEY,
+    )
+
+
 # Towns with a programmatic page: slug -> (display name, one-line description).
 # The /towns index lists these; add a town here when its page exists.
 TOWN_PAGES = {
@@ -1923,6 +1966,8 @@ TOWN_PAGES = {
                    "Wild Turkey Sightings in Madison, WI"),
     "columbia-sc": ("Columbia, SC",
                     "Wild Turkey Sightings in Columbia, SC"),
+    "roswell-ga": ("Roswell, GA",
+                   "Wild Turkey Sightings in Roswell, GA"),
 }
 
 # Small state-outline icons for the /towns index, generated from
@@ -1945,6 +1990,7 @@ STATE_ICONS = {
     "KY": "M72.1,38.0L74.9,39.7L76.9,38.8L81.5,39.8L82.9,38.6L84.6,38.2L85.2,40.3L86.6,40.6L88.3,42.3L87.9,46.0L89.4,48.4L91.4,50.2L92.0,51.6L94.4,53.0L96.0,53.2L91.3,56.6L86.7,58.4L86.7,59.3L84.9,60.1L84.8,61.2L82.4,61.7L81.6,63.1L75.0,64.8L64.2,64.9L55.0,64.5L52.6,64.6L38.9,64.1L23.3,64.4L20.6,63.9L20.8,66.1L5.5,66.0L4.0,66.1L4.7,64.5L6.5,65.1L7.5,60.1L6.9,59.4L8.8,57.2L10.2,57.1L14.8,59.0L16.3,58.0L15.2,56.4L15.6,55.1L20.7,53.9L19.6,51.8L21.2,50.0L22.3,48.8L25.4,48.7L26.5,47.8L27.5,48.7L29.2,48.3L32.3,50.1L33.3,48.8L36.4,47.6L37.2,48.8L40.0,48.4L39.8,47.0L42.5,45.5L43.0,46.9L45.7,48.0L47.2,47.2L48.3,44.1L50.5,43.5L51.3,41.9L53.4,40.9L53.2,38.5L56.4,39.0L58.7,37.9L60.9,37.8L59.9,34.4L60.8,33.9L65.6,33.9L68.1,36.5L68.3,37.6L72.1,38.0Z",
     "CO": "M18.9,23.7L47.7,23.8L69.6,23.7L95.9,23.7L95.9,36.9L96.0,76.3L83.4,76.2L65.9,76.3L32.7,76.3L25.5,76.2L4.2,76.2L4.2,60.9L4.0,59.5L4.1,48.3L4.1,23.8L18.9,23.7Z",
     "SC": "M15.0,22.2L19.1,20.4L24.4,19.6L48.0,20.6L48.1,22.6L50.1,21.4L53.0,24.7L52.7,26.9L74.3,27.2L96.0,45.5L92.6,46.4L88.4,49.6L84.3,54.5L83.6,58.5L80.4,61.7L76.0,61.7L75.1,64.0L70.6,66.5L68.1,69.2L64.1,70.4L59.8,73.3L59.3,74.7L55.4,76.3L51.1,80.4L46.6,78.7L46.5,75.4L43.5,70.3L40.9,68.9L40.7,64.8L39.4,61.7L34.2,58.7L30.9,55.1L31.1,52.9L25.9,49.7L23.4,46.1L19.0,43.7L16.0,39.7L15.3,37.5L12.4,33.3L10.4,33.6L4.0,29.5L4.3,27.5L8.4,23.4L15.0,22.2Z",
+    "GA": "M52.7,4.7L48.5,8.9L48.2,10.9L54.7,15.1L56.7,14.8L59.7,19.0L60.4,21.3L63.4,25.3L67.9,27.8L70.5,31.4L75.7,34.7L75.5,37.0L78.9,40.6L84.2,43.6L85.4,46.8L85.6,51.0L88.3,52.3L91.4,57.6L91.5,60.9L96.0,62.6L91.2,69.2L90.3,72.6L88.3,75.6L88.1,78.7L86.0,80.1L85.1,88.4L79.8,87.7L75.3,86.1L73.5,87.6L74.2,91.2L73.4,95.1L71.0,95.3L70.1,91.1L45.1,89.6L18.4,88.3L15.7,82.7L13.6,77.3L15.0,72.2L13.1,66.3L14.8,63.0L14.7,60.6L18.0,58.1L15.7,56.9L16.6,55.0L14.5,51.9L12.2,46.5L7.4,21.8L4.0,5.1L29.1,5.0L42.7,5.1L52.7,4.7Z",
 }
 
 
@@ -2097,7 +2143,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_response(200)
             self.send_header("Content-Type", "application/xml; charset=utf-8")
             self.end_headers()
-            self.wfile.write(b'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>https://turkeyalert.com/</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/whats-new</loc><changefreq>monthly</changefreq></url>\n<url><loc>https://turkeyalert.com/cambridge-ma</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/staten-island-ny</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/rochester-ny</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/winthrop-harbor-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/evanston-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/beverly-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/south-holland-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/bull-valley-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/pittsburgh-pa</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/minneapolis-mn</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/toms-river-nj</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/ava-mo</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/springfield-mo</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/custer-sd</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/kerrville-tx</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/ocala-fl</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/kane-pa</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/emporia-ks</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/talladega-al</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/black-river-falls-wi</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/charlotte-nc</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/louisville-ky</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/fort-collins-co</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/madison-wi</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/columbia-sc</loc><changefreq>weekly</changefreq></url>\n</urlset>\n')
+            self.wfile.write(b'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>https://turkeyalert.com/</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/whats-new</loc><changefreq>monthly</changefreq></url>\n<url><loc>https://turkeyalert.com/cambridge-ma</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/staten-island-ny</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/rochester-ny</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/winthrop-harbor-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/evanston-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/beverly-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/south-holland-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/bull-valley-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/pittsburgh-pa</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/minneapolis-mn</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/toms-river-nj</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/ava-mo</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/springfield-mo</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/custer-sd</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/kerrville-tx</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/ocala-fl</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/kane-pa</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/emporia-ks</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/talladega-al</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/black-river-falls-wi</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/charlotte-nc</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/louisville-ky</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/fort-collins-co</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/madison-wi</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/columbia-sc</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/roswell-ga</loc><changefreq>weekly</changefreq></url>\n</urlset>\n')
             return
         if parsed.path == "/admin":
             import hmac
@@ -2171,6 +2217,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(town_page_madison())
         if parsed.path == "/columbia-sc":
             return self._send(town_page_columbia())
+        if parsed.path == "/roswell-ga":
+            return self._send(town_page_roswell())
         if parsed.path.startswith("/towns/"):
             # Old town URLs redirect to the short form, so links and
             # search results pointing at /towns/<slug> keep working.
