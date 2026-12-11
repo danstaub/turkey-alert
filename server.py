@@ -2125,7 +2125,7 @@ h1 {{ font-family: 'Switzer', Arial, sans-serif; font-size: 34px; line-height: 1
 h1 .turkey {{ font-size: 44px; display: block; margin-bottom: 4px; }}
 p {{ margin: 0 0 12px; }}
 a {{ color: #8a5a2b; font-weight: 700; }}
-.attribution {{ color: #6b6560; font-size: 12px; line-height: 1.6; text-align: center; margin: 24px 0 0; white-space: nowrap; }}
+.attribution {{ color: #6b6560; font-size: 18px; line-height: 28px; text-align: center; margin: 24px 0 0; }}
 .attribution a {{ color: #8a5a2b; }}
 .madeby {{ color: #6b6560; font-size: 13px; line-height: 1.6; text-align: center; margin: 24px 0 0; }}
 .madeby a {{ color: #8a5a2b; }}
