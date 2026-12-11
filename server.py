@@ -544,6 +544,7 @@ label {{ font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transfo
 .sightings li a {{ color: #282220; text-decoration: none; }}
 .sightings li a strong {{ color: #8a5a2b; }}
 .sightings .state-icon {{ width: 26px; height: 26px; flex-shrink: 0; fill: #8a5a2b; }}
+.sightings .updated {{ color: #6b6560; font-size: 13px; margin: 2px 0 0; }}
 @media (max-width: 700px) {{ .hero h1 {{ font-size: 40px; }} .pillrow {{ padding: 4px 4px 4px 14px; gap: 6px; }} .pillrow input {{ font-size: 14px; }} .pillrow button {{ padding: 10px 14px; font-size: 14px; }} }}
 </style></head>
 <body>
@@ -953,6 +954,18 @@ def _cached_sightings(town, lat, lng):
     return obs_list
 
 
+def _ago(ts):
+    """Relative time like 'just now', '12 min ago', '2 hr ago'."""
+    import time
+    secs = max(0, int(time.time() - ts))
+    if secs < 60:
+        return "just now"
+    mins = secs // 60
+    if mins < 60:
+        return f"{mins} min ago"
+    return f"{mins // 60} hr ago"
+
+
 def _sighting_date(o):
     """(group key, heading label) for an observation: e.g. ('2026-12-03',
     'December 3'). Unparseable dates fall back to ('', 'Recently')."""
@@ -1021,8 +1034,10 @@ def sightings_html(town, lat, lng):
         return f"<li>{icon_html}{inner}</li>"
 
     body = _grouped_sightings_html(_group_items(obs_list, li_for))
+    updated = _SIGHTINGS_CACHE.get(town, (None, None))[0]
+    updated_html = f'<p class="updated">Updated {_ago(updated)}</p>\n' if updated else ""
     return (
-        f'<div class="sightings">\n<h2>Recently spotted near {html.escape(town)}</h2>\n{body}\n'
+        f'<div class="sightings">\n<h2>Recently spotted near {html.escape(town)}</h2>\n{updated_html}{body}\n'
         f'</div>\n'
     )
 
@@ -1040,6 +1055,11 @@ def homepage_sightings_html():
         lat, lng = TOWNS[name]
         results.append((slug, name, _cached_sightings(name, lat, lng)))
 
+    # Freshness of the list is the newest per-town fetch time.
+    updated = max(
+        (_SIGHTINGS_CACHE.get(name, (0, None))[0] for _slug, name, _obs in results),
+        default=0,
+    )
     all_obs = []
     for slug, name, obs_list in results:
         for o in obs_list:
@@ -1069,9 +1089,10 @@ def homepage_sightings_html():
     if not groups:
         return ""
     body = _grouped_sightings_html(groups)
+    updated_html = f'<p class="updated">Updated {_ago(updated)}</p>\n' if updated else ""
     return (
         '<div class="sightings">\n<h2>Recently spotted on eBird</h2>\n'
-        f"{body}\n"
+        f"{updated_html}{body}\n"
         '</div>\n'
     )
 
