@@ -40,16 +40,15 @@ EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 ZIP_RE = re.compile(r"^(\d{5})(?:-\d{4})?$")
 
 # Email footer: keep it short and friendly, not the full legal wording.
-# The full attribution lives on the signup page below (EBIRD_ATTRIBUTION_HTML).
 # This still credits eBird.org as the source, and turns it into a nudge:
 # post your own sightings on eBird, that's what makes these alerts happen.
 EBIRD_ATTRIBUTION_TEXT = (
     "Seen a turkey yourself? Post it on eBird, that's what makes the next alert happen.\n"
     "Sightings from eBird.org\n"
 )
-# Full eBird attribution for the signup page, required by the eBird API
-# Terms of Use, Section 3: attribute eBird.org as the source wherever
-# the data is used or displayed, with a link back to eBird.org where possible.
+# Full eBird attribution, shown on the About page. eBird API Terms of Use,
+# Section 3, ask for eBird.org to be credited wherever the data is used or
+# displayed, with a link back to eBird.org where possible.
 EBIRD_ATTRIBUTION_HTML = (
     '<p class="attribution">Data from <a href="https://ebird.org">eBird.org</a><br>'
     "Sightings by eBird, Cornell Lab of Ornithology.<br>"
@@ -566,7 +565,6 @@ label {{ font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transfo
 {extra_section}<div class="faq">
 {faq_heading_html}{extra_faq_html}{generic_faq_html}</div>
 <p class="madeby"><a href="/">Home</a> &middot; <a href="/towns">Towns</a> &middot; <a href="/whats-new">What&rsquo;s new</a> &middot; <a href="/about">About</a></p>
-{EBIRD_ATTRIBUTION_HTML}
 </div>
 </body></html>
 """
@@ -2107,7 +2105,7 @@ a {{ color: #8a5a2b; font-weight: 700; }}
 
 def about():
     """About page, same look as the towns index and what's new."""
-    return """<!doctype html>
+    return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>About | Turkey Alert</title>
@@ -2121,21 +2119,24 @@ def about():
 <link href="https://api.fontshare.com/v2/css?f[]=switzer@400,700&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-body { font-family: 'DM Sans', system-ui, sans-serif; font-size: 18px; line-height: 28px; color: #282220; background: #faf6ef; margin: 0; padding: 48px 16px; }
-.card { max-width: 560px; margin: 0 auto; background: #fffdf8; border: 1px solid #e8ddd0; border-radius: 20px; padding: 32px 28px; box-shadow: 0 8px 30px rgba(40, 34, 32, 0.08); }
-h1 { font-family: 'Switzer', Arial, sans-serif; font-size: 34px; line-height: 1.1; letter-spacing: -0.5px; margin: 12px 0 8px; }
-h1 .turkey { font-size: 44px; display: block; margin-bottom: 4px; }
-p { margin: 0 0 12px; }
-a { color: #8a5a2b; font-weight: 700; }
-.madeby { color: #6b6560; font-size: 13px; line-height: 1.6; text-align: center; margin: 24px 0 0; }
-.madeby a { color: #8a5a2b; }
+body {{ font-family: 'DM Sans', system-ui, sans-serif; font-size: 18px; line-height: 28px; color: #282220; background: #faf6ef; margin: 0; padding: 48px 16px; }}
+.card {{ max-width: 560px; margin: 0 auto; background: #fffdf8; border: 1px solid #e8ddd0; border-radius: 20px; padding: 32px 28px; box-shadow: 0 8px 30px rgba(40, 34, 32, 0.08); }}
+h1 {{ font-family: 'Switzer', Arial, sans-serif; font-size: 34px; line-height: 1.1; letter-spacing: -0.5px; margin: 12px 0 8px; }}
+h1 .turkey {{ font-size: 44px; display: block; margin-bottom: 4px; }}
+p {{ margin: 0 0 12px; }}
+a {{ color: #8a5a2b; font-weight: 700; }}
+.attribution {{ color: #6b6560; font-size: 12px; line-height: 1.6; text-align: center; margin: 24px 0 0; white-space: nowrap; }}
+.attribution a {{ color: #8a5a2b; }}
+.madeby {{ color: #6b6560; font-size: 13px; line-height: 1.6; text-align: center; margin: 24px 0 0; }}
+.madeby a {{ color: #8a5a2b; }}
 </style></head>
 <body>
 <div class="card">
 <h1><span class="turkey">🦃</span>About Turkey Alert</h1>
 <p>Turkey Alert is a free email alert for wild turkey sightings. Sign up with a town or ZIP code, and you get an email when a wild turkey is reported on eBird within 25 miles of you. Most weeks are quiet, then one struts into town.</p>
-<p>Sightings come from <a href="https://ebird.org">eBird</a>. Turkey Alert is free and non-commercial.</p>
-<p>Made by <a href="https://www.danstaub.com">Dan Staub</a>. Questions or a turkey story of your own? Just reply to any alert email, I read every one.</p>
+<p>Turkey Alert is free and non-commercial.</p>
+<p>Made by <a href="https://www.danstaub.com">Dan Staub</a>. Questions or a turkey story of your own? Email Dan at <a href="mailto:dan@danstaub.com">dan@danstaub.com</a>.</p>
+{EBIRD_ATTRIBUTION_HTML}
 <p class="madeby"><a href="/">Home</a> &middot; <a href="/towns">Towns</a> &middot; <a href="/whats-new">What&rsquo;s new</a> &middot; <a href="/about">About</a></p>
 </div>
 </body></html>
