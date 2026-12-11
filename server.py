@@ -955,11 +955,18 @@ def _cached_sightings(town, lat, lng):
 
 def _sighting_date(o):
     """(group key, heading label) for an observation: e.g. ('2026-12-03',
-    'December 3'). Unparseable dates fall back to ('', 'Recently')."""
-    from datetime import datetime
+    'December 3'). Today's date shows as 'Today'. Unparseable dates
+    fall back to ('', 'Recently')."""
+    from datetime import datetime, timezone
     try:
         d = datetime.strptime(o.get("obsDt", "")[:10], "%Y-%m-%d")
-        return (o.get("obsDt", "")[:10], f"{d.strftime('%B')} {d.day}")
+        try:
+            from zoneinfo import ZoneInfo
+            today = datetime.now(ZoneInfo("America/New_York")).date()
+        except Exception:
+            today = datetime.now(timezone.utc).date()
+        label = "Today" if d.date() == today else f"{d.strftime('%B')} {d.day}"
+        return (o.get("obsDt", "")[:10], label)
     except (ValueError, TypeError):
         return ("", "Recently")
 
