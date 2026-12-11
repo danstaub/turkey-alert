@@ -2109,7 +2109,7 @@ def about():
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>About | Turkey Alert</title>
-<meta name="description" content="About Turkey Alert: free email alerts when a wild turkey is spotted near you, made by Dan Staub.">
+<meta name="description" content="What Turkey Alert is, who made it, and where its sightings come from.">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://turkeyalert.com/about">
 <meta name="theme-color" content="#8a5a2b">
@@ -2133,9 +2133,9 @@ a {{ color: #8a5a2b; font-weight: 700; }}
 <body>
 <div class="card">
 <h1><span class="turkey">🦃</span>About Turkey Alert</h1>
-<p>Turkey Alert is a free email alert for wild turkey sightings. Sign up with a town or ZIP code, and you get an email when a wild turkey is reported on eBird within 25 miles of you. Most weeks are quiet, then one struts into town.</p>
-<p>Turkey Alert is free and non-commercial.</p>
-<p>Made by <a href="https://www.danstaub.com">Dan Staub</a>. Questions or a turkey story of your own? Email Dan at <a href="mailto:dan@danstaub.com">dan@danstaub.com</a>.</p>
+<p>A wild turkey can wander through a neighborhood in the morning and be gone by lunch. Turkey Alert keeps an eye on eBird reports and emails you when one shows up within 25 miles of the town or ZIP code you signed up with.</p>
+<p>It costs nothing, and there is nothing for sale here. The alerts run on sightings that birders share, so the more people post, the better it works.</p>
+<p><a href="https://www.danstaub.com">Dan Staub</a> made Turkey Alert. If you have a question, or a turkey story worth telling, write to <a href="mailto:dan@danstaub.com">dan@danstaub.com</a>.</p>
 {EBIRD_ATTRIBUTION_HTML}
 <p class="madeby"><a href="/">Home</a> &middot; <a href="/towns">Towns</a> &middot; <a href="/whats-new">What&rsquo;s new</a> &middot; <a href="/about">About</a></p>
 </div>
