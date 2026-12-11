@@ -2043,6 +2043,17 @@ h2 {{ font-family: 'Switzer', Arial, sans-serif; font-size: 20px; margin: 24px 0
 
 # What's new entries, newest first: (date, [notes]).
 WHATS_NEW = [
+    ("December 10, 2026", [
+        "New homepage. Sign up with a town or ZIP code first, then your email, with the 10 most recent sightings and a state outline next to each one.",
+        "Town pages now come with the town already selected, and the hero says 'near' that town.",
+        "Sightings from today now say 'Today' instead of the date.",
+        "Signup now requires a town or ZIP code, so an empty signup no longer defaults to a town.",
+        "New About page. The footer is now just Home, Towns, What's new, and About.",
+        "New turkey favicon.",
+    ]),
+    ("December 9, 2026", [
+        "This What's new page was added, with a link in the footer.",
+    ]),
     ("December 7, 2026", [
         "Sources on every town page. Each town page now cites its sources under its answers, so you can see where the local turkey history comes from.",
     ]),
