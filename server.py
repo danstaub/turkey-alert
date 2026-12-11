@@ -2125,7 +2125,7 @@ h1 {{ font-family: 'Switzer', Arial, sans-serif; font-size: 34px; line-height: 1
 h1 .turkey {{ font-size: 44px; display: block; margin-bottom: 4px; }}
 p {{ margin: 0 0 12px; }}
 a {{ color: #8a5a2b; font-weight: 700; }}
-.attribution {{ color: #6b6560; font-size: 18px; line-height: 28px; text-align: center; margin: 24px 0 0; }}
+.attribution {{ color: #282220; font-size: 18px; line-height: 28px; text-align: left; margin: 0 0 12px; }}
 .attribution a {{ color: #8a5a2b; }}
 .madeby {{ color: #6b6560; font-size: 13px; line-height: 1.6; text-align: center; margin: 24px 0 0; }}
 .madeby a {{ color: #8a5a2b; }}
@@ -2134,8 +2134,8 @@ a {{ color: #8a5a2b; font-weight: 700; }}
 <div class="card">
 <h1><span class="turkey">🦃</span>About Turkey Alert</h1>
 <p>The alerts run on sightings that birders share on eBird, so the more people post, the better it works. Turkey Alert is free, and there is nothing for sale here.</p>
-<p>Made by <a href="https://www.danstaub.com">Dan Staub</a>. Questions, or a turkey story worth telling? <a href="mailto:dan@danstaub.com">Get in touch</a>.</p>
 {EBIRD_ATTRIBUTION_HTML}
+<p>Made by <a href="https://www.danstaub.com">Dan Staub</a>. Questions, or a turkey story worth telling? <a href="mailto:dan@danstaub.com">Get in touch</a>.</p>
 <p class="madeby"><a href="/">Home</a> &middot; <a href="/towns">Towns</a> &middot; <a href="/whats-new">What&rsquo;s new</a> &middot; <a href="/about">About</a></p>
 </div>
 </body></html>
