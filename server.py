@@ -50,8 +50,8 @@ EBIRD_ATTRIBUTION_TEXT = (
 # Section 3, ask for eBird.org to be credited wherever the data is used or
 # displayed, with a link back to eBird.org where possible.
 EBIRD_ATTRIBUTION_HTML = (
-    '<p class="attribution">Data from <a href="https://ebird.org">eBird.org</a><br>'
-    "Sightings by eBird, Cornell Lab of Ornithology.<br>"
+    '<p class="attribution">Data from <a href="https://ebird.org">eBird.org</a>. '
+    "Sightings by eBird, Cornell Lab of Ornithology. "
     "Not endorsed by Cornell Lab of Ornithology.</p>"
 )
 
