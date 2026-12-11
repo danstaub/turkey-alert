@@ -389,9 +389,25 @@ def _render_faq_item(item):
 def page(message="", selected=DEFAULT_TOWN, email="", title=None,
          description=None, og_description=None, canonical_url=None,
          extra_faq=None, extra_section="", show_faq_heading=True,
-         heading=None, include_generic_faq=True, og_image=None):
+         heading=None, include_generic_faq=True, og_image=None, place=None):
     import html
     email = html.escape(email, quote=True)
+    # New hero (Dec 10, 2026): town pages derive their hero town from
+    # their heading ("Turkey Alert in Columbia, SC"); the homepage and
+    # error pages show the generic "near you" hero. `place` pre-fills
+    # the town/ZIP box; on town pages it defaults to that town.
+    hero_town = ""
+    if heading and heading.startswith("Turkey Alert in "):
+        hero_town = heading[len("Turkey Alert in "):]
+    if place is None:
+        place = hero_town
+    place_value = html.escape(place, quote=True)
+    if hero_town:
+        hero_place = hero_town.rsplit(", ", 1)[0]
+        hero_scope = hero_town
+    else:
+        hero_place = "you"
+        hero_scope = "you"
     if title is None:
         title = "Turkey Alert | Get Notified When a Wild Turkey Is Spotted Near You"
     if description is None:
@@ -492,6 +508,16 @@ button:hover {{ background: #74491f; }}
 label {{ font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; display: block; margin-top: 1rem; }}
 .note {{ color: #6b6560; font-size: 14px; line-height: 1.5; }}
 .attribution {{ color: #6b6560; font-size: 12px; line-height: 1.6; text-align: center; margin: 20px 0 0; white-space: nowrap; }}
+.hero {{ max-width: 920px; margin: 0 auto 8px; text-align: center; padding: 0 8px; }}
+.eyebrow {{ font-size: 15px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #8a5a2b; }}
+.eyebrow .turkey {{ font-size: 28px; vertical-align: -5px; margin-right: 6px; }}
+.hero h1 {{ font-size: 52px; line-height: 1.05; letter-spacing: -1.5px; margin: 16px 0 4px; }}
+.hero h1 .hl {{ background: #f7ddd3; padding: 0 12px; border-radius: 8px; white-space: nowrap; }}
+.scribble {{ display: block; margin: 0 auto; width: 170px; height: 18px; }}
+.hero .sub {{ max-width: 580px; margin: 14px auto 0; color: #6b6560; }}
+.pillrow {{ display: flex; gap: 8px; background: #fff; border: 1px solid #e8ddd0; border-radius: 999px; padding: 6px 6px 6px 18px; margin: 14px 0 6px; }}
+.pillrow input {{ flex: 1; min-width: 0; width: auto; border: 0; outline: none; padding: 10px 0; margin: 0; background: transparent; }}
+.pillrow button {{ flex-shrink: 0; width: auto; padding: 12px 18px; margin: 0; white-space: nowrap; }}
 .attribution a {{ color: #8a5a2b; }}
 .madeby {{ color: #6b6560; font-size: 13px; line-height: 1.6; text-align: center; margin: 12px 0 0; }}
 .madeby a {{ color: #8a5a2b; }}
@@ -514,26 +540,28 @@ label {{ font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transfo
 .sightings h2 {{ font-family: 'Switzer', Arial, sans-serif; font-size: 22px; margin: 16px 0 4px; }}
 .sightings h3 {{ font-family: 'Switzer', Arial, sans-serif; font-size: 16px; margin: 14px 0 2px; }}
 .sightings ul {{ margin: 8px 0; padding-left: 0; list-style: none; }}
-.sightings li {{ margin: 6px 0; font-size: 15px; line-height: 1.5; }}
+.sightings li {{ display: flex; align-items: center; gap: 10px; margin: 8px 0; font-size: 15px; line-height: 1.4; }}
+.sightings li a {{ color: #282220; text-decoration: none; }}
+.sightings li a strong {{ color: #8a5a2b; }}
+.sightings .state-icon {{ width: 26px; height: 26px; flex-shrink: 0; fill: #8a5a2b; }}
+@media (max-width: 700px) {{ .hero h1 {{ font-size: 40px; }} .pillrow {{ padding: 4px 4px 4px 14px; gap: 6px; }} .pillrow input {{ font-size: 14px; }} .pillrow button {{ padding: 10px 14px; font-size: 14px; }} }}
 </style></head>
 <body>
+<div class="hero">
+<div class="eyebrow"><span class="turkey">🦃</span>Turkey Alert</div>
+<h1>Never miss a <span class="hl">wild turkey</span><br>near {hero_place}.</h1>
+<svg class="scribble" viewBox="0 0 170 18" aria-hidden="true"><path d="M4 12 C 40 4, 70 16, 100 9 S 150 6, 166 10" fill="none" stroke="#8a5a2b" stroke-width="3" stroke-linecap="round"/><path d="M6 16 C 44 9, 74 18, 104 12 S 150 10, 164 14" fill="none" stroke="#8a5a2b" stroke-width="2" stroke-linecap="round" opacity=".55"/></svg>
+<p class="sub">An email when a wild turkey is spotted within 25 miles of {hero_scope}. Most weeks are quiet, then one struts into town.</p>
+</div>
 <div class="card">
-<h1><span class="turkey">🦃</span>{heading}</h1>
-<p>Get an email when a Wild Turkey is reported on eBird within 25 miles of each town or ZIP code you pick.</p>
-<p class="note">Turkeys are rare, so most weeks are quiet. Then one struts into town and you'll be the first to know.</p>
 {message}
 <form method="post" action="/subscribe">
-<label for="email">Email</label>
+<label for="place">Town or ZIP code</label>
+<input type="text" id="place" name="place" placeholder="e.g. Columbia, SC or 29201" value="{place_value}">
+<div class="pillrow">
 <input type="email" id="email" name="email" placeholder="you@example.com" value="{email}" required>
-<label for="town">Town</label>
-<select id="town" name="town">
-{town_options(selected)}
-</select>
-<label for="custom_town">Or any other town</label>
-<input type="text" id="custom_town" name="custom_town" placeholder="e.g. Asheville, NC">
-<label for="zip_code">Or a ZIP code</label>
-<input type="text" id="zip_code" name="zip_code" placeholder="e.g. 30075" inputmode="numeric" autocomplete="postal-code">
 <button type="submit">Notify me</button>
+</div>
 </form>
 {extra_section}<div class="faq">
 {faq_heading_html}{extra_faq_html}{generic_faq_html}</div>
@@ -936,6 +964,15 @@ def _sighting_date(o):
         return ("", "Recently")
 
 
+def _state_icon_html(state):
+    """Small state-outline SVG for a sightings line, or '' when unknown."""
+    icon = STATE_ICONS.get(state, "")
+    if not icon:
+        return ""
+    return (f'<svg class="state-icon" viewBox="0 0 100 100" aria-hidden="true">'
+            f'<path d="{icon}" fill-rule="evenodd"/></svg>')
+
+
 def _grouped_sightings_html(groups):
     """groups: list of (heading label, [li, ...]) in newest-first order.
     Each date gets one heading, so the date is shown once per group
@@ -965,15 +1002,23 @@ def sightings_html(town, lat, lng):
         return ""
 
     def li_for(o):
+        from datetime import datetime
         count = o.get("howMany") or 1
-        noun = "Wild Turkeys" if count != 1 else "Wild Turkey"
+        noun = "turkeys" if count != 1 else "turkey"
+        try:
+            d = datetime.strptime(o.get("obsDt", "")[:10], "%Y-%m-%d")
+            short = f"{d.strftime('%b')} {d.day}"
+        except (ValueError, TypeError):
+            short = _sighting_date(o)[1]
+        inner = f"<strong>{count}</strong> {noun} &middot; {short}"
+        icon_html = _state_icon_html(town.rsplit(", ", 1)[-1])
         sub = o.get("subId")
         if sub:
             return (
-                f'<li><a href="https://ebird.org/checklist/{html.escape(sub)}" '
-                f'target="_blank" rel="noopener"><strong>{count} {noun}</strong></a>.</li>'
+                f'<li>{icon_html}<a href="https://ebird.org/checklist/{html.escape(sub)}" '
+                f'target="_blank" rel="noopener">{inner}</a></li>'
             )
-        return f"<li><strong>{count} {noun}</strong>.</li>"
+        return f"<li>{icon_html}{inner}</li>"
 
     body = _grouped_sightings_html(_group_items(obs_list, li_for))
     return (
@@ -1004,23 +1049,20 @@ def homepage_sightings_html():
     def li_for(entry):
         _dt, slug, name, o = entry
         count = o.get("howMany") or 1
-        noun = "Wild Turkeys" if count != 1 else "Wild Turkey"
+        noun = "turkeys" if count != 1 else "turkey"
+        inner = f"<strong>{count}</strong> {noun} &middot; {html.escape(name)}"
+        icon_html = _state_icon_html(name.rsplit(", ", 1)[-1])
         sub = o.get("subId")
         if sub:
-            count_html = (
-                f'<a href="https://ebird.org/checklist/{html.escape(sub)}" '
-                f'target="_blank" rel="noopener"><strong>{count} {noun}</strong></a>'
+            return (
+                f'<li>{icon_html}<a href="https://ebird.org/checklist/{html.escape(sub)}" '
+                f'target="_blank" rel="noopener">{inner}</a></li>'
             )
-        else:
-            count_html = f"<strong>{count} {noun}</strong>"
-        return (
-            f"<li>{count_html} in "
-            f'<a href="/{html.escape(slug)}">{html.escape(name)}</a>.</li>'
-        )
+        return f"<li>{icon_html}{inner}</li>"
 
     # Group by date while keeping each observation's town with it.
     grouped = {}
-    for entry in all_obs[:5]:
+    for entry in all_obs[:10]:
         key, label = _sighting_date(entry[3])
         grouped.setdefault(key, (label, []))[1].append(li_for(entry))
     groups = [(label, items) for label, items in grouped.values()]
@@ -2145,11 +2187,21 @@ class Handler(BaseHTTPRequestHandler):
         length = int(self.headers.get("Content-Length", 0))
         fields = urllib.parse.parse_qs(self.rfile.read(length).decode())
         email = fields.get("email", [""])[0].lower().strip()
-        town = fields.get("town", [DEFAULT_TOWN])[0]
-        custom = fields.get("custom_town", [""])[0].strip()
-        zip_code = fields.get("zip_code", [""])[0].strip()
+        # One free-form box takes a town or a ZIP code. A 5-digit value
+        # goes down the ZIP path, anything else the town path. The old
+        # three-field form still works if it ever posts again.
+        place = fields.get("place", [""])[0].strip()
+        if place:
+            if ZIP_RE.match(place):
+                town, custom, zip_code = DEFAULT_TOWN, "", place
+            else:
+                town, custom, zip_code = DEFAULT_TOWN, place, ""
+        else:
+            town = fields.get("town", [DEFAULT_TOWN])[0]
+            custom = fields.get("custom_town", [""])[0].strip()
+            zip_code = fields.get("zip_code", [""])[0].strip()
         if not EMAIL_RE.match(email):
-            return self._send(page("<p><strong>That does not look like an email address.</strong></p>"), 400)
+            return self._send(page("<p><strong>That does not look like an email address.</strong></p>", place=place), 400)
 
         # A ZIP code wins over a typed town or the dropdown: it resolves
         # to the same "Town, ST" the other paths produce, so alerts read
@@ -2160,13 +2212,13 @@ class Handler(BaseHTTPRequestHandler):
             m = ZIP_RE.match(zip_code)
             if not m:
                 return self._send(
-                    page(f"<p><strong>'{html.escape(zip_code)}' does not look like a ZIP code.</strong> Enter 5 digits, like 30075.</p>"),
+                    page(f"<p><strong>'{html.escape(zip_code)}' does not look like a ZIP code.</strong> Enter 5 digits, like 30075.</p>", email=email, place=place),
                     400,
                 )
             found = geocode_zip(m.group(1))
             if not found:
                 return self._send(
-                    page(f"<p><strong>Could not find ZIP code '{m.group(1)}'.</strong> Check the digits and try again.</p>"),
+                    page(f"<p><strong>Could not find ZIP code '{m.group(1)}'.</strong> Check the digits and try again.</p>", email=email, place=place),
                     400,
                 )
             town_name, lat, lng = found
@@ -2175,7 +2227,7 @@ class Handler(BaseHTTPRequestHandler):
             found = geocode_town(custom)
             if not found:
                 return self._send(
-                    page(f"<p><strong>Could not find '{custom}'.</strong> Try a town and state, like Asheville, NC.</p>"),
+                    page(f"<p><strong>Could not find '{custom}'.</strong> Try a town and state, like Asheville, NC.</p>", email=email, place=place),
                     400,
                 )
             town_name, lat, lng = found
@@ -2226,7 +2278,7 @@ class Handler(BaseHTTPRequestHandler):
         seed_town(lat, lng)
         # Keep their email filled in on the confirmation page, so adding
         # another town is just pick a town and submit.
-        return self._send(page(msg, selected=town_name if town_name in TOWNS else DEFAULT_TOWN, email=email))
+        return self._send(page(msg, email=email, place=""))
 
     def log_message(self, *args):
         pass
