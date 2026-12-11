@@ -2109,7 +2109,7 @@ def about():
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>About | Turkey Alert</title>
-<meta name="description" content="What Turkey Alert is, who made it, and where its sightings come from.">
+<meta name="description" content="Turkey Alert emails you when a wild turkey is reported within 25 miles of the town or ZIP code you signed up with.">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://turkeyalert.com/about">
 <meta name="theme-color" content="#8a5a2b">
@@ -2133,9 +2133,9 @@ a {{ color: #8a5a2b; font-weight: 700; }}
 <body>
 <div class="card">
 <h1><span class="turkey">🦃</span>About Turkey Alert</h1>
-<p>A wild turkey can wander through a neighborhood in the morning and be gone by lunch. Turkey Alert keeps an eye on eBird reports and emails you when one shows up within 25 miles of the town or ZIP code you signed up with.</p>
-<p>It costs nothing, and there is nothing for sale here. The alerts run on sightings that birders share, so the more people post, the better it works.</p>
-<p><a href="https://www.danstaub.com">Dan Staub</a> made Turkey Alert. If you have a question, or a turkey story worth telling, write to <a href="mailto:dan@danstaub.com">dan@danstaub.com</a>.</p>
+<p>Turkey Alert emails you when a wild turkey is reported within 25 miles of the town or ZIP code you signed up with. A turkey can wander through a neighborhood in the morning and be gone by lunch, so it helps to know early.</p>
+<p>The alerts run on sightings that birders share on eBird, so the more people post, the better it works. Turkey Alert is free, and there is nothing for sale here.</p>
+<p>Made by <a href="https://www.danstaub.com">Dan Staub</a>. Questions, or a turkey story worth telling? <a href="mailto:dan@danstaub.com">Get in touch</a>.</p>
 {EBIRD_ATTRIBUTION_HTML}
 <p class="madeby"><a href="/">Home</a> &middot; <a href="/towns">Towns</a> &middot; <a href="/whats-new">What&rsquo;s new</a> &middot; <a href="/about">About</a></p>
 </div>
