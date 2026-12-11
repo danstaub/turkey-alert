@@ -557,7 +557,7 @@ label {{ font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transfo
 {message}
 <form method="post" action="/subscribe">
 <label for="place">Town or ZIP code</label>
-<input type="text" id="place" name="place" placeholder="e.g. Columbia, SC or 29201" value="{place_value}">
+<input type="text" id="place" name="place" placeholder="e.g. Columbia, SC or 29201" value="{place_value}" required>
 <div class="pillrow">
 <input type="email" id="email" name="email" placeholder="you@example.com" value="{email}" required>
 <button type="submit">Notify me</button>
@@ -2195,24 +2195,23 @@ class Handler(BaseHTTPRequestHandler):
         fields = urllib.parse.parse_qs(self.rfile.read(length).decode())
         email = fields.get("email", [""])[0].lower().strip()
         # One free-form box takes a town or a ZIP code. A 5-digit value
-        # goes down the ZIP path, anything else the town path. The old
-        # three-field form still works if it ever posts again.
+        # goes down the ZIP path, anything else the town path. An empty
+        # box is an error, never a silent default town (was Roswell).
         place = fields.get("place", [""])[0].strip()
-        if place:
-            if ZIP_RE.match(place):
-                town, custom, zip_code = DEFAULT_TOWN, "", place
-            else:
-                town, custom, zip_code = DEFAULT_TOWN, place, ""
+        if ZIP_RE.match(place):
+            zip_code, custom = place, ""
         else:
-            town = fields.get("town", [DEFAULT_TOWN])[0]
-            custom = fields.get("custom_town", [""])[0].strip()
-            zip_code = fields.get("zip_code", [""])[0].strip()
+            zip_code, custom = "", place
         if not EMAIL_RE.match(email):
             return self._send(page("<p><strong>That does not look like an email address.</strong></p>", place=place), 400)
+        if not place:
+            return self._send(
+                page("<p><strong>Enter a town or ZIP code.</strong> Try a town and state, like Asheville, NC, or a ZIP code, like 30075.</p>", email=email),
+                400,
+            )
 
-        # A ZIP code wins over a typed town or the dropdown: it resolves
-        # to the same "Town, ST" the other paths produce, so alerts read
-        # the same either way.
+        # A ZIP code resolves to the same "Town, ST" the town path
+        # produces, so alerts read the same either way.
         zip_used = ""
         if zip_code:
             import html
@@ -2230,7 +2229,7 @@ class Handler(BaseHTTPRequestHandler):
                 )
             town_name, lat, lng = found
             zip_used = m.group(1)
-        elif custom:
+        else:
             found = geocode_town(custom)
             if not found:
                 return self._send(
@@ -2244,9 +2243,6 @@ class Handler(BaseHTTPRequestHandler):
             parts = [p.strip() for p in town_name.split(",")]
             state_parts = [p for p in parts[1:] if not p.endswith("County")]
             town_name = f"{parts[0]}, {state_parts[0]}" if state_parts else parts[0]
-        else:
-            lat, lng = TOWNS.get(town, TOWNS[DEFAULT_TOWN])
-            town_name = town
 
         subs = load_subscribers()
         existing = [s for s in subs if s.get("email", "").lower() == email]
