@@ -2293,15 +2293,15 @@ BLOG_POSTS = [
     {
         "slug": "turkey-watching-clubs",
         "title": "What are the best turkey watching clubs to join in the USA?",
-        "summary": "Six real clubs and communities for people who want to watch wild turkeys with other people, from local Audubon walks to the Christmas Bird Count.",
-        "description": "Six turkey watching clubs and birding communities to join in the USA: local Audubon chapters, the Christmas Bird Count, eBird, the American Birding Association, state bird clubs, and NWTF chapters.",
+        "summary": "Six real clubs and communities for people who want to watch wild turkeys with other people, from local Audubon walks to Cornell Lab online courses.",
+        "description": "Six turkey watching clubs and birding communities to join in the USA: local Audubon chapters, Cornell Lab Bird Academy, eBird, the American Birding Association, state bird clubs, and NWTF chapters.",
         "body": """
-<p><strong>Short answer:</strong> start with your local Audubon chapter for guided walks, join a Christmas Bird Count circle for one big winter morning, and use eBird the rest of the year to see where turkeys were reported near you.</p>
+<p><strong>Short answer:</strong> start with your local Audubon chapter for guided walks, take a Cornell Lab Bird Academy course at your own pace, and use eBird year-round to see where turkeys were reported near you.</p>
 <p>There is no single national club just for watching wild turkeys. The good news is turkeys are big, social, and hard to miss once you know where a flock likes to feed, so general birding groups are great at finding them. Here are six worth joining, labeled by what each does best instead of ranked.</p>
 <h2>Quick picks</h2>
 <ul>
 <li><strong>Best first step:</strong> your local Audubon chapter, for beginner friendly bird walks near home.</li>
-<li><strong>Best one day event:</strong> the Christmas Bird Count, free, every winter.</li>
+<li><strong>Best learn-from-home option:</strong> Cornell Lab Bird Academy, self-paced online courses.</li>
 <li><strong>Best free tool:</strong> eBird, to see recent turkey reports and log your own.</li>
 <li><strong>Best for going deeper:</strong> the American Birding Association.</li>
 <li><strong>Best local knowledge:</strong> your state bird club.</li>
@@ -2312,11 +2312,11 @@ BLOG_POSTS = [
 <p><strong>Standout features:</strong> regular guided bird walks, monthly talks, and local leaders who know which fields and park edges your town's flock uses. Chapters exist all over the country, and walks are usually open to non-members, so you can try one before joining anything.</p>
 <p><strong>Keep in mind:</strong> quality varies by chapter. Check the events calendar before you commit.</p>
 <p><a href="https://www.audubon.org/about/audubon-near-you?state=MO" target="_blank" rel="noopener">Find your local Audubon chapter</a></p>
-<h2>2. Christmas Bird Count circles</h2>
-<p><strong>Best for:</strong> one memorable winter morning with a team.</p>
-<p><strong>Standout features:</strong> Audubon's count runs December 14 to January 5, it is free, and each local circle counts every bird inside a 15-mile-wide circle on one chosen day[1]. Beginners get paired with experienced counters, and if you live inside a circle you can even count from your feeder[1]. Winter flocks are at their biggest, so turkey numbers can be impressive.</p>
-<p><strong>Keep in mind:</strong> you must sign up with the circle leader ahead of time. It is not a drop-in event.</p>
-<p><a href="https://www.audubon.org/news/join-audubons-127th-christmas-bird-count-protect-birds-and-find-community" target="_blank" rel="noopener">Join the Christmas Bird Count</a></p>
+<h2>2. Cornell Lab Bird Academy</h2>
+<p><strong>Best for:</strong> learning identification and bird sounds from home, on your own schedule.</p>
+<p><strong>Standout features:</strong> self-paced online courses from the Cornell Lab of Ornithology, with no deadline to finish, covering bird identification by size, shape, color, and pattern, plus birding by ear[1]. Courses run all year, so you can start the week you get curious and keep going as long as it stays fun.</p>
+<p><strong>Keep in mind:</strong> it is a classroom, not a club. Pair it with a local chapter walk to practice what you learn with real birds and real people.</p>
+<p><a href="https://academy.allaboutbirds.org/product/basics-of-bird-id/" target="_blank" rel="noopener">Cornell Lab Bird Academy courses</a></p>
 <h2>3. eBird and the Cornell Lab community</h2>
 <p><strong>Best for:</strong> seeing where turkeys were reported this week, anywhere in the country.</p>
 <p><strong>Standout features:</strong> a free Cornell Lab account lets you explore sightings, submit your own checklists, and take a free essentials course[2]. This is the same sighting data Turkey Alert runs on, so a report you post near <a href="/charlotte-nc">Charlotte, NC</a> or <a href="/madison-wi">Madison, WI</a> can be the one that alerts a neighbor.</p>
@@ -2342,8 +2342,8 @@ BLOG_POSTS = [
 <p>Then keep the habit going between walks. Read <a href="/blog/how-to-get-turkeys-to-your-backyard">how to get turkeys to your backyard</a>, learn <a href="/blog/where-do-wild-turkeys-sleep">where wild turkeys sleep at night</a>, and <a href="/">get a free email alert</a> when a turkey is reported within 25 miles of your town.</p>
 """,
         "sources": [
-            ("National Audubon Society: Join Audubon's 127th Christmas Bird Count",
-             "https://www.audubon.org/news/join-audubons-127th-christmas-bird-count-protect-birds-and-find-community"),
+            ("Cornell Lab of Ornithology, Bird Academy: Basics of Bird ID",
+             "https://academy.allaboutbirds.org/product/basics-of-bird-id/"),
             ("Cornell Lab of Ornithology: Get started with eBird",
              "http://support.ebird.org/en/support/solutions/articles/48001158707"),
             ("American Birding Association: Membership",
@@ -2359,9 +2359,9 @@ BLOG_POSTS = [
             ("Is there a club just for watching wild turkeys?",
              "Not really at the national level. Local Audubon chapters and state bird clubs run the walks, eBird tracks the sightings, and NWTF chapters do the habitat work. Together they cover turkey watching well."),
             ("Are turkey watching clubs free to join?",
-             "Some are. The Christmas Bird Count is free and eBird is free. Audubon chapter walks are often open to non-members, and paid memberships like the American Birding Association start around $30 a year."),
+             "Some are. eBird is free, and some Bird Academy courses are free too. Audubon chapter walks are often open to non-members, and paid memberships like the American Birding Association start around $30 a year."),
             ("When is the best time of year to watch wild turkeys with a club?",
-             "Winter, when flocks are biggest and leaves are off the trees, and spring, when males display. The Christmas Bird Count in late December and early January is a great first outing."),
+             "Every season has something: winter, when flocks are biggest and leaves are off the trees, and spring, when males display. A local chapter walk is a great first outing any time of year."),
             ("What should I bring to my first bird walk?",
              "Binoculars if you have them, comfortable shoes, and layers. Leaders often have loaner binoculars, and nobody expects you to identify anything on day one."),
         ],
@@ -2416,7 +2416,7 @@ BLOG_POSTS = [
         "description": "Wild turkeys sleep in trees at night, flying up to high branches at sundown to roost safely away from ground predators. Here is how roosting works and how to watch it.",
         "body": """
 <p><strong>Short answer:</strong> wild turkeys sleep in trees. At sundown a flock flies up into the lower limbs, then works its way branch by branch to a high roost spot for the night[1].</p>
-<p>It sounds wrong the first time you hear it. These are big, heavy birds that spend all day walking. Then dusk comes, wings start thumping, and a dozen turkeys are sitting in an oak like oversized Christmas ornaments.</p>
+<p>It sounds wrong the first time you hear it. These are big, heavy birds that spend all day walking. Then dusk comes, wings start thumping, and a dozen turkeys are sitting in an oak like oversized ornaments.</p>
 <h2>Why do turkeys sleep in trees?</h2>
 <p>Safety. Turkeys see poorly in the dark, and the ground at night belongs to coyotes, bobcats, and raccoons. A high branch puts a sleeping flock out of easy reach. They usually roost together as a flock, though sometimes a bird sleeps alone[1].</p>
 <h2>What kind of tree do turkeys roost in?</h2>
