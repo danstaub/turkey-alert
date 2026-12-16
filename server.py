@@ -2717,11 +2717,7 @@ class Handler(BaseHTTPRequestHandler):
         prefill = urllib.parse.parse_qs(parsed.query).get("email", [""])[0].strip()
         if not EMAIL_RE.match(prefill):
             prefill = ""
-        blog_note = ('<p class="note">New on the <a href="/blog">blog</a>: '
-                     '<a href="/blog/turkey-watching-clubs">turkey watching clubs to join</a>, '
-                     '<a href="/blog/how-to-get-turkeys-to-your-backyard">how to get turkeys to your backyard</a>, '
-                     'and <a href="/blog/where-do-wild-turkeys-sleep">where wild turkeys sleep at night</a>.</p>')
-        return self._send(page(email=prefill, extra_section=homepage_sightings_html() + blog_note,
+        return self._send(page(email=prefill, extra_section=homepage_sightings_html(),
                                popup_html=sighting_popup_html()))
 
     def do_POST(self):
