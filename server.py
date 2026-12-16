@@ -388,7 +388,8 @@ def _render_faq_item(item):
 def page(message="", selected=DEFAULT_TOWN, email="", title=None,
          description=None, og_description=None, canonical_url=None,
          extra_faq=None, extra_section="", show_faq_heading=True,
-         heading=None, include_generic_faq=True, og_image=None, place=None):
+         heading=None, include_generic_faq=True, og_image=None, place=None,
+         popup_html=""):
     import html
     email = html.escape(email, quote=True)
     # New hero (Dec 10, 2026): town pages derive their hero town from
@@ -543,6 +544,14 @@ label {{ font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transfo
 .sightings li a {{ color: #282220; text-decoration: none; }}
 .sightings li a strong {{ color: #8a5a2b; }}
 .sightings .state-icon {{ width: 26px; height: 26px; flex-shrink: 0; fill: #8a5a2b; }}
+.ta-toast {{ position: fixed; left: 16px; bottom: 16px; z-index: 50; max-width: 330px; background: #fffdf8; border: 1px solid #e8ddd0; border-radius: 16px; box-shadow: 0 10px 34px rgba(40, 34, 32, 0.18); padding: 14px 38px 14px 16px; font-size: 15px; line-height: 1.45; opacity: 0; transform: translateY(12px); pointer-events: none; transition: opacity .35s ease, transform .35s ease; }}
+.ta-toast.show {{ opacity: 1; transform: translateY(0); pointer-events: auto; }}
+.ta-toast a {{ color: #282220; text-decoration: none; }}
+.ta-toast strong {{ color: #8a5a2b; }}
+.ta-toast .when {{ color: #6b6560; }}
+.ta-toast .close {{ position: absolute; top: 6px; right: 6px; width: auto; margin: 0; padding: 4px 9px; background: transparent; color: #6b6560; font-size: 16px; line-height: 1; }}
+.ta-toast .close:hover {{ background: transparent; color: #282220; }}
+@media (max-width: 700px) {{ .ta-toast {{ left: 12px; right: 12px; bottom: 12px; max-width: none; }} }}
 @media (max-width: 700px) {{ .hero h1 {{ font-size: 40px; }} .pillrow {{ padding: 4px 4px 4px 14px; gap: 6px; }} .pillrow input {{ font-size: 14px; }} .pillrow button {{ padding: 10px 14px; font-size: 14px; }} }}
 </style></head>
 <body>
@@ -564,9 +573,9 @@ label {{ font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transfo
 </form>
 {extra_section}<div class="faq">
 {faq_heading_html}{extra_faq_html}{generic_faq_html}</div>
-<p class="madeby"><a href="/">Home</a> &middot; <a href="/towns">Towns</a> &middot; <a href="/whats-new">What&rsquo;s new</a> &middot; <a href="/about">About</a></p>
+<p class="madeby"><a href="/">Home</a> &middot; <a href="/towns">Towns</a> &middot; <a href="/blog">Blog</a> &middot; <a href="/whats-new">What&rsquo;s new</a> &middot; <a href="/about">About</a></p>
 </div>
-</body></html>
+{popup_html}</body></html>
 """
 
 
@@ -1104,6 +1113,126 @@ def homepage_sightings_html():
         f"{body}\n"
         '</div>\n'
     )
+
+
+# eBird obsDt is local time where the bird was seen, with no timezone
+# attached, so relative times need each town's timezone to be honest.
+_TOWN_TIMEZONES = {
+    "Custer, SD": "America/Denver",
+}
+_STATE_TIMEZONES = {
+    "MA": "America/New_York", "NY": "America/New_York",
+    "PA": "America/New_York", "NJ": "America/New_York",
+    "FL": "America/New_York", "NC": "America/New_York",
+    "KY": "America/New_York", "SC": "America/New_York",
+    "GA": "America/New_York",
+    "IL": "America/Chicago", "MN": "America/Chicago",
+    "MO": "America/Chicago", "TX": "America/Chicago",
+    "KS": "America/Chicago", "AL": "America/Chicago",
+    "WI": "America/Chicago", "SD": "America/Chicago",
+    "CO": "America/Denver",
+}
+
+
+def _relative_seen(town, obs_dt):
+    """'12 minutes ago' / '3 hours ago' / '2 days ago' for an eBird
+    obsDt ('2026-12-15 09:42', local to the sighting), or '' when the
+    time cannot be parsed."""
+    from datetime import datetime, timezone
+    try:
+        from zoneinfo import ZoneInfo
+        tz_name = _TOWN_TIMEZONES.get(
+            town, _STATE_TIMEZONES.get(town.rsplit(", ", 1)[-1],
+                                       "America/New_York"))
+        seen = datetime.strptime(obs_dt, "%Y-%m-%d %H:%M").replace(
+            tzinfo=ZoneInfo(tz_name))
+    except (ValueError, TypeError):
+        return ""
+    seconds = (datetime.now(timezone.utc) - seen).total_seconds()
+    if seconds < 120:
+        return "just now"
+    if seconds < 3600:
+        return f"{int(seconds // 60)} minutes ago"
+    if seconds < 86400:
+        hours = int(seconds // 3600)
+        return "1 hour ago" if hours == 1 else f"{hours} hours ago"
+    days = int(seconds // 86400)
+    return "1 day ago" if days == 1 else f"{days} days ago"
+
+
+def sighting_popup_html():
+    """Homepage popup: a small toast that cycles through the latest
+    sightings across all town pages, newest first, e.g. '12 turkeys
+    spotted near Madison, WI, 3 hours ago'. Same per-town cache as the
+    homepage sightings section. Shows after a few seconds, rotates
+    every 7 seconds, and stays gone for the session once dismissed.
+    Returns '' when there is nothing to show."""
+    all_obs = []
+    for slug, (name, _desc) in TOWN_PAGES.items():
+        lat, lng = TOWNS[name]
+        for o in _cached_sightings(name, lat, lng):
+            all_obs.append((o.get("obsDt", ""), slug, name, o))
+    all_obs.sort(key=lambda t: t[0], reverse=True)
+
+    items = []
+    for obs_dt, slug, name, o in all_obs[:5]:
+        when = _relative_seen(name, obs_dt)
+        if not when:
+            continue
+        count = o.get("howMany") or 1
+        noun = "turkeys" if count != 1 else "turkey"
+        items.append({
+            "text": f"{count} {noun} spotted near {name}",
+            "when": when,
+            "href": f"/{slug}",
+        })
+    if not items:
+        return ""
+    data = json.dumps(items)
+    return f"""<div class="ta-toast" id="ta-toast" role="status">
+<button class="close" id="ta-toast-close" aria-label="Dismiss">&times;</button>
+<a id="ta-toast-link" href="/"><span aria-hidden="true">🦃</span> <strong id="ta-toast-text"></strong> <span class="when" id="ta-toast-when"></span></a>
+</div>
+<script>
+(function () {{
+  var items = {data};
+  try {{ if (sessionStorage.getItem("ta-toast-dismissed")) return; }} catch (e) {{}}
+  var toast = document.getElementById("ta-toast");
+  var link = document.getElementById("ta-toast-link");
+  var text = document.getElementById("ta-toast-text");
+  var when = document.getElementById("ta-toast-when");
+  var i = 0, timer = null;
+  function show() {{
+    var item = items[i % items.length];
+    text.textContent = item.text;
+    when.textContent = "· " + item.when;
+    link.href = item.href;
+    toast.classList.add("show");
+    i += 1;
+  }}
+  function hide() {{
+    toast.classList.remove("show");
+    if (timer) clearInterval(timer);
+  }}
+  document.getElementById("ta-toast-close").addEventListener("click", function () {{
+    hide();
+    try {{ sessionStorage.setItem("ta-toast-dismissed", "1"); }} catch (e) {{}}
+  }});
+  setTimeout(function () {{
+    show();
+    if (items.length > 1) {{
+      timer = setInterval(function () {{
+        toast.classList.remove("show");
+        setTimeout(show, 400);
+      }}, 7000);
+      setTimeout(hide, 7000 * items.length + 4000);
+    }} else {{
+      setTimeout(hide, 9000);
+    }}
+  }}, 4000);
+}})();
+</script>
+"""
 
 
 def town_page_cambridge():
@@ -2032,10 +2161,10 @@ h2 {{ font-family: 'Switzer', Arial, sans-serif; font-size: 20px; margin: 24px 0
 <body>
 <div class="card">
 <h1><span class="turkey">🦃</span>Turkey Alert by Town</h1>
-<p>Wild turkey sighting pages for towns where the birds roam.</p>
+<p>Wild turkey sighting pages for towns where the birds roam. New here? Start with the <a href="/blog">Turkey Alert blog</a>.</p>
 <ul>
 {items}</ul>
-<p class="madeby"><a href="/">Home</a> &middot; <a href="/towns">Towns</a> &middot; <a href="/whats-new">What&rsquo;s new</a> &middot; <a href="/about">About</a></p>
+<p class="madeby"><a href="/">Home</a> &middot; <a href="/towns">Towns</a> &middot; <a href="/blog">Blog</a> &middot; <a href="/whats-new">What&rsquo;s new</a> &middot; <a href="/about">About</a></p>
 </div>
 </body></html>
 """
@@ -2043,6 +2172,9 @@ h2 {{ font-family: 'Switzer', Arial, sans-serif; font-size: 20px; margin: 24px 0
 
 # What's new entries, newest first: (date, [notes]).
 WHATS_NEW = [
+    ("December 16, 2026", [
+        "New blog. First three articles: turkey watching clubs to join in the USA, how to get turkeys to your backyard, and where wild turkeys sleep at night. Find it in the footer.",
+    ]),
     ("December 10, 2026", [
         "New homepage. Sign up with a town or ZIP code first, then your email, with the 10 most recent sightings and a state outline next to each one.",
         "Town pages now come with the town already selected, and the hero says 'near' that town.",
@@ -2108,7 +2240,7 @@ a {{ color: #8a5a2b; font-weight: 700; }}
 <h1><span class="turkey">🦃</span>What's new</h1>
 <p>What changed in Turkey Alert, newest first.</p>
 {items}
-<p class="madeby"><a href="/">Home</a> &middot; <a href="/towns">Towns</a> &middot; <a href="/whats-new">What&rsquo;s new</a> &middot; <a href="/about">About</a></p>
+<p class="madeby"><a href="/">Home</a> &middot; <a href="/towns">Towns</a> &middot; <a href="/blog">Blog</a> &middot; <a href="/whats-new">What&rsquo;s new</a> &middot; <a href="/about">About</a></p>
 </div>
 </body></html>
 """
@@ -2147,10 +2279,305 @@ a {{ color: #8a5a2b; font-weight: 700; }}
 <p>The alerts run on sightings that birders share on eBird, so the more people post, the better it works. Turkey Alert is free, and there is nothing for sale here.</p>
 {EBIRD_ATTRIBUTION_HTML}
 <p>Made by <a href="https://www.danstaub.com">Dan Staub</a>. Questions, or a turkey story worth telling? <a href="mailto:dan@danstaub.com">Get in touch</a>.</p>
-<p class="madeby"><a href="/">Home</a> &middot; <a href="/towns">Towns</a> &middot; <a href="/whats-new">What&rsquo;s new</a> &middot; <a href="/about">About</a></p>
+<p class="madeby"><a href="/">Home</a> &middot; <a href="/towns">Towns</a> &middot; <a href="/blog">Blog</a> &middot; <a href="/whats-new">What&rsquo;s new</a> &middot; <a href="/about">About</a></p>
 </div>
 </body></html>
 """
+
+
+
+# Blog (Dec 16, 2026): three articles, same card look as the rest of
+# the site. Articles link to town pages and to each other so search
+# engines and readers can move around the site.
+BLOG_POSTS = [
+    {
+        "slug": "turkey-watching-clubs",
+        "title": "What are the best turkey watching clubs to join in the USA?",
+        "summary": "Six real clubs and communities for people who want to watch wild turkeys with other people, from local Audubon walks to the Christmas Bird Count.",
+        "description": "Six turkey watching clubs and birding communities to join in the USA: local Audubon chapters, the Christmas Bird Count, eBird, the American Birding Association, state bird clubs, and NWTF chapters.",
+        "body": """
+<p><strong>Short answer:</strong> start with your local Audubon chapter for guided walks, join a Christmas Bird Count circle for one big winter morning, and use eBird the rest of the year to see where turkeys were reported near you.</p>
+<p>There is no single national club just for watching wild turkeys. The good news is turkeys are big, social, and hard to miss once you know where a flock likes to feed, so general birding groups are great at finding them. Here are six worth joining, labeled by what each does best instead of ranked.</p>
+<h2>Quick picks</h2>
+<ul>
+<li><strong>Best first step:</strong> your local Audubon chapter, for beginner friendly bird walks near home.</li>
+<li><strong>Best one day event:</strong> the Christmas Bird Count, free, every winter.</li>
+<li><strong>Best free tool:</strong> eBird, to see recent turkey reports and log your own.</li>
+<li><strong>Best for going deeper:</strong> the American Birding Association.</li>
+<li><strong>Best local knowledge:</strong> your state bird club.</li>
+<li><strong>Most turkey focused:</strong> a National Wild Turkey Federation chapter, for habitat and conservation work.</li>
+</ul>
+<h2>1. Your local Audubon chapter</h2>
+<p><strong>Best for:</strong> beginners who want a person next to them saying "there, by the oak."</p>
+<p><strong>Standout features:</strong> regular guided bird walks, monthly talks, and local leaders who know which fields and park edges your town's flock uses. Chapters exist all over the country, and walks are usually open to non-members, so you can try one before joining anything.</p>
+<p><strong>Keep in mind:</strong> quality varies by chapter. Check the events calendar before you commit.</p>
+<p><a href="https://www.audubon.org/about/audubon-near-you?state=MO" target="_blank" rel="noopener">Find your local Audubon chapter</a></p>
+<h2>2. Christmas Bird Count circles</h2>
+<p><strong>Best for:</strong> one memorable winter morning with a team.</p>
+<p><strong>Standout features:</strong> Audubon's count runs December 14 to January 5, it is free, and each local circle counts every bird inside a 15-mile-wide circle on one chosen day[1]. Beginners get paired with experienced counters, and if you live inside a circle you can even count from your feeder[1]. Winter flocks are at their biggest, so turkey numbers can be impressive.</p>
+<p><strong>Keep in mind:</strong> you must sign up with the circle leader ahead of time. It is not a drop-in event.</p>
+<p><a href="https://www.audubon.org/news/join-audubons-127th-christmas-bird-count-protect-birds-and-find-community" target="_blank" rel="noopener">Join the Christmas Bird Count</a></p>
+<h2>3. eBird and the Cornell Lab community</h2>
+<p><strong>Best for:</strong> seeing where turkeys were reported this week, anywhere in the country.</p>
+<p><strong>Standout features:</strong> a free Cornell Lab account lets you explore sightings, submit your own checklists, and take a free essentials course[2]. This is the same sighting data Turkey Alert runs on, so a report you post near <a href="/charlotte-nc">Charlotte, NC</a> or <a href="/madison-wi">Madison, WI</a> can be the one that alerts a neighbor.</p>
+<p><strong>Keep in mind:</strong> it is a community of data more than a club with meetings. Pair it with a local group for the social side.</p>
+<p><a href="http://support.ebird.org/en/support/solutions/articles/48001158707" target="_blank" rel="noopener">Get started with eBird</a></p>
+<h2>4. American Birding Association</h2>
+<p><strong>Best for:</strong> birders who want to level up identification and meet people beyond their town.</p>
+<p><strong>Standout features:</strong> Birding magazine, an online community, community weekends in birdy places, and a directory of birding clubs by state[3]. Digital membership starts at $30 a year[3].</p>
+<p><strong>Keep in mind:</strong> it is national, so it will not tell you which <a href="/louisville-ky">Louisville, KY</a> park the flock crossed yesterday. That is what local chapters are for.</p>
+<p><a href="https://www.aba.org/membership/" target="_blank" rel="noopener">American Birding Association membership</a></p>
+<h2>5. Your state bird club</h2>
+<p><strong>Best for:</strong> deep local knowledge and weekend field trips.</p>
+<p><strong>Standout features:</strong> most states have an ornithological society or bird club with meetings, field trips, and publications. The Carolina Bird Club, for example, meets three times a year around North and South Carolina with guided field trips[4]. The ABA directory lists clubs state by state[5].</p>
+<p><strong>Keep in mind:</strong> some clubs lean scientific. Read a recent newsletter to check the vibe.</p>
+<p><a href="https://www.aba.org/birding-clubs-organizations/" target="_blank" rel="noopener">Birding clubs and organizations by state</a></p>
+<h2>6. National Wild Turkey Federation chapters</h2>
+<p><strong>Best for:</strong> people who want to help turkey habitat, not just watch.</p>
+<p><strong>Standout features:</strong> local chapters run conservation projects, habitat work, and community events, and the chapter finder is the first step to getting involved[6]. Nobody knows turkey country like the people restoring it.</p>
+<p><strong>Keep in mind:</strong> the focus is conservation and habitat work more than guided watching walks, so pair it with an Audubon chapter if watching is your main goal.</p>
+<p><a href="https://www.nwtf.org/chapters" target="_blank" rel="noopener">Find an NWTF chapter</a></p>
+<h2>Which club should you join first?</h2>
+<p>Join the one that meets closest to your house. Turkey watching is a local habit: the flock near <a href="/roswell-ga">Roswell, GA</a> will not help you in <a href="/fort-collins-co">Fort Collins, CO</a>. One guided walk teaches you the local roost trees, field edges, and oak stands faster than a month of solo wandering.</p>
+<p>Then keep the habit going between walks. Read <a href="/blog/how-to-get-turkeys-to-your-backyard">how to get turkeys to your backyard</a>, learn <a href="/blog/where-do-wild-turkeys-sleep">where wild turkeys sleep at night</a>, and <a href="/">get a free email alert</a> when a turkey is reported within 25 miles of your town.</p>
+""",
+        "sources": [
+            ("National Audubon Society: Join Audubon's 127th Christmas Bird Count",
+             "https://www.audubon.org/news/join-audubons-127th-christmas-bird-count-protect-birds-and-find-community"),
+            ("Cornell Lab of Ornithology: Get started with eBird",
+             "http://support.ebird.org/en/support/solutions/articles/48001158707"),
+            ("American Birding Association: Membership",
+             "https://www.aba.org/membership/"),
+            ("Carolina Bird Club: Meetings",
+             "https://www.carolinabirdclub.org/meetings/"),
+            ("American Birding Association: Birding Clubs and Organizations",
+             "https://www.aba.org/birding-clubs-organizations/"),
+            ("National Wild Turkey Federation: Find a Chapter",
+             "https://www.nwtf.org/chapters"),
+        ],
+        "faq": [
+            ("Is there a club just for watching wild turkeys?",
+             "Not really at the national level. Local Audubon chapters and state bird clubs run the walks, eBird tracks the sightings, and NWTF chapters do the habitat work. Together they cover turkey watching well."),
+            ("Are turkey watching clubs free to join?",
+             "Some are. The Christmas Bird Count is free and eBird is free. Audubon chapter walks are often open to non-members, and paid memberships like the American Birding Association start around $30 a year."),
+            ("When is the best time of year to watch wild turkeys with a club?",
+             "Winter, when flocks are biggest and leaves are off the trees, and spring, when males display. The Christmas Bird Count in late December and early January is a great first outing."),
+            ("What should I bring to my first bird walk?",
+             "Binoculars if you have them, comfortable shoes, and layers. Leaders often have loaner binoculars, and nobody expects you to identify anything on day one."),
+        ],
+    },
+    {
+        "slug": "how-to-get-turkeys-to-your-backyard",
+        "title": "How do you get turkeys to your backyard?",
+        "summary": "Oak trees, open ground, water, and patience bring wild turkeys to a yard. Hand feeding does the opposite of helping, and here is why.",
+        "description": "How to get wild turkeys to visit your backyard: oak and mast trees, native plants, open ground, water, roost trees, and why wildlife agencies say never to hand feed turkeys.",
+        "body": """
+<p><strong>Short answer:</strong> make your yard look like turkey habitat, with oak trees, open ground to scratch in, native plants, and water, then be patient. Do not hand feed them. Fed turkeys turn bold, and bold turkeys become a problem for everyone on the street.</p>
+<p>Wild turkeys live year-round in open forest with clearings mixed in[1]. A yard at the edge of woods, with lawn running into trees, is already close to that recipe. Here is how to nudge it closer.</p>
+<h2>What food do wild turkeys look for?</h2>
+<p>Turkeys forage in flocks, mostly on the ground, scratching through leaf litter for plant matter[1]. In fall and winter that means acorns first, plus beechnuts, hickory nuts, seeds, and berries. In spring and summer they add greens, grass seed, and insects.</p>
+<p>The single best long-term move is planting or keeping oak trees. A mature oak drops a fall buffet no feeder can match, and it feeds jays, deer, and squirrels too. Native fruiting shrubs like serviceberry, winterberry, and dogwood add soft food in other seasons. Leave some leaf litter under the trees instead of raking it bare. That litter is where the scratching happens.</p>
+<h2>Why should you not just put out corn or seed?</h2>
+<p>Because it works too well, in the wrong way. MassWildlife urges people to never feed wild turkeys, because fed birds lose their fear of people and can turn bold or aggressive, especially in spring[2]. Concentrating birds at one food pile also spreads disease and draws predators to your yard. Some states and cities also prohibit feeding wildlife outright, so check your local rules before putting anything out.</p>
+<p>Spilled seed under songbird feeders counts as feeding, by the way. If turkeys start camping under your feeder, clean up the spill, switch to seed that leaves less waste, or pause feeding for a while[2]. Native plants and a water feature attract songbirds without the turkey traffic jam[2].</p>
+<h2>What else makes a yard turkey friendly?</h2>
+<ul>
+<li><strong>Open ground next to cover.</strong> Turkeys like to feed where they can see around them, with woods close by for a quick exit. A lawn edge, a meadow corner, or a mowed path along the tree line all work.</li>
+<li><strong>Water.</strong> A shallow birdbath, a small pond, or even a low dish refreshed daily. Turkeys drink and also eat insects around wet edges.</li>
+<li><strong>Big trees for the night.</strong> At sundown turkeys fly up into trees to roost[1]. A few tall, sturdy hardwoods or pines near your yard can become a regular bedroom. More on that in <a href="/blog/where-do-wild-turkeys-sleep">where wild turkeys sleep at night</a>.</li>
+<li><strong>Quiet mornings.</strong> Turkeys feed most actively early and late in the day. A yard that is calm at dawn, with dogs inside for the first hour, gets more visits.</li>
+<li><strong>Brushy corners.</strong> A brush pile or unmowed thicket gives hens a hidden place to nest on the ground in spring[1].</li>
+</ul>
+<h2>How long does it take?</h2>
+<p>It depends on whether a flock already ranges near you. Turkeys roam widely between roost trees and feeding spots, so a yard on an existing route, like the suburban flocks around <a href="/cambridge-ma">Cambridge, MA</a> or <a href="/rochester-ny">Rochester, NY</a>, may get visits within weeks of a good acorn drop. A yard far from woods may wait years, and that is fine. Plant the oak anyway. Your future self, and the jays, will thank you.</p>
+<p>Want to know if turkeys are already near you? Check recent sightings for towns like <a href="/charlotte-nc">Charlotte, NC</a> and <a href="/columbia-sc">Columbia, SC</a>, join a local group from our list of <a href="/blog/turkey-watching-clubs">turkey watching clubs</a>, and <a href="/">sign up for a free Turkey Alert</a> so the next flock near your town lands in your inbox. When they do visit, report them on eBird so the next neighbor gets the same thrill.</p>
+""",
+        "sources": [
+            ("Cornell Lab of Ornithology, All About Birds: Wild Turkey Life History",
+             "https://www.allaboutbirds.org/guide/wild_turkey/lifehistory"),
+            ("MassWildlife: Prevent conflicts with turkeys",
+             "https://www.mass.gov/info-details/prevent-conflicts-with-turkeys"),
+        ],
+        "faq": [
+            ("What food attracts wild turkeys to a yard?",
+             "Natural food: acorns from oak trees, other nuts, berries, seeds, greens, and insects. Planting oaks and native fruiting shrubs works better, and safer, than putting out corn or seed."),
+            ("Is it illegal to feed wild turkeys?",
+             "It depends on where you live. Some states and cities prohibit feeding wildlife, and wildlife agencies advise against feeding turkeys everywhere because fed birds become bold and sometimes aggressive. Check your local rules."),
+            ("Will turkeys come to a small suburban yard?",
+             "Yes, if a flock ranges nearby. Turkeys are common in suburbs with lawns, oak trees, and woods nearby. Open ground next to tree cover is the key combination."),
+            ("How do I stop turkeys from camping under my bird feeder?",
+             "Clean up spilled seed, use feeders that keep seed off the ground, or pause feeding for a while. MassWildlife recommends native plants and water instead of feeders where turkeys are a problem."),
+        ],
+    },
+    {
+        "slug": "where-do-wild-turkeys-sleep",
+        "title": "Where do wild turkeys sleep at night?",
+        "summary": "Up a tree. Wild turkeys fly into high branches at sundown and sleep there, which surprises almost everyone the first time they see it.",
+        "description": "Wild turkeys sleep in trees at night, flying up to high branches at sundown to roost safely away from ground predators. Here is how roosting works and how to watch it.",
+        "body": """
+<p><strong>Short answer:</strong> wild turkeys sleep in trees. At sundown a flock flies up into the lower limbs, then works its way branch by branch to a high roost spot for the night[1].</p>
+<p>It sounds wrong the first time you hear it. These are big, heavy birds that spend all day walking. Then dusk comes, wings start thumping, and a dozen turkeys are sitting in an oak like oversized Christmas ornaments.</p>
+<h2>Why do turkeys sleep in trees?</h2>
+<p>Safety. Turkeys see poorly in the dark, and the ground at night belongs to coyotes, bobcats, and raccoons. A high branch puts a sleeping flock out of easy reach. They usually roost together as a flock, though sometimes a bird sleeps alone[1].</p>
+<h2>What kind of tree do turkeys roost in?</h2>
+<p>Big, mature trees with sturdy, fairly horizontal branches. Oaks and pines are classic choices, and dense evergreens offer shelter on cold, windy nights. Flocks often return to the same general roosting area, the wooded ridge or creek bottom they trust, without necessarily using the exact same tree every night.</p>
+<p>That is why towns with mature tree canopy, from <a href="/madison-wi">Madison, WI</a> to <a href="/pittsburgh-pa">Pittsburgh, PA</a>, can have turkeys commuting over rooftops at dusk. If your yard has tall trees, our guide to <a href="/blog/how-to-get-turkeys-to-your-backyard">getting turkeys to your backyard</a> covers the rest of the setup.</p>
+<h2>When do turkeys fly up to roost?</h2>
+<p>Around sundown. The flock drifts toward the roost trees in late afternoon, feeds a bit underneath, then flies up one bird at a time with loud, labored wingbeats[1]. In the morning they glide down, call to regroup, and start feeding. Early morning and late afternoon are also when turkeys are most active on the ground, which is why sightings cluster at those hours.</p>
+<h2>Are there exceptions?</h2>
+<p>Yes, mothers. Hens nest on the ground in dead leaves at the base of trees or under brush[1], and newly hatched poults cannot fly, so they sleep on the ground under their mother for the first couple of weeks until their wings can carry them up[2]. After that, it is trees for everyone.</p>
+<h2>How can you watch turkeys roost?</h2>
+<p>Pick a spot near big trees at the edge of a field or park, arrive before sunset, and stay still and quiet. Listen for wingbeats and soft clucks as birds settle. A local group from our list of <a href="/blog/turkey-watching-clubs">turkey watching clubs</a> can point you to a known roost near <a href="/louisville-ky">Louisville, KY</a> or wherever you live. And <a href="/">get a free Turkey Alert</a> so you know when a flock has been reported near your town before you head out.</p>
+""",
+        "sources": [
+            ("Cornell Lab of Ornithology, All About Birds: Wild Turkey Life History",
+             "https://www.allaboutbirds.org/guide/wild_turkey/lifehistory"),
+            ("National Audubon Society: Our Favorite Fascinating Bird Behaviors",
+             "https://www.audubon.org/magazine/our-favorite-fascinating-bird-behaviors-2020-audubon-photo-awards"),
+        ],
+        "faq": [
+            ("Do wild turkeys really sleep in trees?",
+             "Yes. At sundown they fly into lower limbs and move up to a high roost spot, usually as a flock. It keeps them safer from ground predators while they sleep."),
+            ("What time do turkeys go to roost?",
+             "Around sundown. The flock gathers near the roost trees in late afternoon and flies up as light fades, then glides down in the morning to feed."),
+            ("Do turkeys roost in the same tree every night?",
+             "They often return to the same general roosting area, like a wooded ridge or creek bottom, but not always the exact same tree."),
+            ("Where do baby turkeys sleep?",
+             "On the ground under their mother for the first couple of weeks, until their wings are strong enough to fly up into the roost trees with her."),
+        ],
+    },
+]
+
+
+def _blog_shell(title, description, canonical, body_html, jsonld=""):
+    return f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title}</title>
+<meta name="description" content="{description}">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="{canonical}">
+<meta name="theme-color" content="#8a5a2b">
+<script async src="https://scripts.simpleanalyticscdn.com/latest.js"></script>
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Turkey Alert">
+<meta property="og:title" content="{title}">
+<meta property="og:description" content="{description}">
+<meta property="og:url" content="{canonical}">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="{title}">
+<meta name="twitter:description" content="{description}">
+{jsonld}
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🦃</text></svg>">
+<link rel="icon" type="image/png" sizes="64x64" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link href="https://api.fontshare.com/v2/css?f[]=switzer@400,700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body {{ font-family: 'DM Sans', system-ui, sans-serif; font-size: 18px; line-height: 28px; color: #282220; background: #faf6ef; margin: 0; padding: 48px 16px; }}
+.card {{ max-width: 560px; margin: 0 auto; background: #fffdf8; border: 1px solid #e8ddd0; border-radius: 20px; padding: 32px 28px; box-shadow: 0 8px 30px rgba(40, 34, 32, 0.08); }}
+h1 {{ font-family: 'Switzer', Arial, sans-serif; font-size: 34px; line-height: 1.1; letter-spacing: -0.5px; margin: 12px 0 8px; }}
+h1 .turkey {{ font-size: 44px; display: block; margin-bottom: 4px; }}
+h2 {{ font-family: 'Switzer', Arial, sans-serif; font-size: 22px; line-height: 1.2; margin: 28px 0 4px; }}
+p {{ margin: 0 0 12px; }}
+ul {{ margin: 4px 0 12px; padding-left: 20px; }}
+li {{ margin: 6px 0; }}
+a {{ color: #8a5a2b; font-weight: 700; }}
+.date {{ color: #6b6560; font-size: 14px; }}
+sup {{ font-size: 11px; color: #8a5a2b; }}
+.sources {{ margin: 24px 0 4px; border-top: 1px solid #e8ddd0; padding-top: 8px; }}
+.sources p {{ font-size: 13px; font-weight: 700; margin: 0 0 2px; }}
+.sources ol {{ margin: 0; padding-left: 18px; }}
+.sources li {{ font-size: 13px; line-height: 1.5; color: #6b6560; margin: 2px 0; }}
+.faq {{ margin-top: 32px; border-top: 1px solid #e8ddd0; padding-top: 8px; }}
+.faq details {{ border-bottom: 1px solid #e8ddd0; padding: 12px 0; }}
+.faq summary {{ display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; cursor: pointer; font-weight: 700; font-size: 16px; list-style: none; }}
+.faq summary::-webkit-details-marker {{ display: none; }}
+.faq summary::after {{ content: "+"; flex-shrink: 0; color: #8a5a2b; }}
+.faq details[open] summary::after {{ content: "\\2212"; color: #8a5a2b; }}
+.faq details p {{ color: #6b6560; font-size: 15px; line-height: 1.5; margin: 8px 0 4px; }}
+.post {{ border-bottom: 1px solid #e8ddd0; padding: 16px 0; }}
+.post h2 {{ margin: 0 0 4px; font-size: 20px; }}
+.post p {{ margin: 0 0 4px; }}
+.madeby {{ color: #6b6560; font-size: 13px; line-height: 1.6; text-align: center; margin: 24px 0 0; }}
+.madeby a {{ color: #8a5a2b; }}
+</style></head>
+<body>
+<div class="card">
+{body_html}
+<p class="madeby"><a href="/">Home</a> &middot; <a href="/towns">Towns</a> &middot; <a href="/blog">Blog</a> &middot; <a href="/whats-new">What&rsquo;s new</a> &middot; <a href="/about">About</a></p>
+</div>
+</body></html>
+"""
+
+
+def blog_index():
+    """Blog index, same look as the towns index."""
+    posts = ""
+    for post in BLOG_POSTS:
+        posts += f"""<div class="post">
+<h2><a href="/blog/{post['slug']}">{post['title']}</a></h2>
+<p class="date">December 16, 2026</p>
+<p>{post['summary']}</p>
+</div>
+"""
+    body = f"""<h1><span class="turkey">🦃</span>Turkey Alert Blog</h1>
+<p>Notes on watching wild turkeys, from clubs to join to where they sleep at night.</p>
+{posts}"""
+    return _blog_shell(
+        "Blog | Turkey Alert",
+        "The Turkey Alert blog: turkey watching clubs to join, how to get turkeys to your backyard, and where wild turkeys sleep at night.",
+        "https://turkeyalert.com/blog", body)
+
+
+def blog_post(slug):
+    """One blog article, or None for an unknown slug."""
+    import html as _html
+    for post in BLOG_POSTS:
+        if post["slug"] != slug:
+            continue
+        body_html = re.sub(r"\[(\d+)\]", r"<sup>\1</sup>", post["body"])
+        sources = "".join(
+            f'<li><a href="{_html.escape(url)}" target="_blank" rel="noopener">'
+            f"{_html.escape(label)}</a></li>"
+            for label, url in post["sources"]
+        )
+        faq_html = "".join(_render_faq_item(item) for item in post["faq"])
+        canonical = f"https://turkeyalert.com/blog/{slug}"
+        article_json = json.dumps({
+            "@context": "https://schema.org",
+            "@type": "Article",
+            "headline": post["title"],
+            "description": post["description"],
+            "datePublished": "2026-12-16",
+            "author": {"@type": "Person", "name": "Dan Staub",
+                       "url": "https://www.danstaub.com"},
+            "publisher": {"@type": "Organization", "name": "Turkey Alert",
+                          "url": "https://turkeyalert.com/"},
+            "mainEntityOfPage": canonical,
+        })
+        faq_json = json.dumps({
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            "mainEntity": [
+                {"@type": "Question", "name": q,
+                 "acceptedAnswer": {"@type": "Answer", "text": a}}
+                for q, a in post["faq"]
+            ],
+        })
+        jsonld = (f'<script type="application/ld+json">\n{article_json}\n</script>\n'
+                  f'<script type="application/ld+json">\n{faq_json}\n</script>')
+        body = f"""<h1><span class="turkey">🦃</span>{post['title']}</h1>
+<p class="date">December 16, 2026</p>
+{body_html}
+<div class="sources"><p>Sources</p><ol>{sources}</ol></div>
+<div class="faq">
+<h2>Questions</h2>
+{faq_html}</div>"""
+        return _blog_shell(f"{post['title']} | Turkey Alert",
+                           post["description"], canonical, body, jsonld)
+    return None
+
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -2190,7 +2617,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_response(200)
             self.send_header("Content-Type", "application/xml; charset=utf-8")
             self.end_headers()
-            self.wfile.write(b'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>https://turkeyalert.com/</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/whats-new</loc><changefreq>monthly</changefreq></url>\n<url><loc>https://turkeyalert.com/about</loc><changefreq>monthly</changefreq></url>\n<url><loc>https://turkeyalert.com/cambridge-ma</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/staten-island-ny</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/rochester-ny</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/winthrop-harbor-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/evanston-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/beverly-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/south-holland-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/bull-valley-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/pittsburgh-pa</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/minneapolis-mn</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/toms-river-nj</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/ava-mo</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/springfield-mo</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/custer-sd</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/kerrville-tx</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/ocala-fl</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/kane-pa</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/emporia-ks</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/talladega-al</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/black-river-falls-wi</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/charlotte-nc</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/louisville-ky</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/fort-collins-co</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/madison-wi</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/columbia-sc</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/roswell-ga</loc><changefreq>weekly</changefreq></url>\n</urlset>\n')
+            self.wfile.write(b'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>https://turkeyalert.com/</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/whats-new</loc><changefreq>monthly</changefreq></url>\n<url><loc>https://turkeyalert.com/about</loc><changefreq>monthly</changefreq></url>\n<url><loc>https://turkeyalert.com/blog</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/blog/turkey-watching-clubs</loc><changefreq>monthly</changefreq></url>\n<url><loc>https://turkeyalert.com/blog/how-to-get-turkeys-to-your-backyard</loc><changefreq>monthly</changefreq></url>\n<url><loc>https://turkeyalert.com/blog/where-do-wild-turkeys-sleep</loc><changefreq>monthly</changefreq></url>\n<url><loc>https://turkeyalert.com/cambridge-ma</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/staten-island-ny</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/rochester-ny</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/winthrop-harbor-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/evanston-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/beverly-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/south-holland-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/bull-valley-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/pittsburgh-pa</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/minneapolis-mn</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/toms-river-nj</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/ava-mo</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/springfield-mo</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/custer-sd</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/kerrville-tx</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/ocala-fl</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/kane-pa</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/emporia-ks</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/talladega-al</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/black-river-falls-wi</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/charlotte-nc</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/louisville-ky</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/fort-collins-co</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/madison-wi</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/columbia-sc</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/roswell-ga</loc><changefreq>weekly</changefreq></url>\n</urlset>\n')
             return
         if parsed.path == "/admin":
             import hmac
@@ -2216,6 +2643,13 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(whats_new())
         if parsed.path == "/about":
             return self._send(about())
+        if parsed.path == "/blog":
+            return self._send(blog_index())
+        if parsed.path.startswith("/blog/"):
+            post = blog_post(parsed.path[len("/blog/"):].strip("/"))
+            if post is None:
+                return self._send("Not found", 404)
+            return self._send(post)
         if parsed.path == "/cambridge-ma":
             return self._send(town_page_cambridge())
         if parsed.path == "/staten-island-ny":
@@ -2283,7 +2717,12 @@ class Handler(BaseHTTPRequestHandler):
         prefill = urllib.parse.parse_qs(parsed.query).get("email", [""])[0].strip()
         if not EMAIL_RE.match(prefill):
             prefill = ""
-        return self._send(page(email=prefill, extra_section=homepage_sightings_html()))
+        blog_note = ('<p class="note">New on the <a href="/blog">blog</a>: '
+                     '<a href="/blog/turkey-watching-clubs">turkey watching clubs to join</a>, '
+                     '<a href="/blog/how-to-get-turkeys-to-your-backyard">how to get turkeys to your backyard</a>, '
+                     'and <a href="/blog/where-do-wild-turkeys-sleep">where wild turkeys sleep at night</a>.</p>')
+        return self._send(page(email=prefill, extra_section=homepage_sightings_html() + blog_note,
+                               popup_html=sighting_popup_html()))
 
     def do_POST(self):
         if urllib.parse.urlparse(self.path).path != "/subscribe":
