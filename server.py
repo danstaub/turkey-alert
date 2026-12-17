@@ -1138,10 +1138,7 @@ def sightings_html(town, lat, lng):
             short = f"{d.strftime('%b')} {d.day}"
         except (ValueError, TypeError):
             short = _sighting_date(o)[1]
-        if o.get("source") == "inaturalist":
-            inner = f"<strong>Wild turkey</strong> &middot; {short}"
-        else:
-            inner = f"<strong>{count}</strong> {noun} &middot; {short}"
+        inner = f"<strong>{count}</strong> {noun} &middot; {short}"
         icon_html = _state_icon_html(town.rsplit(", ", 1)[-1])
         sub = o.get("subId")
         if sub:
@@ -1185,10 +1182,7 @@ def homepage_sightings_html():
         _dt, slug, name, o = entry
         count = o.get("howMany") or 1
         noun = "turkeys" if count != 1 else "turkey"
-        if o.get("source") == "inaturalist":
-            inner = f"<strong>Wild turkey</strong> &middot; {html.escape(name)}"
-        else:
-            inner = f"<strong>{count}</strong> {noun} &middot; {html.escape(name)}"
+        inner = f"<strong>{count}</strong> {noun} &middot; {html.escape(name)}"
         icon_html = _state_icon_html(name.rsplit(", ", 1)[-1])
         sub = o.get("subId")
         if sub:
@@ -1281,8 +1275,7 @@ def sighting_popup_html():
             continue
         count = o.get("howMany") or 1
         noun = "turkeys" if count != 1 else "turkey"
-        text = (f"Wild turkey spotted near {name}" if o.get("source") == "inaturalist"
-                else f"{count} {noun} spotted near {name}")
+        text = f"{count} {noun} spotted near {name}"
         items.append({
             "text": text,
             "when": when,
