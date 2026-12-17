@@ -1036,24 +1036,31 @@ _SIGHTINGS_TTL = 1800  # 30 minutes, matches the poll interval
 
 
 def fetch_recent_sightings(lat, lng):
-    """Recent Wild Turkey observations near a town, from eBird. Returns a
+    """Recent Wild Turkey observations near a town, from eBird and iNaturalist. Returns a
     list of observations or []. Never raises: no key, a failed fetch, or
     no sightings all mean the section is simply left off the page."""
     api_key = os.environ.get("EBIRD_API_KEY", "")
-    if not api_key:
-        return []
     url = (
         "https://api.ebird.org/v2/data/obs/geo/recent/wiltur"
         f"?lat={lat}&lng={lng}&dist=40&back=7"
         "&maxResults=10&includeProvisional=false"
     )
-    req = urllib.request.Request(url, headers={"x-ebirdapitoken": api_key, "Accept": "application/json"})
+    req = urllib.request.Request(url, headers={"x-ebirdapitoken": api_key or "", "Accept": "application/json"})
     try:
         with urllib.request.urlopen(req, timeout=10) as resp:
-            return json.load(resp)
+            obs_list = json.load(resp) if api_key else []
     except Exception as e:
         print(f"eBird sightings fetch failed for {lat},{lng}: {e}", file=sys.stderr)
-        return []
+        obs_list = []
+    for o in obs_list:
+        o["source"] = "ebird"
+    try:
+        import turkey_alert
+        obs_list += turkey_alert.fetch_inaturalist(lat, lng, 40)
+    except Exception as e:
+        print(f"iNaturalist sightings fetch failed for {lat},{lng}: {e}", file=sys.stderr)
+    obs_list.sort(key=lambda o: o.get("obsDt", ""), reverse=True)
+    return obs_list[:10]
 
 
 def _cached_sightings(town, lat, lng):
@@ -1131,12 +1138,16 @@ def sightings_html(town, lat, lng):
             short = f"{d.strftime('%b')} {d.day}"
         except (ValueError, TypeError):
             short = _sighting_date(o)[1]
-        inner = f"<strong>{count}</strong> {noun} &middot; {short}"
+        if o.get("source") == "inaturalist":
+            inner = f"<strong>Wild turkey</strong> &middot; {short}"
+        else:
+            inner = f"<strong>{count}</strong> {noun} &middot; {short}"
         icon_html = _state_icon_html(town.rsplit(", ", 1)[-1])
         sub = o.get("subId")
         if sub:
+            href = o.get("url") if o.get("source") == "inaturalist" else f"https://ebird.org/checklist/{sub}"
             return (
-                f'<li>{icon_html}<a href="https://ebird.org/checklist/{html.escape(sub)}" '
+                f'<li>{icon_html}<a href="{html.escape(href, quote=True)}" '
                 f'target="_blank" rel="noopener">{inner}</a></li>'
             )
         return f"<li>{icon_html}{inner}</li>"
@@ -1156,10 +1167,13 @@ def homepage_sightings_html():
     import html
     from datetime import datetime
 
-    results = []
-    for slug, (name, _desc) in TOWN_PAGES.items():
-        lat, lng = TOWNS[name]
-        results.append((slug, name, _cached_sightings(name, lat, lng)))
+    # Warm the per-town cache in parallel: 26 towns x 2 sources is too
+    # slow to fetch one by one on a cold homepage load.
+    from concurrent.futures import ThreadPoolExecutor
+    towns = [(slug, name, TOWNS[name]) for slug, (name, _d) in TOWN_PAGES.items()]
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        fetched = list(pool.map(lambda t: _cached_sightings(t[1], t[2][0], t[2][1]), towns))
+    results = [(slug, name, obs) for (slug, name, _ll), obs in zip(towns, fetched)]
 
     all_obs = []
     for slug, name, obs_list in results:
@@ -1171,12 +1185,16 @@ def homepage_sightings_html():
         _dt, slug, name, o = entry
         count = o.get("howMany") or 1
         noun = "turkeys" if count != 1 else "turkey"
-        inner = f"<strong>{count}</strong> {noun} &middot; {html.escape(name)}"
+        if o.get("source") == "inaturalist":
+            inner = f"<strong>Wild turkey</strong> &middot; {html.escape(name)}"
+        else:
+            inner = f"<strong>{count}</strong> {noun} &middot; {html.escape(name)}"
         icon_html = _state_icon_html(name.rsplit(", ", 1)[-1])
         sub = o.get("subId")
         if sub:
+            href = o.get("url") if o.get("source") == "inaturalist" else f"https://ebird.org/checklist/{sub}"
             return (
-                f'<li>{icon_html}<a href="https://ebird.org/checklist/{html.escape(sub)}" '
+                f'<li>{icon_html}<a href="{html.escape(href, quote=True)}" '
                 f'target="_blank" rel="noopener">{inner}</a></li>'
             )
         return f"<li>{icon_html}{inner}</li>"
@@ -1191,7 +1209,7 @@ def homepage_sightings_html():
         return ""
     body = _grouped_sightings_html(groups)
     return (
-        '<div class="sightings">\n<h2>Recently spotted on eBird</h2>\n'
+        '<div class="sightings">\n<h2>Recently spotted</h2>\n'
         f"{body}\n"
         '</div>\n'
     )
@@ -1263,8 +1281,10 @@ def sighting_popup_html():
             continue
         count = o.get("howMany") or 1
         noun = "turkeys" if count != 1 else "turkey"
+        text = (f"Wild turkey spotted near {name}" if o.get("source") == "inaturalist"
+                else f"{count} {noun} spotted near {name}")
         items.append({
-            "text": f"{count} {noun} spotted near {name}",
+            "text": text,
             "when": when,
             "href": f"/{slug}",
         })
