@@ -62,11 +62,11 @@ FAQ_JSONLD = """<script type="application/ld+json">
   "@context": "https://schema.org",
   "@type": "FAQPage",
   "mainEntity": [
-    {"@type": "Question", "name": "How can I find wild turkeys near me?", "acceptedAnswer": {"@type": "Answer", "text": "Wild turkeys are reported by birders on eBird. Leave your email on Turkey Alert and it will email you when one is reported within 25 miles of your town."}},
-    {"@type": "Question", "name": "How do I get notified when a wild turkey is spotted near me?", "acceptedAnswer": {"@type": "Answer", "text": "Sign up with your email and pick your town or enter your ZIP code. Every 30 minutes Turkey Alert checks eBird for new Wild Turkey sightings near you, and emails you when one shows up."}},
+    {"@type": "Question", "name": "How can I find wild turkeys near me?", "acceptedAnswer": {"@type": "Answer", "text": "Wild turkeys are reported by birders on eBird and iNaturalist. Leave your email on Turkey Alert and it will email you when one is reported within 25 miles of your town, wider where reports are sparse."}},
+    {"@type": "Question", "name": "How do I get notified when a wild turkey is spotted near me?", "acceptedAnswer": {"@type": "Answer", "text": "Sign up with your email and pick your town or enter your ZIP code. Every 30 minutes Turkey Alert checks eBird and iNaturalist for new Wild Turkey sightings near you, and emails you when one shows up."}},
     {"@type": "Question", "name": "When are wild turkeys most active?", "acceptedAnswer": {"@type": "Answer", "text": "Early morning and late afternoon, when they come down from their roost trees to feed in fields and open woods. Midday they are harder to spot."}},
     {"@type": "Question", "name": "Do wild turkeys stay in the same area?", "acceptedAnswer": {"@type": "Answer", "text": "Not really. A flock roams between roost trees and feeding spots, so a sighting is a snapshot of where they were, not where they live."}},
-    {"@type": "Question", "name": "Why haven't I gotten a turkey alert yet?", "acceptedAnswer": {"@type": "Answer", "text": "Turkeys are rare, and alerts only come from sightings birders post on eBird within 25 miles of your town. Most weeks there is nothing to report."}},
+    {"@type": "Question", "name": "Why haven't I gotten a turkey alert yet?", "acceptedAnswer": {"@type": "Answer", "text": "Turkeys are rare, and alerts only come from sightings people post on eBird and iNaturalist near your town. Most weeks there is nothing to report."}},
     {"@type": "Question", "name": "Can I get alerts for more than one town?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Sign up again with the same email and pick another town. Add as many towns as you want to your account."}},
     {"@type": "Question", "name": "Is Turkey Alert free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, free."}},
     {"@type": "Question", "name": "How do I stop the alerts?", "acceptedAnswer": {"@type": "Answer", "text": "Every alert email has an unsubscribe link. It takes you off every town at once."}}
@@ -78,11 +78,11 @@ FAQ_JSONLD = """<script type="application/ld+json">
 # Keep the two in sync. Town pages can hide this block.
 GENERIC_FAQ_HTML = """<details>
 <summary>How can I find wild turkeys near me?</summary>
-<p>Wild turkeys are reported by birders on eBird. Leave your email above and Turkey Alert will email you when one is reported within 25 miles of your town.</p>
+<p>Wild turkeys are reported by birders on eBird and iNaturalist. Leave your email above and Turkey Alert will email you when one is reported within 25 miles of your town, wider where reports are sparse.</p>
 </details>
 <details>
 <summary>How do I get notified when a wild turkey is spotted near me?</summary>
-<p>Sign up with your email and pick your town or enter your ZIP code. Every 30 minutes Turkey Alert checks eBird for new Wild Turkey sightings near you, and emails you when one shows up.</p>
+<p>Sign up with your email and pick your town or enter your ZIP code. Every 30 minutes Turkey Alert checks eBird and iNaturalist for new Wild Turkey sightings near you, and emails you when one shows up.</p>
 </details>
 <details>
 <summary>When are wild turkeys most active?</summary>
@@ -94,7 +94,7 @@ GENERIC_FAQ_HTML = """<details>
 </details>
 <details>
 <summary>Why haven't I gotten a turkey alert yet?</summary>
-<p>Turkeys are rare, and alerts only come from sightings birders post on eBird within 25 miles of your town. Most weeks there is nothing to report.</p>
+<p>Turkeys are rare, and alerts only come from sightings people post on eBird and iNaturalist near your town. Most weeks there is nothing to report.</p>
 </details>
 <details>
 <summary>Can I get alerts for more than one town?</summary>
@@ -179,7 +179,7 @@ def load_dotenv():
         os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
 
 
-def send_welcome_email(email, town_name):
+def send_welcome_email(email, town_name, dist_km=40):
     """Welcome email on signup, via Resend. Returns True if sent.
 
     Never blocks signup: if keys are missing or Resend fails, log it
@@ -198,7 +198,10 @@ def send_welcome_email(email, town_name):
         "text": (
             f"You're all set for Turkey Alert.\n\n"
             f"You will get an email whenever a Wild Turkey "
-            f"is reported on eBird within 25 miles of {town_name}.\n\n"
+            f"is reported on eBird or iNaturalist within {round(dist_km * 0.621)} miles of {town_name}."
+            + ("\n\nReports near you are sparse, so we widened your radius beyond the usual 25 miles."
+               if dist_km > 40 else "")
+            + "\n\n"
             f"Turkeys are rare in most towns, so expect silence most weeks, "
             f"not spam. One email per sighting.\n\n"
             f"{EBIRD_ATTRIBUTION_TEXT}"
@@ -231,7 +234,18 @@ def send_welcome_email(email, town_name):
         return False
 
 
-def seed_town(lat, lng):
+def choose_radius(lat, lng):
+    """Adaptive alert radius in km, 40 unless reporting nearby is sparse.
+    Best effort: any failure keeps the standard 40 km."""
+    try:
+        import turkey_alert
+        return turkey_alert.choose_radius_km(lat, lng)
+    except BaseException as e:
+        print(f"Radius choice skipped: {e}", file=sys.stderr)
+        return 40
+
+
+def seed_town(lat, lng, dist_km=40):
     """Seed a new or changed town at signup, so the next poll does not
     email days-old sightings. Best effort only, never blocks signup:
     turkey_alert.seed_location never raises, and the poller's per-group
@@ -241,10 +255,14 @@ def seed_town(lat, lng):
     except ImportError as e:
         print(f"Town seed skipped: cannot import turkey_alert: {e}", file=sys.stderr)
         return
-    try:
-        turkey_alert.seed_location(lat, lng, 40)
-    except BaseException as e:
-        print(f"Town seed failed for {lat},{lng}: {e}", file=sys.stderr)
+    def _seed():
+        try:
+            turkey_alert.seed_location(lat, lng, dist_km)
+        except BaseException as e:
+            print(f"Town seed failed for {lat},{lng}: {e}", file=sys.stderr)
+    # Background: a wide rural radius queries a ring of eBird points,
+    # which should not hold up the signup response.
+    threading.Thread(target=_seed, daemon=True).start()
 
 
 def geocode_town(query):
@@ -2173,6 +2191,7 @@ h2 {{ font-family: 'Switzer', Arial, sans-serif; font-size: 20px; margin: 24px 0
 # What's new entries, newest first: (date, [notes]).
 WHATS_NEW = [
     ("December 16, 2026", [
+        "Better coverage in quiet areas. Alerts now check iNaturalist as well as eBird, and where reports are sparse your radius widens beyond 25 miles so rural towns still hear about turkeys.",
         "New blog. First three articles: turkey watching clubs to join in the USA, how to get turkeys to your backyard, and where wild turkeys sleep at night. Find it in the footer.",
     ]),
     ("December 10, 2026", [
@@ -2786,15 +2805,16 @@ class Handler(BaseHTTPRequestHandler):
             msg = f"<p><strong>You're already in for {town_name}, {email}.</strong> Want another town too? Sign up again with the same email.</p>"
         else:
             from datetime import datetime, timezone
+            dist_km = choose_radius(lat, lng)
             record = {
-                "email": email, "town": town_name, "lat": lat, "lng": lng, "dist_km": 40,
+                "email": email, "town": town_name, "lat": lat, "lng": lng, "dist_km": dist_km,
                 "subscribed_at": datetime.now(timezone.utc).isoformat(),
             }
             if zip_used:
                 record["zip"] = zip_used
             subs.append(record)
             save_subscribers(subs)
-            welcome_sent = send_welcome_email(email, town_name)
+            welcome_sent = send_welcome_email(email, town_name, dist_km)
             towns = [s.get("town") for s in subs if s.get("email", "").lower() == email]
             if len(towns) > 1:
                 town_list = ", ".join(towns)
@@ -2810,7 +2830,7 @@ class Handler(BaseHTTPRequestHandler):
                        f"Want another town too? Sign up again with the same email.</p>")
         # Seed this town now, so the next poll does not email sightings
         # from days ago. Best effort, never blocks the signup response.
-        seed_town(lat, lng)
+        seed_town(lat, lng, same_town[0].get("dist_km", 40) if same_town else dist_km)
         # Keep their email filled in on the confirmation page, so adding
         # another town is just pick a town and submit.
         return self._send(page(msg, email=email, place=""))

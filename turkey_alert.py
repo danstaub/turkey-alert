@@ -41,6 +41,7 @@ Env vars (or put them in .env, loaded automatically if present):
 """
 
 import html
+import math
 import json
 import os
 import re
@@ -50,7 +51,7 @@ import urllib.parse
 import urllib.request
 import urllib.error
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 BACK_DAYS = int(os.environ.get("BACK_DAYS", "7"))
@@ -124,11 +125,9 @@ def seed_location(lat, lng, dist_km=40):
     """
     load_dotenv()
     api_key = os.environ.get("EBIRD_API_KEY")
-    if not api_key:
-        return False
     lat, lng = round(float(lat), 4), round(float(lng), 4)
     try:
-        obs_list = fetch_turkeys(api_key, lat, lng, dist_km)
+        obs_list = fetch_all_sightings(api_key, lat, lng, dist_km)
     except BaseException as e:
         # fetch_turkeys returns [] on an eBird error now, so this is
         # just a backstop for anything unexpected.
@@ -138,6 +137,7 @@ def seed_location(lat, lng, dist_km=40):
     for o in obs_list:
         if o.get("subId"):
             seen.add(f"{lat},{lng}:{o['subId']}")
+    seen.add(f"{lat},{lng}:inat-seeded")
     seeded_towns.add(f"{lat},{lng}")
     save_state(seen, seeded_towns)
     print(f"Seeded {lat},{lng}: marked {len(obs_list)} current sighting(s) as seen.")
@@ -166,24 +166,150 @@ def load_subscribers():
     return out
 
 
-def fetch_turkeys(api_key, lat, lng, dist_km):
+
+def _haversine_km(lat1, lng1, lat2, lng2):
+    r = 6371.0
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp = math.radians(lat2 - lat1)
+    dl = math.radians(lng2 - lng1)
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return 2 * r * math.asin(math.sqrt(a))
+
+
+def _ebird_point(api_key, lat, lng, dist_km, back_days):
     url = (
         "https://api.ebird.org/v2/data/obs/geo/recent/wiltur"
-        f"?lat={lat}&lng={lng}&dist={dist_km}&back={BACK_DAYS}"
-        "&maxResults=10&includeProvisional=false"
+        f"?lat={lat}&lng={lng}&dist={min(dist_km, 50)}&back={back_days}"
+        "&maxResults=50&includeProvisional=false"
     )
     req = urllib.request.Request(url, headers={"x-ebirdapitoken": api_key, "Accept": "application/json"})
     try:
         with urllib.request.urlopen(req, timeout=30) as resp:
             return json.load(resp)
-    except urllib.error.HTTPError as e:
-        print(f"eBird request failed for {lat},{lng}: HTTP {e.code} {e.reason}", file=sys.stderr)
-        if e.code == 403:
-            print("  403 usually means a missing/invalid eBird API key.", file=sys.stderr)
+    except (urllib.error.HTTPError, urllib.error.URLError) as e:
+        print(f"eBird request failed for {lat},{lng}: {e}", file=sys.stderr)
         return []
-    except urllib.error.URLError as e:
-        print(f"eBird request failed for {lat},{lng}: {e.reason}", file=sys.stderr)
+
+
+def fetch_ebird(api_key, lat, lng, dist_km, back_days=None):
+    """eBird sightings within dist_km. eBird caps dist at 50 km, so wider
+    rural radii query a ring of offset points and filter by distance."""
+    if not api_key:
         return []
+    back_days = BACK_DAYS if back_days is None else back_days
+    points = [(lat, lng)]
+    if dist_km > 50:
+        offset = dist_km - 40  # ring points reach dist_km + 10, filtered below
+        for deg in range(0, 360, 45):
+            dlat = offset * math.cos(math.radians(deg)) / 111.0
+            dlng = offset * math.sin(math.radians(deg)) / (111.0 * max(math.cos(math.radians(lat)), 0.2))
+            points.append((lat + dlat, lng + dlng))
+    out, seen_ids = [], set()
+    for i, (plat, plng) in enumerate(points):
+        if i:
+            time.sleep(1)
+        for o in _ebird_point(api_key, plat, plng, dist_km, back_days):
+            sid = o.get("subId")
+            if sid in seen_ids:
+                continue
+            if o.get("lat") is not None and _haversine_km(lat, lng, o["lat"], o["lng"]) > dist_km:
+                continue
+            seen_ids.add(sid)
+            o["source"] = "ebird"
+            out.append(o)
+    return out
+
+
+def fetch_inaturalist(lat, lng, dist_km, days=None):
+    """Research-grade Wild Turkey observations from iNaturalist, normalized
+    to the eBird observation shape. Rural coverage eBird misses."""
+    days = BACK_DAYS if days is None else days
+    since = (datetime.now(timezone.utc) - timedelta(days=days)).strftime("%Y-%m-%d")
+    params = {
+        "taxon_name": "Meleagris gallopavo", "lat": lat, "lng": lng,
+        "radius": dist_km, "quality_grade": "research",
+        "created_d1": since, "order_by": "created_at", "order": "desc",
+        "per_page": 50,
+    }
+    url = "https://api.inaturalist.org/v1/observations?" + urllib.parse.urlencode(params)
+    req = urllib.request.Request(url, headers={"User-Agent": "turkey-alert/1.0 (danstaub.com)"})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            data = json.load(resp)
+    except (urllib.error.HTTPError, urllib.error.URLError) as e:
+        print(f"iNaturalist request failed for {lat},{lng}: {e}", file=sys.stderr)
+        return []
+    out = []
+    for r in data.get("results", []):
+        when = (r.get("time_observed_at") or r.get("observed_on") or "")[:16].replace("T", " ")
+        out.append({
+            "subId": f"inat-{r['id']}", "source": "inaturalist",
+            "howMany": None, "locName": r.get("place_guess") or "nearby",
+            "obsDt": when, "url": r.get("uri") or f"https://www.inaturalist.org/observations/{r['id']}",
+        })
+    return out
+
+
+def fetch_all_sightings(api_key, lat, lng, dist_km):
+    return fetch_ebird(api_key, lat, lng, dist_km) + fetch_inaturalist(lat, lng, dist_km)
+
+
+# Adaptive radius: 25 miles where reporting is healthy, wider where sparse.
+RADIUS_TIERS_KM = (40, 80, 120)
+RADIUS_MIN_REPORTS = 6  # combined reports in the lookback window
+
+
+def _report_count(api_key, lat, lng, dist_km):
+    """Recent report volume: iNaturalist 90 days + eBird 30 days."""
+    count = len(fetch_inaturalist(lat, lng, dist_km, days=90))
+    if api_key:
+        # Center point only (eBird caps at 50 km): density signal, not coverage,
+        # and keeps signup fast instead of querying the full ring per tier.
+        count += len(_ebird_point(api_key, lat, lng, dist_km, back_days=30))
+    return count
+
+
+def choose_radius_km(lat, lng):
+    """Smallest tier with enough recent reports; widest tier if none qualify.
+    Never raises: any failure keeps the standard 40 km."""
+    load_dotenv()
+    api_key = os.environ.get("EBIRD_API_KEY")
+    try:
+        for dist_km in RADIUS_TIERS_KM:
+            if _report_count(api_key, lat, lng, dist_km) >= RADIUS_MIN_REPORTS:
+                return dist_km
+    except Exception as e:
+        print(f"Radius choice failed for {lat},{lng}: {e}", file=sys.stderr)
+        return 40
+    return RADIUS_TIERS_KM[-1]
+
+
+def effective_radius_km(lat, lng, stored_km):
+    """Radius for an existing subscriber location, cached a week so the
+    poller does not re-measure density every 30 minutes. A stored radius
+    wider than the measured one is kept."""
+    cache_file = os.path.join(os.path.dirname(STATE_FILE) or BASE, "radius_cache.json")
+    key = f"{round(lat, 4)},{round(lng, 4)}"
+    try:
+        with open(cache_file) as f:
+            cache = json.load(f)
+    except (FileNotFoundError, json.JSONDecodeError):
+        cache = {}
+    entry = cache.get(key) or {}
+    fresh = time.time() - entry.get("checked_at", 0) < 7 * 86400
+    if fresh and entry.get("dist_km"):
+        return max(stored_km, entry["dist_km"]), False
+    chosen = choose_radius_km(lat, lng)
+    # Expanded = this location just widened beyond what it was seeded at,
+    # so the caller seeds the wider ring instead of alerting its backlog.
+    expanded = chosen > max(stored_km, entry.get("dist_km") or 0)
+    cache[key] = {"dist_km": chosen, "checked_at": time.time()}
+    try:
+        with open(cache_file, "w") as f:
+            json.dump(cache, f, indent=2)
+    except OSError as e:
+        print(f"Radius cache write failed: {e}", file=sys.stderr)
+    return max(stored_km, chosen), expanded
 
 
 def _format_seen(when):
@@ -198,7 +324,11 @@ def send_email(api_key, to_email, from_email, app_url, obs, town):
     count = obs.get("howMany") or "?"
     loc = obs.get("locName", f"near {town}")
     when = _format_seen(obs.get("obsDt", "recently"))
-    checklist_url = f"https://ebird.org/checklist/{obs['subId']}" if obs.get("subId") else "https://ebird.org/species/wiltur"
+    is_inat = obs.get("source") == "inaturalist"
+    checklist_url = obs.get("url") if is_inat else (
+        f"https://ebird.org/checklist/{obs['subId']}" if obs.get("subId") else "https://ebird.org/species/wiltur")
+    view_label = "View on iNaturalist" if is_inat else "View on eBird"
+    attribution = "Sightings from iNaturalist.org\n" if is_inat else EBIRD_ATTRIBUTION_TEXT
     unsub = f"{app_url.rstrip('/')}/unsubscribe?email={urllib.parse.quote(to_email)}"
     add_town = f"{app_url.rstrip('/')}/?email={urllib.parse.quote(to_email)}"
     try:
@@ -213,20 +343,20 @@ def send_email(api_key, to_email, from_email, app_url, obs, town):
     text = (
         f"{headline}\n"
         f"Seen {when} at {loc}\n"
-        f"View on eBird: {checklist_url}\n"
+        f"{view_label}: {checklist_url}\n"
         f"\n"
         f"Add another town: {add_town}\n"
         f"Unsubscribe: {unsub}\n"
-        f"{EBIRD_ATTRIBUTION_TEXT}"
+        f"{attribution}"
         f"\n{reply_line}\n"
     )
     html_body = (
         f"<p><strong>{html.escape(headline)}</strong><br>\n"
         f"Seen {html.escape(when)} at {html.escape(loc)}<br>\n"
-        f"<a href=\"{html.escape(checklist_url, quote=True)}\">View on eBird</a></p>\n"
+        f"<a href=\"{html.escape(checklist_url, quote=True)}\">{view_label}</a></p>\n"
         f"<p><a href=\"{html.escape(add_town, quote=True)}\">Add another town</a> &middot; "
         f"<a href=\"{html.escape(unsub, quote=True)}\">Unsubscribe</a></p>\n"
-        f"<p>{html.escape(EBIRD_ATTRIBUTION_TEXT.strip())}</p>\n"
+        f"<p>{html.escape(attribution.strip())}</p>\n"
         f"<p>{html.escape(reply_line)}</p>\n"
     )
     payload = {"from": from_email, "to": [to_email], "subject": subject, "text": text, "html": html_body}
@@ -319,7 +449,21 @@ def main():
             # eBird guideline is about 1 request per second max.
             time.sleep(1)
         town = group[0]["town"]
-        obs_list = fetch_turkeys(ebird_key, lat, lng, dist_km)
+        dist_km, expanded = effective_radius_km(lat, lng, dist_km)
+        obs_list = fetch_all_sightings(ebird_key, lat, lng, dist_km)
+        # First iNaturalist check for an existing town: its last 7 days are
+        # backlog, not news. Seed them silently, alert from here on.
+        if f"{lat},{lng}:inat-seeded" not in seen:
+            for o in obs_list:
+                if o.get("source") == "inaturalist" and o.get("subId"):
+                    seen.add(f"{lat},{lng}:{o['subId']}")
+            seen.add(f"{lat},{lng}:inat-seeded")
+        if expanded and f"{lat},{lng}" in seeded_towns:
+            for o in obs_list:
+                if o.get("subId"):
+                    seen.add(f"{lat},{lng}:{o['subId']}")
+            print(f"{town}: radius widened to {dist_km} km, seeded {len(obs_list)} current sighting(s), sent nothing.")
+            continue
         new = [o for o in obs_list if f"{lat},{lng}:{o.get('subId')}" not in seen]
         if seed:
             for o in obs_list:
