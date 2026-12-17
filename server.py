@@ -64,7 +64,7 @@ FAQ_JSONLD = """<script type="application/ld+json">
   "@context": "https://schema.org",
   "@type": "FAQPage",
   "mainEntity": [
-    {"@type": "Question", "name": "How can I find wild turkeys near me?", "acceptedAnswer": {"@type": "Answer", "text": "Wild turkeys are reported by birders on eBird and iNaturalist. Leave your email on Turkey Alert and it will email you when one is reported within 25 miles of your town, wider where reports are sparse."}},
+    {"@type": "Question", "name": "How can I find wild turkeys near me?", "acceptedAnswer": {"@type": "Answer", "text": "Wild turkeys are reported by birders on eBird and iNaturalist. Leave your email on Turkey Alert and it will email you when one is reported near your town."}},
     {"@type": "Question", "name": "How do I get notified when a wild turkey is spotted near me?", "acceptedAnswer": {"@type": "Answer", "text": "Sign up with your email and pick your town or enter your ZIP code. Every 30 minutes Turkey Alert checks eBird and iNaturalist for new Wild Turkey sightings near you, and emails you when one shows up."}},
     {"@type": "Question", "name": "When are wild turkeys most active?", "acceptedAnswer": {"@type": "Answer", "text": "Early morning and late afternoon, when they come down from their roost trees to feed in fields and open woods. Midday they are harder to spot."}},
     {"@type": "Question", "name": "Do wild turkeys stay in the same area?", "acceptedAnswer": {"@type": "Answer", "text": "Not really. A flock roams between roost trees and feeding spots, so a sighting is a snapshot of where they were, not where they live."}},
@@ -80,7 +80,7 @@ FAQ_JSONLD = """<script type="application/ld+json">
 # Keep the two in sync. Town pages can hide this block.
 GENERIC_FAQ_HTML = """<details>
 <summary>How can I find wild turkeys near me?</summary>
-<p>Wild turkeys are reported by birders on eBird and iNaturalist. Leave your email above and Turkey Alert will email you when one is reported within 25 miles of your town, wider where reports are sparse.</p>
+<p>Wild turkeys are reported by birders on eBird and iNaturalist. Leave your email above and Turkey Alert will email you when one is reported near your town.</p>
 </details>
 <details>
 <summary>How do I get notified when a wild turkey is spotted near me?</summary>
@@ -210,8 +210,8 @@ def send_welcome_email(email, town_name, dist_km=40):
         "text": (
             f"You're all set for Turkey Alert.\n\n"
             f"You will get an email whenever a Wild Turkey "
-            f"is reported on eBird or iNaturalist within {round(dist_km * 0.621)} miles of {town_name}."
-            + ("\n\nReports near you are sparse, so we widened your radius beyond the usual 25 miles."
+            f"is reported on eBird or iNaturalist near {town_name}."
+            + ("\n\nReports near you are sparse, so we widened your radius so you still hear about turkeys."
                if dist_km > 40 else "")
             + "\n\n"
             f"Turkeys are rare in most towns, so expect silence most weeks, "
@@ -533,9 +533,9 @@ def page(message="", selected=DEFAULT_TOWN, email="", title=None,
     if title is None:
         title = "Turkey Alert | Get Notified When a Wild Turkey Is Spotted Near You"
     if description is None:
-        description = "Get an email when a Wild Turkey is reported on eBird within 25 miles of your town. Free wild turkey sighting alerts for any town in the US."
+        description = "Get an email when a Wild Turkey is reported near your town. Free wild turkey sighting alerts for any town in the US."
     if og_description is None:
-        og_description = "Get an email when a Wild Turkey is reported on eBird within 25 miles of your town. Free alerts for any town in the US."
+        og_description = "Get an email when a Wild Turkey is reported near your town. Free alerts for any town in the US."
     if canonical_url is None:
         canonical_url = "https://turkeyalert.com/"
     if heading is None:
@@ -681,7 +681,7 @@ label {{ font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transfo
 <div class="eyebrow"><span class="turkey">🦃</span>Turkey Alert</div>
 <h1>Never miss a <span class="hl">wild turkey</span><br>near {hero_place}.</h1>
 <svg class="scribble" viewBox="0 0 170 18" aria-hidden="true"><path d="M4 12 C 40 4, 70 16, 100 9 S 150 6, 166 10" fill="none" stroke="#8a5a2b" stroke-width="3" stroke-linecap="round"/><path d="M6 16 C 44 9, 74 18, 104 12 S 150 10, 164 14" fill="none" stroke="#8a5a2b" stroke-width="2" stroke-linecap="round" opacity=".55"/></svg>
-<p class="sub">An email when a wild turkey is spotted within 25 miles of {hero_scope}. Most weeks are quiet, then one struts into town.</p>
+<p class="sub">An email when a wild turkey is spotted near {hero_scope}. Most weeks are quiet, then one struts into town.</p>
 </div>
 <div class="card">
 {message}
@@ -1483,8 +1483,8 @@ def town_page_cambridge():
     return page(
         selected="Cambridge, MA",
         title="Wild Turkey Sightings in Cambridge, MA | Turkey Alert",
-        description="Cambridge has some of the boldest urban turkeys in the country. Get a free email alert when a wild turkey is reported on eBird within 25 miles of Cambridge, MA.",
-        og_description="Get a free email alert when a wild turkey is reported on eBird within 25 miles of Cambridge, MA.",
+        description="Cambridge has some of the boldest urban turkeys in the country. Get a free email alert when a wild turkey is reported near Cambridge, MA.",
+        og_description="Get a free email alert when a wild turkey is reported near Cambridge, MA.",
         canonical_url="https://turkeyalert.com/cambridge-ma",
         extra_faq=CAMBRIDGE_FAQ,
         extra_section=sightings_html("Cambridge, MA", 42.3656347, -71.1040018),
@@ -1499,8 +1499,8 @@ def town_page_staten_island():
     return page(
         selected="Staten Island, NY",
         title="Wild Turkey Sightings in Staten Island, NY | Turkey Alert",
-        description="Hundreds of wild turkeys roam Staten Island. Get a free email alert when a wild turkey is reported on eBird within 25 miles of Staten Island, NY.",
-        og_description="Get a free email alert when a wild turkey is reported on eBird within 25 miles of Staten Island, NY.",
+        description="Hundreds of wild turkeys roam Staten Island. Get a free email alert when a wild turkey is reported near Staten Island, NY.",
+        og_description="Get a free email alert when a wild turkey is reported near Staten Island, NY.",
         canonical_url="https://turkeyalert.com/staten-island-ny",
         extra_faq=STATEN_ISLAND_FAQ,
         extra_section=sightings_html("Staten Island, NY", 40.5834557, -74.1496048),
@@ -1515,8 +1515,8 @@ def town_page_rochester():
     return page(
         selected="Rochester, NY",
         title="Wild Turkey Sightings in Rochester, NY | Turkey Alert",
-        description="Genny the turkey roams Genesee Park in Rochester. Get a free email alert when a wild turkey is reported on eBird within 25 miles of Rochester, NY.",
-        og_description="Get a free email alert when a wild turkey is reported on eBird within 25 miles of Rochester, NY.",
+        description="Genny the turkey roams Genesee Park in Rochester. Get a free email alert when a wild turkey is reported near Rochester, NY.",
+        og_description="Get a free email alert when a wild turkey is reported near Rochester, NY.",
         canonical_url="https://turkeyalert.com/rochester-ny",
         extra_faq=ROCHESTER_FAQ,
         extra_section=sightings_html("Rochester, NY", 43.1572850, -77.6152140),
@@ -1531,8 +1531,8 @@ def town_page_winthrop_harbor():
     return page(
         selected="Winthrop Harbor, IL",
         title="Wild Turkey Sightings in Winthrop Harbor, IL | Turkey Alert",
-        description="Seven wild turkeys locals call the Magnificent Seven strut through Winthrop Harbor. Get a free email alert when a wild turkey is reported on eBird within 25 miles of Winthrop Harbor, IL.",
-        og_description="Get a free email alert when a wild turkey is reported on eBird within 25 miles of Winthrop Harbor, IL.",
+        description="Seven wild turkeys locals call the Magnificent Seven strut through Winthrop Harbor. Get a free email alert when a wild turkey is reported near Winthrop Harbor, IL.",
+        og_description="Get a free email alert when a wild turkey is reported near Winthrop Harbor, IL.",
         canonical_url="https://turkeyalert.com/winthrop-harbor-il",
         extra_faq=WINTHROP_HARBOR_FAQ,
         extra_section=sightings_html("Winthrop Harbor, IL", 42.4789340, -87.8238485),
@@ -1547,8 +1547,8 @@ def town_page_evanston():
     return page(
         selected="Evanston, IL",
         title="Wild Turkey Sightings in Evanston, IL | Turkey Alert",
-        description="Wild turkeys have been spotted around Evanston. Get a free email alert when a wild turkey is reported on eBird within 25 miles of Evanston, IL.",
-        og_description="Get a free email alert when a wild turkey is reported on eBird within 25 miles of Evanston, IL.",
+        description="Wild turkeys have been spotted around Evanston. Get a free email alert when a wild turkey is reported near Evanston, IL.",
+        og_description="Get a free email alert when a wild turkey is reported near Evanston, IL.",
         canonical_url="https://turkeyalert.com/evanston-il",
         extra_faq=EVANSTON_FAQ,
         extra_section=sightings_html("Evanston, IL", 42.0470043, -87.6846053),
@@ -1563,8 +1563,8 @@ def town_page_beverly():
     return page(
         selected="Beverly, Chicago, IL",
         title="Wild Turkey Sightings in Beverly, Chicago, IL | Turkey Alert",
-        description="Wild turkeys have been spotted in Beverly, Chicago. Get a free email alert when a wild turkey is reported on eBird within 25 miles of Beverly, Chicago, IL.",
-        og_description="Get a free email alert when a wild turkey is reported on eBird within 25 miles of Beverly, Chicago, IL.",
+        description="Wild turkeys have been spotted in Beverly, Chicago. Get a free email alert when a wild turkey is reported near Beverly, Chicago, IL.",
+        og_description="Get a free email alert when a wild turkey is reported near Beverly, Chicago, IL.",
         canonical_url="https://turkeyalert.com/beverly-il",
         extra_faq=BEVERLY_FAQ,
         extra_section=sightings_html("Beverly, Chicago, IL", 41.7181532, -87.6717674),
@@ -1579,8 +1579,8 @@ def town_page_south_holland():
     return page(
         selected="South Holland, IL",
         title="Wild Turkey Sightings in South Holland, IL | Turkey Alert",
-        description="Turkeys roam the woodland clearings around Sand Ridge Nature Center. Get a free email alert when a wild turkey is reported on eBird within 25 miles of South Holland, IL.",
-        og_description="Get a free email alert when a wild turkey is reported on eBird within 25 miles of South Holland, IL.",
+        description="Turkeys roam the woodland clearings around Sand Ridge Nature Center. Get a free email alert when a wild turkey is reported near South Holland, IL.",
+        og_description="Get a free email alert when a wild turkey is reported near South Holland, IL.",
         canonical_url="https://turkeyalert.com/south-holland-il",
         extra_faq=SOUTH_HOLLAND_FAQ,
         extra_section=sightings_html("South Holland, IL", 41.6008681, -87.6069894),
@@ -1595,8 +1595,8 @@ def town_page_bull_valley():
     return page(
         selected="Bull Valley, IL",
         title="Wild Turkey Sightings in Bull Valley, IL | Turkey Alert",
-        description="In Bull Valley, the turkeys rule the road. Get a free email alert when a wild turkey is reported on eBird within 25 miles of Bull Valley, IL.",
-        og_description="Get a free email alert when a wild turkey is reported on eBird within 25 miles of Bull Valley, IL.",
+        description="In Bull Valley, the turkeys rule the road. Get a free email alert when a wild turkey is reported near Bull Valley, IL.",
+        og_description="Get a free email alert when a wild turkey is reported near Bull Valley, IL.",
         canonical_url="https://turkeyalert.com/bull-valley-il",
         extra_faq=BULL_VALLEY_FAQ,
         extra_section=sightings_html("Bull Valley, IL", 42.3205773, -88.3550887),
@@ -1611,8 +1611,8 @@ def town_page_pittsburgh():
     return page(
         selected="Pittsburgh, PA",
         title="Wild Turkey Sightings in Pittsburgh, PA | Turkey Alert",
-        description="A flock in Pittsburgh's Brighton Heights has been chasing pedestrians. Get a free email alert when a wild turkey is reported on eBird within 25 miles of Pittsburgh, PA.",
-        og_description="Get a free email alert when a wild turkey is reported on eBird within 25 miles of Pittsburgh, PA.",
+        description="A flock in Pittsburgh's Brighton Heights has been chasing pedestrians. Get a free email alert when a wild turkey is reported near Pittsburgh, PA.",
+        og_description="Get a free email alert when a wild turkey is reported near Pittsburgh, PA.",
         canonical_url="https://turkeyalert.com/pittsburgh-pa",
         extra_faq=PITTSBURGH_FAQ,
         extra_section=sightings_html("Pittsburgh, PA", 40.4406968, -80.0025666),
@@ -1627,8 +1627,8 @@ def town_page_minneapolis():
     return page(
         selected="Minneapolis, MN",
         title="Wild Turkey Sightings in Minneapolis, MN | Turkey Alert",
-        description="Wild turkeys roam Minneapolis backyards and streets. Get a free email alert when a wild turkey is reported on eBird within 25 miles of Minneapolis, MN.",
-        og_description="Get a free email alert when a wild turkey is reported on eBird within 25 miles of Minneapolis, MN.",
+        description="Wild turkeys roam Minneapolis backyards and streets. Get a free email alert when a wild turkey is reported near Minneapolis, MN.",
+        og_description="Get a free email alert when a wild turkey is reported near Minneapolis, MN.",
         canonical_url="https://turkeyalert.com/minneapolis-mn",
         extra_faq=MINNEAPOLIS_FAQ,
         extra_section=sightings_html("Minneapolis, MN", 44.9772995, -93.2654692),
@@ -1643,8 +1643,8 @@ def town_page_toms_river():
     return page(
         selected="Toms River, NJ",
         title="Wild Turkey Sightings in Toms River, NJ | Turkey Alert",
-        description="A flock of 40 to 60 turkeys roams Holiday City in Toms River. Get a free email alert when a wild turkey is reported on eBird within 25 miles of Toms River, NJ.",
-        og_description="Get a free email alert when a wild turkey is reported on eBird within 25 miles of Toms River, NJ.",
+        description="A flock of 40 to 60 turkeys roams Holiday City in Toms River. Get a free email alert when a wild turkey is reported near Toms River, NJ.",
+        og_description="Get a free email alert when a wild turkey is reported near Toms River, NJ.",
         canonical_url="https://turkeyalert.com/toms-river-nj",
         extra_faq=TOMS_RIVER_FAQ,
         extra_section=sightings_html("Toms River, NJ", 39.9528389, -74.1967410),
@@ -1659,8 +1659,8 @@ def town_page_ava():
     return page(
         selected="Ava, MO",
         title="Wild Turkey Sightings in Ava, MO | Turkey Alert",
-        description="Ava sits in the Missouri Ozarks at the edge of the Mark Twain National Forest. Get a free email alert when a wild turkey is reported on eBird within 25 miles of Ava, MO.",
-        og_description="Get a free email alert when a wild turkey is reported on eBird within 25 miles of Ava, MO.",
+        description="Ava sits in the Missouri Ozarks at the edge of the Mark Twain National Forest. Get a free email alert when a wild turkey is reported near Ava, MO.",
+        og_description="Get a free email alert when a wild turkey is reported near Ava, MO.",
         canonical_url="https://turkeyalert.com/ava-mo",
         extra_faq=AVA_FAQ,
         extra_section=sightings_html("Ava, MO", 36.9519236, -92.6600096),
@@ -1675,8 +1675,8 @@ def town_page_springfield():
     return page(
         selected="Springfield, MO",
         title="Wild Turkey Sightings in Springfield, MO | Turkey Alert",
-        description="Springfield sits in the Missouri Ozarks, with turkeys at the Conservation Nature Center and Wilson's Creek National Battlefield. Get a free email alert when a wild turkey is reported on eBird within 25 miles of Springfield, MO.",
-        og_description="Get a free email alert when a wild turkey is reported on eBird within 25 miles of Springfield, MO.",
+        description="Springfield sits in the Missouri Ozarks, with turkeys at the Conservation Nature Center and Wilson's Creek National Battlefield. Get a free email alert when a wild turkey is reported near Springfield, MO.",
+        og_description="Get a free email alert when a wild turkey is reported near Springfield, MO.",
         canonical_url="https://turkeyalert.com/springfield-mo",
         extra_faq=SPRINGFIELD_FAQ,
         extra_section=sightings_html("Springfield, MO", 37.2081729, -93.2922715),
@@ -1691,8 +1691,8 @@ def town_page_custer():
     return page(
         selected="Custer, SD",
         title="Wild Turkey Sightings in Custer, SD | Turkey Alert",
-        description="Custer sits in the Black Hills of South Dakota. Get a free email alert when a wild turkey is reported on eBird within 25 miles of Custer, SD.",
-        og_description="Get a free email alert when a wild turkey is reported on eBird within 25 miles of Custer, SD.",
+        description="Custer sits in the Black Hills of South Dakota. Get a free email alert when a wild turkey is reported near Custer, SD.",
+        og_description="Get a free email alert when a wild turkey is reported near Custer, SD.",
         canonical_url="https://turkeyalert.com/custer-sd",
         extra_faq=CUSTER_FAQ,
         extra_section=sightings_html("Custer, SD", 43.7666510, -103.5988060),
@@ -1707,8 +1707,8 @@ def town_page_kerrville():
     return page(
         selected="Kerrville, TX",
         title="Wild Turkey Sightings in Kerrville, TX | Turkey Alert",
-        description="Kerrville sits in the Texas Hill Country along the Guadalupe River. Get a free email alert when a wild turkey is reported on eBird within 25 miles of Kerrville, TX.",
-        og_description="Get a free email alert when a wild turkey is reported on eBird within 25 miles of Kerrville, TX.",
+        description="Kerrville sits in the Texas Hill Country along the Guadalupe River. Get a free email alert when a wild turkey is reported near Kerrville, TX.",
+        og_description="Get a free email alert when a wild turkey is reported near Kerrville, TX.",
         canonical_url="https://turkeyalert.com/kerrville-tx",
         extra_faq=KERRVILLE_FAQ,
         extra_section=sightings_html("Kerrville, TX", 30.0484690, -99.1399464),
@@ -1723,8 +1723,8 @@ def town_page_ocala():
     return page(
         selected="Ocala, FL",
         title="Wild Turkey Sightings in Ocala, FL | Turkey Alert",
-        description="Ocala sits next to the Ocala National Forest in central Florida. Get a free email alert when a wild turkey is reported on eBird within 25 miles of Ocala, FL.",
-        og_description="Get a free email alert when a wild turkey is reported on eBird within 25 miles of Ocala, FL.",
+        description="Ocala sits next to the Ocala National Forest in central Florida. Get a free email alert when a wild turkey is reported near Ocala, FL.",
+        og_description="Get a free email alert when a wild turkey is reported near Ocala, FL.",
         canonical_url="https://turkeyalert.com/ocala-fl",
         extra_faq=OCALA_FAQ,
         extra_section=sightings_html("Ocala, FL", 29.1871986, -82.1400923),
@@ -1739,8 +1739,8 @@ def town_page_kane():
     return page(
         selected="Kane, PA",
         title="Wild Turkey Sightings in Kane, PA | Turkey Alert",
-        description="Kane sits in the Allegheny National Forest in northwest Pennsylvania. Get a free email alert when a wild turkey is reported on eBird within 25 miles of Kane, PA.",
-        og_description="Get a free email alert when a wild turkey is reported on eBird within 25 miles of Kane, PA.",
+        description="Kane sits in the Allegheny National Forest in northwest Pennsylvania. Get a free email alert when a wild turkey is reported near Kane, PA.",
+        og_description="Get a free email alert when a wild turkey is reported near Kane, PA.",
         canonical_url="https://turkeyalert.com/kane-pa",
         extra_faq=KANE_FAQ,
         extra_section=sightings_html("Kane, PA", 41.6628394, -78.8111427),
@@ -1755,8 +1755,8 @@ def town_page_emporia():
     return page(
         selected="Emporia, KS",
         title="Wild Turkey Sightings in Emporia, KS | Turkey Alert",
-        description="Emporia sits in the Flint Hills of Kansas. Get a free email alert when a wild turkey is reported on eBird within 25 miles of Emporia, KS.",
-        og_description="Get a free email alert when a wild turkey is reported on eBird within 25 miles of Emporia, KS.",
+        description="Emporia sits in the Flint Hills of Kansas. Get a free email alert when a wild turkey is reported near Emporia, KS.",
+        og_description="Get a free email alert when a wild turkey is reported near Emporia, KS.",
         canonical_url="https://turkeyalert.com/emporia-ks",
         extra_faq=EMPORIA_FAQ,
         extra_section=sightings_html("Emporia, KS", 38.4040054, -96.1816230),
@@ -1771,8 +1771,8 @@ def town_page_talladega():
     return page(
         selected="Talladega, AL",
         title="Wild Turkey Sightings in Talladega, AL | Turkey Alert",
-        description="Talladega sits next to the Talladega National Forest in Alabama. Get a free email alert when a wild turkey is reported on eBird within 25 miles of Talladega, AL.",
-        og_description="Get a free email alert when a wild turkey is reported on eBird within 25 miles of Talladega, AL.",
+        description="Talladega sits next to the Talladega National Forest in Alabama. Get a free email alert when a wild turkey is reported near Talladega, AL.",
+        og_description="Get a free email alert when a wild turkey is reported near Talladega, AL.",
         canonical_url="https://turkeyalert.com/talladega-al",
         extra_faq=TALLADEGA_FAQ,
         extra_section=sightings_html("Talladega, AL", 33.4332833, -86.0986310),
@@ -1787,8 +1787,8 @@ def town_page_black_river_falls():
     return page(
         selected="Black River Falls, WI",
         title="Wild Turkey Sightings in Black River Falls, WI | Turkey Alert",
-        description="Black River Falls sits next to the Black River State Forest in Wisconsin. Get a free email alert when a wild turkey is reported on eBird within 25 miles of Black River Falls, WI.",
-        og_description="Get a free email alert when a wild turkey is reported on eBird within 25 miles of Black River Falls, WI.",
+        description="Black River Falls sits next to the Black River State Forest in Wisconsin. Get a free email alert when a wild turkey is reported near Black River Falls, WI.",
+        og_description="Get a free email alert when a wild turkey is reported near Black River Falls, WI.",
         canonical_url="https://turkeyalert.com/black-river-falls-wi",
         extra_faq=BLACK_RIVER_FALLS_FAQ,
         extra_section=sightings_html("Black River Falls, WI", 44.2952152, -90.8484137),
@@ -1803,8 +1803,8 @@ def town_page_charlotte():
     return page(
         selected="Charlotte, NC",
         title="Wild Turkey Sightings in Charlotte, NC | Turkey Alert",
-        description="Charlotte sits in the North Carolina Piedmont, with turkeys on the north side near Huntersville and Lake Norman. Get a free email alert when a wild turkey is reported on eBird within 25 miles of Charlotte, NC.",
-        og_description="Get a free email alert when a wild turkey is reported on eBird within 25 miles of Charlotte, NC.",
+        description="Charlotte sits in the North Carolina Piedmont, with turkeys on the north side near Huntersville and Lake Norman. Get a free email alert when a wild turkey is reported near Charlotte, NC.",
+        og_description="Get a free email alert when a wild turkey is reported near Charlotte, NC.",
         canonical_url="https://turkeyalert.com/charlotte-nc",
         extra_faq=CHARLOTTE_FAQ,
         extra_section=sightings_html("Charlotte, NC", 35.2271, -80.8431),
@@ -2198,8 +2198,8 @@ def town_page_louisville():
     return page(
         selected="Louisville, KY",
         title="Turkey Alert in Louisville, KY",
-        description="Wild turkeys are showing up around Rose Hill in Louisville. Get a free email alert when a wild turkey is reported on eBird within 25 miles of Louisville, KY.",
-        og_description="Get a free email alert when a wild turkey is reported on eBird within 25 miles of Louisville, KY.",
+        description="Wild turkeys are showing up around Rose Hill in Louisville. Get a free email alert when a wild turkey is reported near Louisville, KY.",
+        og_description="Get a free email alert when a wild turkey is reported near Louisville, KY.",
         canonical_url="https://turkeyalert.com/louisville-ky",
         extra_faq=LOUISVILLE_FAQ,
         extra_section=sightings_html("Louisville, KY", 38.25489, -85.76666),
@@ -2215,8 +2215,8 @@ def town_page_fort_collins():
     return page(
         selected="Fort Collins, CO",
         title="Turkey Alert in Fort Collins, CO",
-        description="Wild turkeys are showing up around Loveland and Wellington near Fort Collins. Get a free email alert when a wild turkey is reported on eBird within 25 miles of Fort Collins, CO.",
-        og_description="Get a free email alert when a wild turkey is reported on eBird within 25 miles of Fort Collins, CO.",
+        description="Wild turkeys are showing up around Loveland and Wellington near Fort Collins. Get a free email alert when a wild turkey is reported near Fort Collins, CO.",
+        og_description="Get a free email alert when a wild turkey is reported near Fort Collins, CO.",
         canonical_url="https://turkeyalert.com/fort-collins-co",
         extra_faq=FORT_COLLINS_FAQ,
         extra_section=sightings_html("Fort Collins, CO", 40.5853, -105.0844),
@@ -2234,8 +2234,8 @@ def town_page_madison():
     return page(
         selected="Madison, WI",
         title="Turkey Alert in Madison, WI",
-        description="Wild turkeys roam the UW Arboretum and neighborhoods all over Madison. Get a free email alert when a wild turkey is reported on eBird within 25 miles of Madison, WI.",
-        og_description="Get a free email alert when a wild turkey is reported on eBird within 25 miles of Madison, WI.",
+        description="Wild turkeys roam the UW Arboretum and neighborhoods all over Madison. Get a free email alert when a wild turkey is reported near Madison, WI.",
+        og_description="Get a free email alert when a wild turkey is reported near Madison, WI.",
         canonical_url="https://turkeyalert.com/madison-wi",
         extra_faq=MADISON_FAQ,
         extra_section=sightings_html("Madison, WI", 43.0747, -89.3842),
@@ -2251,8 +2251,8 @@ def town_page_columbia():
     return page(
         selected="Columbia, SC",
         title="Turkey Alert in Columbia, SC",
-        description="Wild turkeys roam Congaree National Park just southeast of Columbia. Get a free email alert when a wild turkey is reported on eBird within 25 miles of Columbia, SC.",
-        og_description="Get a free email alert when a wild turkey is reported on eBird within 25 miles of Columbia, SC.",
+        description="Wild turkeys roam Congaree National Park just southeast of Columbia. Get a free email alert when a wild turkey is reported near Columbia, SC.",
+        og_description="Get a free email alert when a wild turkey is reported near Columbia, SC.",
         canonical_url="https://turkeyalert.com/columbia-sc",
         extra_faq=COLUMBIA_FAQ,
         extra_section=sightings_html("Columbia, SC", 34.0008, -81.0352),
@@ -2268,8 +2268,8 @@ def town_page_roswell():
     return page(
         selected="Roswell, GA",
         title="Turkey Alert in Roswell, GA",
-        description="Wild turkeys roam the Chattahoochee River corridor in Roswell. Get a free email alert when a wild turkey is reported on eBird within 25 miles of Roswell, GA.",
-        og_description="Get a free email alert when a wild turkey is reported on eBird within 25 miles of Roswell, GA.",
+        description="Wild turkeys roam the Chattahoochee River corridor in Roswell. Get a free email alert when a wild turkey is reported near Roswell, GA.",
+        og_description="Get a free email alert when a wild turkey is reported near Roswell, GA.",
         canonical_url="https://turkeyalert.com/roswell-ga",
         extra_faq=ROSWELL_FAQ,
         extra_section=sightings_html("Roswell, GA", 34.0232, -84.3616),
@@ -2301,8 +2301,8 @@ def town_page_new(slug):
     return page(
         selected=name,
         title=f"Turkey Alert in {name}",
-        description=f"{lead} Get a free email alert when a wild turkey is reported on eBird or iNaturalist within 25 miles of {name}.",
-        og_description=f"Get a free email alert when a wild turkey is reported on eBird or iNaturalist within 25 miles of {name}.",
+        description=f"{lead} Get a free email alert when a wild turkey is reported near {name}.",
+        og_description=f"Get a free email alert when a wild turkey is reported near {name}.",
         canonical_url=f"https://turkeyalert.com/{slug}",
         extra_faq=faq,
         extra_section=sightings_html(name, lat, lng),
@@ -2476,7 +2476,7 @@ h2 {{ font-family: 'Switzer', Arial, sans-serif; font-size: 20px; margin: 24px 0
 # What's new entries, newest first: (date, [notes]).
 WHATS_NEW = [
     ("December 16, 2026", [
-        "Better coverage in quiet areas. Alerts now check iNaturalist as well as eBird, and where reports are sparse your radius widens beyond 25 miles so rural towns still hear about turkeys.",
+        "Better coverage in quiet areas. Alerts now check iNaturalist as well as eBird, and where reports are sparse your radius widens so rural towns still hear about turkeys.",
         "New blog. First three articles: turkey watching clubs to join in the USA, how to get turkeys to your backyard, and where wild turkeys sleep at night. Find it in the footer.",
     ]),
     ("December 10, 2026", [
@@ -2497,10 +2497,10 @@ WHATS_NEW = [
         "Town pages now show the 10 newest sightings instead of 5.",
     ]),
     ("December 1, 2026", [
-        "Sign up with a ZIP code. Type a ZIP code instead of a town and alerts follow the same 25-mile radius.",
+        "Sign up with a ZIP code. Type a ZIP code instead of a town and alerts work the same way.",
     ]),
     ("November 30, 2026", [
-        "Turkey Alert launches. Free email alerts when a wild turkey is reported on eBird within 25 miles of your town.",
+        "Turkey Alert launches. Free email alerts when a wild turkey is reported near your town.",
     ]),
 ]
 
@@ -2643,7 +2643,7 @@ BLOG_POSTS = [
 <p><a href="https://www.nwtf.org/chapters" target="_blank" rel="noopener">Find an NWTF chapter</a></p>
 <h2>Which club should you join first?</h2>
 <p>Join the one that meets closest to your house. Turkey watching is a local habit: the flock near <a href="/roswell-ga">Roswell, GA</a> will not help you in <a href="/fort-collins-co">Fort Collins, CO</a>. One guided walk teaches you the local roost trees, field edges, and oak stands faster than a month of solo wandering.</p>
-<p>Then keep the habit going between walks. Read <a href="/blog/how-to-get-turkeys-to-your-backyard">how to get turkeys to your backyard</a>, learn <a href="/blog/where-do-wild-turkeys-sleep">where wild turkeys sleep at night</a>, and <a href="/">get a free email alert</a> when a turkey is reported within 25 miles of your town.</p>
+<p>Then keep the habit going between walks. Read <a href="/blog/how-to-get-turkeys-to-your-backyard">how to get turkeys to your backyard</a>, learn <a href="/blog/where-do-wild-turkeys-sleep">where wild turkeys sleep at night</a>, and <a href="/">get a free email alert</a> when a turkey is reported near your town.</p>
 """,
         "sources": [
             ("Cornell Lab of Ornithology, Bird Academy: Basics of Bird ID",
