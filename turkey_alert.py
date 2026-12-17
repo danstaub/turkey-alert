@@ -256,6 +256,7 @@ def fetch_all_sightings(api_key, lat, lng, dist_km):
 
 # Adaptive radius: 25 miles where reporting is healthy, wider where sparse.
 RADIUS_TIERS_KM = (40, 80, 120)
+RADIUS_LOCKED_EMAILS = {"avp.porter@gmail.com"}  # Dan: leave Porter at his radius
 RADIUS_MIN_REPORTS = 6  # combined reports in the lookback window
 
 
@@ -478,7 +479,10 @@ def main():
             # eBird guideline is about 1 request per second max.
             time.sleep(1)
         town = group[0]["town"]
-        dist_km, expanded = effective_radius_km(lat, lng, dist_km)
+        if any(s["email"] in RADIUS_LOCKED_EMAILS for s in group):
+            expanded = False
+        else:
+            dist_km, expanded = effective_radius_km(lat, lng, dist_km)
         obs_list = fetch_all_sightings(ebird_key, lat, lng, dist_km)
         # First iNaturalist check for an existing town: its last 7 days are
         # backlog, not news. Seed them silently, alert from here on.
