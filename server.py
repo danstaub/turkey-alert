@@ -50,18 +50,11 @@ EBIRD_ATTRIBUTION_TEXT = (
 # Section 3, ask for eBird.org to be credited wherever the data is used or
 # displayed, with a link back to eBird.org where possible.
 EBIRD_ATTRIBUTION_HTML = (
-    '<p class="attribution">Data from <a href="https://ebird.org">eBird.org</a>. '
-    "Sightings by eBird, Cornell Lab of Ornithology. "
-    "Not endorsed by Cornell Lab of Ornithology.</p>"
-)
-# iNaturalist attribution, shown on the About page next to the eBird
-# callout. Sightings come from research-grade observations people share
-# on iNaturalist; the service is not endorsed by iNaturalist.
-INATURALIST_ATTRIBUTION_HTML = (
-    '<p class="attribution">Data from '
-    '<a href="https://www.inaturalist.org">iNaturalist.org</a>. '
-    "Sightings by the iNaturalist community. "
-    "Not endorsed by iNaturalist.</p>"
+    '<p class="attribution">Sightings come from '
+    '<a href="https://ebird.org">eBird</a>, run by the Cornell Lab of '
+    'Ornithology, and from <a href="https://www.inaturalist.org">iNaturalist</a>, '
+    "where everyday naturalists share what they spot. "
+    "Turkey Alert is not endorsed by either.</p>"
 )
 
 # FAQ schema for search engines, same questions and answers as the
@@ -2589,7 +2582,6 @@ a {{ color: #8a5a2b; font-weight: 700; }}
 <h1><span class="turkey">🦃</span>About Turkey Alert</h1>
 <p>The alerts run on sightings that people share on eBird and iNaturalist, so the more people post, the better it works. Turkey Alert is free, and there is nothing for sale here.</p>
 {EBIRD_ATTRIBUTION_HTML}
-{INATURALIST_ATTRIBUTION_HTML}
 <p>Made by <a href="https://www.danstaub.com">Dan Staub</a>. Questions, or a turkey story worth telling? <a href="mailto:dan@danstaub.com">Get in touch</a>.</p>
 <p class="madeby"><a href="/">Home</a> &middot; <a href="/towns">Towns</a> &middot; <a href="/blog">Blog</a> &middot; <a href="/whats-new">What&rsquo;s new</a> &middot; <a href="/about">About</a></p>
 </div>
