@@ -403,6 +403,70 @@ def _render_faq_item(item):
     )
 
 
+EXIT_MODAL_HTML = """
+<style>
+.ta-exit { position: fixed; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center; background: rgba(40, 34, 32, 0.45); padding: 16px; }
+.ta-exit.show { display: flex; }
+.ta-exit-card { background: #fffdf8; border: 1px solid #e8ddd0; border-radius: 20px; box-shadow: 0 18px 50px rgba(40, 34, 32, 0.25); padding: 26px 24px 20px; max-width: 400px; width: 100%; position: relative; font-size: 16px; line-height: 1.5; color: #282220; }
+.ta-exit-card h2 { font-family: 'Switzer', Arial, sans-serif; font-size: 24px; margin: 0 0 6px; }
+.ta-exit-card p { color: #6b6560; margin: 0 0 16px; }
+.ta-exit-card label { display: block; font-weight: 700; font-size: 14px; margin: 0 0 6px; }
+.ta-exit-card input { width: 100%; box-sizing: border-box; padding: 12px 14px; border: 1px solid #e8ddd0; border-radius: 12px; font-size: 16px; margin: 0 0 10px; background: #fff; color: #282220; }
+.ta-exit-card .notify { width: 100%; padding: 13px; border: 0; border-radius: 999px; background: #282220; color: #fffdf8; font-size: 16px; font-weight: 700; cursor: pointer; }
+.ta-exit-card .continue { display: block; text-align: center; margin: 14px 0 0; color: #8a5a2b; font-weight: 700; }
+.ta-exit-card .close { position: absolute; top: 8px; right: 10px; width: auto; margin: 0; padding: 4px 9px; background: transparent; border: 0; color: #6b6560; font-size: 18px; line-height: 1; cursor: pointer; }
+</style>
+<div class="ta-exit" id="ta-exit" role="dialog" aria-modal="true" aria-labelledby="ta-exit-title">
+<div class="ta-exit-card">
+<button class="close" id="ta-exit-close" aria-label="Close">&times;</button>
+<h2 id="ta-exit-title">Before you go&hellip;</h2>
+<p>Want an email when a wild turkey is spotted near you? Free, and most weeks are quiet.</p>
+<form method="post" action="/subscribe" id="ta-exit-form">
+<label for="ta-exit-place">Town or ZIP code</label>
+<input type="text" id="ta-exit-place" name="place" placeholder="e.g. Columbia, SC or 29201" required>
+<input type="email" id="ta-exit-email" name="email" placeholder="you@example.com" required>
+<button class="notify" type="submit">Notify me</button>
+</form>
+<a class="continue" id="ta-exit-continue" href="#" target="_blank" rel="noopener">No thanks, take me there</a>
+</div>
+</div>
+<script>
+(function () {
+  var KEY = "ta-exit-dismissed", SIGNED = "ta-signed-up";
+  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  // Any signup on this device means never ask again.
+  document.querySelectorAll('form[action="/subscribe"]').forEach(function (f) {
+    f.addEventListener("submit", function () { set(SIGNED, "1"); });
+  });
+  if (get(SIGNED)) return;
+  var dismissed = parseInt(get(KEY) || "0", 10);
+  if (dismissed && Date.now() - dismissed < 30 * 86400000) return;
+  var modal = document.getElementById("ta-exit");
+  var cont = document.getElementById("ta-exit-continue");
+  function close() { modal.classList.remove("show"); set(KEY, String(Date.now())); }
+  document.getElementById("ta-exit-close").addEventListener("click", close);
+  cont.addEventListener("click", close);
+  modal.addEventListener("click", function (e) { if (e.target === modal) close(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  document.addEventListener("click", function (e) {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var a = e.target.closest ? e.target.closest("a[href]") : null;
+    if (!a || a.id === "ta-exit-continue") return;
+    var url;
+    try { url = new URL(a.href); } catch (err) { return; }
+    if ((url.protocol !== "http:" && url.protocol !== "https:") || url.host === location.host) return;
+    e.preventDefault();
+    cont.href = a.href;
+    var place = document.getElementById("place");
+    if (place && place.value) document.getElementById("ta-exit-place").value = place.value;
+    modal.classList.add("show");
+  });
+})();
+</script>
+"""
+
+
 def page(message="", selected=DEFAULT_TOWN, email="", title=None,
          description=None, og_description=None, canonical_url=None,
          extra_faq=None, extra_section="", show_faq_heading=True,
@@ -593,7 +657,7 @@ label {{ font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transfo
 {faq_heading_html}{extra_faq_html}{generic_faq_html}</div>
 <p class="madeby"><a href="/">Home</a> &middot; <a href="/towns">Towns</a> &middot; <a href="/blog">Blog</a> &middot; <a href="/whats-new">What&rsquo;s new</a> &middot; <a href="/about">About</a></p>
 </div>
-{popup_html}</body></html>
+{popup_html}{EXIT_MODAL_HTML}</body></html>
 """
 
 
@@ -2526,7 +2590,7 @@ sup {{ font-size: 11px; color: #8a5a2b; }}
 {body_html}
 <p class="madeby"><a href="/">Home</a> &middot; <a href="/towns">Towns</a> &middot; <a href="/blog">Blog</a> &middot; <a href="/whats-new">What&rsquo;s new</a> &middot; <a href="/about">About</a></p>
 </div>
-</body></html>
+{EXIT_MODAL_HTML}</body></html>
 """
 
 
