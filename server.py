@@ -1385,8 +1385,8 @@ ANN_ARBOR_FAQ = [
 
 SALT_LAKE_CITY_FAQ = [
     ("Where are wild turkeys seen in Salt Lake City, UT?",
-     "A family of wild turkeys has been reported roaming the Fairpark and Rose Park neighborhoods on the city's west side[1]. One bird, Rosie, was described as an unofficial mascot of the Fairpark area near the Utah State Fair grounds[1].",
-     [("Have you seen the wild, wild turkeys of Fairpark?, City Cast Salt Lake", "https://saltlake.citycast.fm/newsletters/city-cast-saltlake/2023-09-13")]),
+     "Several wild turkeys have made themselves at home in Rose Park, on the city's west side, where neighbors photograph them on carports, rooftops, and escorting a postal carrier on their route[1].",
+     [("Neighbors rally to protect peacocks and turkeys on Salt Lake City's west side, KSTU", "https://cs.npg.tv/2026/02/11/neighbors-rally-to-protect-peacocks-and-turkeys-on-salt-lake-citys-west-side/")]),
     ("Why are there so many wild turkeys in Salt Lake City?",
      "Wild turkeys were not known in Utah during early European settlement, and the modern population comes from introductions, starting with Merriam's turkeys from Colorado and Arizona stocked in southern Utah in the 1950s[1]. Rio Grande turkeys from Texas followed in 1984, and a large trapping and transplanting program began in 1989[1]. The Utah Division of Wildlife Resources estimated 20,000 to 30,000 wild turkeys statewide in its 2023 management plan[1].",
      [("2023 Utah Wild Turkey Management Plan, Utah Division of Wildlife Resources", "https://wildlife.utah.gov/pdf/uplandgame/turkey/turkey_plan.pdf")]),
@@ -2280,7 +2280,7 @@ def town_page_roswell():
 
 NEW_TOWN_PAGES = {
     "ann-arbor-mi": ("Ann Arbor, MI", ANN_ARBOR_FAQ, "Wild turkeys roam Saginaw Forest and the arboretum grounds around Ann Arbor."),
-    "salt-lake-city-ut": ("Salt Lake City, UT", SALT_LAKE_CITY_FAQ, "Wild turkeys roam the Fairpark and Rose Park neighborhoods of Salt Lake City."),
+    "salt-lake-city-ut": ("Salt Lake City, UT", SALT_LAKE_CITY_FAQ, "Wild turkeys have made themselves at home in Rose Park, on the west side of Salt Lake City."),
     "portland-me": ("Portland, ME", PORTLAND_FAQ, "Wild turkeys are common where forest meets grassy openings around Portland."),
     "columbus-oh": ("Columbus, OH", COLUMBUS_FAQ, "Wild turkeys flock at Blendon Woods and other Metro Parks around Columbus."),
     "lincoln-ne": ("Lincoln, NE", LINCOLN_FAQ, "Wild turkeys roam Pioneers Park Nature Center on the west side of Lincoln."),
