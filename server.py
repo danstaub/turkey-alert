@@ -234,6 +234,34 @@ def send_welcome_email(email, town_name, dist_km=40):
         return False
 
 
+def sync_resend_contact(email, unsubscribed=False):
+    """Mirror a subscriber into Resend Audience contacts, so Dan can see
+    the list (and send a monthly newsletter) from Resend. Best effort,
+    background thread, never blocks signup or unsubscribe."""
+    def _sync():
+        load_dotenv()
+        api_key = os.environ.get("RESEND_API_KEY")
+        if not api_key:
+            return
+        payload = {"email": email, "unsubscribed": unsubscribed}
+        req = urllib.request.Request(
+            "https://api.resend.com/contacts",
+            data=json.dumps(payload).encode(),
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json",
+                "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                json.load(resp)
+        except Exception as e:
+            print(f"Resend contact sync failed for {email}: {e}", file=sys.stderr)
+    threading.Thread(target=_sync, daemon=True).start()
+
+
 def choose_radius(lat, lng):
     """Adaptive alert radius in km, 40 unless reporting nearby is sparse.
     Best effort: any failure keeps the standard 40 km."""
@@ -2729,6 +2757,7 @@ class Handler(BaseHTTPRequestHandler):
             kept = [s for s in subs if s.get("email", "").lower() != email]
             if len(kept) != len(subs):
                 save_subscribers(kept)
+                sync_resend_contact(email, unsubscribed=True)
                 msg = f"<p><strong>{email}</strong> is unsubscribed. No more turkey alerts.</p>"
             else:
                 msg = "<p>That email was not on the list.</p>"
@@ -2891,6 +2920,7 @@ class Handler(BaseHTTPRequestHandler):
                 record["zip"] = zip_used
             subs.append(record)
             save_subscribers(subs)
+            sync_resend_contact(email)
             welcome_sent = send_welcome_email(email, town_name, dist_km)
             towns = [s.get("town") for s in subs if s.get("email", "").lower() == email]
             if len(towns) > 1:
