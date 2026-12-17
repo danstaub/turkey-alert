@@ -317,6 +317,10 @@ def _format_seen(when):
     try:
         return datetime.strptime(when, "%Y-%m-%d %H:%M").strftime("%b %-d at %-I:%M %p")
     except (ValueError, TypeError):
+        pass
+    try:
+        return datetime.strptime(when, "%Y-%m-%d").strftime("%b %-d")
+    except (ValueError, TypeError):
         return when
 
 
