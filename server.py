@@ -153,7 +153,7 @@ TOWNS = {
     "Salt Lake City, UT": (40.7608, -111.891),
     "Portland, ME": (43.6591, -70.2568),
     "Columbus, OH": (39.9612, -82.9988),
-    "Lincoln, NE": (40.8136, -96.7026),
+    "Eugene, OR": (44.0521, -123.0868),
     "Knoxville, TN": (35.9606, -83.9207),
     "Burlington, VT": (44.4759, -73.2121),
     "Bloomington, IN": (39.1653, -86.5264),
@@ -1265,7 +1265,7 @@ _STATE_TIMEZONES = {
     "CO": "America/Denver",
     "MI": "America/Detroit", "UT": "America/Denver",
     "ME": "America/New_York", "OH": "America/New_York",
-    "NE": "America/Chicago", "TN": "America/New_York",
+    "OR": "America/Los_Angeles", "TN": "America/New_York",
     "VT": "America/New_York", "IN": "America/Indiana/Indianapolis",
     "ID": "America/Boise", "VA": "America/New_York",
 }
@@ -1411,16 +1411,6 @@ COLUMBUS_FAQ = [
      [("Wild turkey reintroduction a conservation success story, The Athens Messenger", "https://www.athensmessenger.com/news/wild-turkey-reintroduction-a-conservation-success-story/article_18e6bb45-429a-4809-88a3-e698f65d1cb2.html")]),
 ]
 
-LINCOLN_FAQ = [
-    ("Where are wild turkeys seen in Lincoln, NE?",
-     "Wild turkey is on the City of Lincoln bird list for Pioneers Park Nature Center, on the west side of the city[1]. The center covers 668 acres of tallgrass prairie, woodlands and wetlands along a tributary of Salt Creek, with more than ten miles of trails[2].",
-     [("Birds of Pioneers Park Nature Center, City of Lincoln", "https://www.lincoln.ne.gov/files/sharedassets/public/v/1/parks-amp-rec/parks-amp-facilities/facilities/bird-list-1-09.pdf"),
-      ("Pioneers Park Nature Center, City of Lincoln", "https://www.lincoln.ne.gov/City/Departments/Parks-and-Recreation/Parks-Facilities/Pioneers-Park-Nature-Center")]),
-    ("Why are there so many wild turkeys in Lincoln?",
-     "Wild turkeys were gone from Nebraska by about 1915, and releases began again in the Pine Ridge in 1959, followed by extensive restocking in eastern Nebraska in the 1970s[1]. They are now described as common and locally abundant statewide, though University of Nebraska-Lincoln researchers report the state population has declined about 45 percent in the past 15 years[1][2].",
-     [("Wild Turkey, Birds of Nebraska Online", "https://birds.outdoornebraska.gov/wild-turkey/"),
-      ("Husker-led study to focus on Nebraska's wild turkey populations, University of Nebraska-Lincoln", "https://ianrnews.unl.edu/husker-led-study-focus-nebraska-s-wild-turkey-populations")]),
-]
 
 KNOXVILLE_FAQ = [
     ("Where are wild turkeys seen in Knoxville, TN?",
@@ -1470,6 +1460,17 @@ CHARLOTTESVILLE_FAQ = [
     ("Why are there so many wild turkeys in Charlottesville?",
      "Habitat change and market pressure caused wild turkeys to disappear from two thirds of Virginia, with statewide numbers probably lowest from 1880 to 1910[1]. From 1955 to 1993, nearly 900 native wild turkeys were trapped and relocated to suitable habitat, and populations are now found throughout Virginia[1].",
      [("History of Wild Turkey in Virginia, Virginia DWR", "https://dwr.virginia.gov/wildlife/turkey/history/")]),
+]
+
+
+EUGENE_FAQ = [
+    ("Where are wild turkeys seen in Eugene, OR?",
+     "All over town. A Register-Guard report describes rafters of 5 to 20 birds living in home ranges several square miles wide, drawn by Eugene's many embedded city parks, green space, and roosting trees[1]. Flocks fed by people shrink their range to a few acres and can grow far larger[1].",
+     [("Why are there so many turkeys in Eugene?, The Register-Guard", "https://www.registerguard.com/story/lifestyle/nature-wildlife/2025/11/25/why-there-are-so-many-turkeys-in-eugene/87380656007/")]),
+    ("Why are there so many wild turkeys in Eugene?",
+     "Wild turkeys are not native to Oregon. The state first successfully introduced them in 1961, and more than 10,000 have since been transplanted to locations all over Oregon[1]. In Eugene they face few predators, find ample food, and have plenty of green space, and the city's turkey population grew 42 percent from 2012 through 2022[2].",
+     [("Wild turkey, Oregon Department of Fish and Wildlife", "https://www.dfw.state.or.us/wildlife/turkey/index.asp"),
+      ("Why are there so many turkeys in Eugene?, The Register-Guard", "https://www.registerguard.com/story/lifestyle/nature-wildlife/2025/11/25/why-there-are-so-many-turkeys-in-eugene/87380656007/")]),
 ]
 
 
@@ -2283,7 +2284,7 @@ NEW_TOWN_PAGES = {
     "salt-lake-city-ut": ("Salt Lake City, UT", SALT_LAKE_CITY_FAQ, "Wild turkeys have made themselves at home in Rose Park, on the west side of Salt Lake City."),
     "portland-me": ("Portland, ME", PORTLAND_FAQ, "Wild turkeys are common where forest meets grassy openings around Portland."),
     "columbus-oh": ("Columbus, OH", COLUMBUS_FAQ, "Wild turkeys flock at Blendon Woods and other Metro Parks around Columbus."),
-    "lincoln-ne": ("Lincoln, NE", LINCOLN_FAQ, "Wild turkeys roam Pioneers Park Nature Center on the west side of Lincoln."),
+    "eugene-or": ("Eugene, OR", EUGENE_FAQ, "Wild turkeys roam the parks and neighborhoods all over Eugene."),
     "knoxville-tn": ("Knoxville, TN", KNOXVILLE_FAQ, "Wild turkeys roam Forks of the River and Seven Islands near Knoxville."),
     "burlington-vt": ("Burlington, VT", BURLINGTON_FAQ, "Wild turkeys roam the oak and hickory woods at Rock Point in Burlington."),
     "bloomington-in": ("Bloomington, IN", BLOOMINGTON_FAQ, "Wild turkeys abound in the forests east of Bloomington."),
@@ -2372,8 +2373,8 @@ TOWN_PAGES = {
                      "Wild Turkey Sightings in Portland, ME"),
     "columbus-oh": ("Columbus, OH",
                      "Wild Turkey Sightings in Columbus, OH"),
-    "lincoln-ne": ("Lincoln, NE",
-                     "Wild Turkey Sightings in Lincoln, NE"),
+    "eugene-or": ("Eugene, OR",
+                     "Wild Turkey Sightings in Eugene, OR"),
     "knoxville-tn": ("Knoxville, TN",
                      "Wild Turkey Sightings in Knoxville, TN"),
     "burlington-vt": ("Burlington, VT",
@@ -2410,7 +2411,7 @@ STATE_ICONS = {
     "UT": "M38.6,4.2L59.2,4.1L59.2,22.5L95.9,22.5L95.8,56.9L95.7,72.5L96.0,74.5L96.0,95.9L69.2,95.8L4.0,95.9L4.1,4.2L38.6,4.2Z",
     "ME": "M15.0,96.0L12.5,94.5L12.9,92.5L9.5,90.0L8.2,62.6L7.1,49.1L16.2,46.2L14.7,44.7L18.1,41.5L21.7,40.0L21.0,38.8L24.3,36.8L23.3,33.2L25.3,27.7L28.5,25.9L29.8,20.0L45.9,4.0L49.7,4.7L49.9,8.6L52.7,10.0L59.4,7.7L63.7,7.7L66.6,6.2L72.5,9.5L75.9,12.2L76.1,35.7L75.7,41.3L82.9,42.8L81.9,45.2L83.7,47.5L82.2,49.5L85.2,52.7L89.1,52.1L92.9,59.5L88.5,62.8L86.0,61.6L83.9,63.8L81.0,63.3L80.6,65.2L76.7,65.0L70.5,69.5L69.1,66.4L66.9,66.1L67.9,69.5L63.1,71.1L62.0,68.4L59.7,69.8L54.3,69.8L54.2,66.7L51.0,67.4L51.5,69.6L48.6,74.1L49.1,75.4L45.3,77.9L41.4,77.0L39.1,79.6L35.9,80.0L33.2,82.2L30.0,81.7L29.1,79.4L24.4,83.1L25.7,85.4L22.3,86.2L22.0,88.1L18.1,90.5L15.0,96.0Z",
     "OH": "M96.0,12.0L96.0,40.7L92.8,41.9L94.4,44.2L94.2,47.5L91.3,52.6L89.3,60.5L81.0,67.4L78.3,68.3L76.0,66.9L73.5,70.0L71.0,69.9L68.3,74.0L68.9,76.4L66.7,78.4L63.5,75.1L59.6,80.3L60.6,83.6L58.0,84.7L57.2,87.6L51.6,88.0L48.7,85.1L46.2,84.5L45.3,80.9L42.2,81.6L39.9,83.7L31.8,82.1L28.4,83.6L23.6,80.6L16.9,79.8L16.5,78.0L12.2,73.5L4.0,73.5L4.4,43.6L4.2,18.1L33.2,17.2L41.5,20.2L44.3,21.9L46.4,20.3L51.1,23.7L54.0,24.7L64.0,21.9L69.9,22.5L76.2,18.5L85.5,14.7L96.0,12.0L96.0,12.0Z",
-    "NE": "M11.7,34.2L29.5,34.3L62.4,34.3L62.8,34.8L68.2,36.7L69.4,35.7L70.9,35.9L75.9,35.9L81.4,37.8L82.1,39.3L84.0,39.6L85.9,44.4L87.4,45.0L88.1,46.9L87.4,48.2L87.7,49.6L89.5,50.5L89.5,53.2L90.5,55.5L90.0,58.2L91.2,59.6L93.4,63.0L96.0,65.8L26.6,65.8L25.0,65.8L25.0,55.2L4.0,55.2L4.0,34.2L11.7,34.2Z",
+    "OR": "M19.3,26.7L20.3,26.6L22.7,27.8L23.8,29.1L24.4,32.6L30.2,33.8L35.2,32.0L38.3,31.8L41.9,32.4L42.3,33.2L48.5,31.6L50.0,32.1L53.4,31.8L56.2,30.7L61.2,29.7L65.7,29.4L67.3,28.7L90.8,28.8L92.4,30.7L95.1,31.5L96.0,33.1L93.6,36.4L92.9,38.4L91.6,39.8L91.8,40.8L90.6,42.5L89.5,42.9L87.2,46.9L88.0,48.5L90.1,48.7L91.1,49.6L89.6,53.4L89.6,74.2L70.6,74.3L55.8,74.2L44.0,74.2L28.7,74.0L19.0,74.1L7.9,74.2L6.2,72.9L5.4,69.2L5.6,66.6L4.0,64.6L5.1,62.8L5.9,59.7L7.6,56.5L8.4,53.6L9.6,44.0L9.4,42.6L10.5,38.4L11.0,32.6L10.4,29.3L10.9,27.4L15.5,25.7L17.5,27.0L19.3,26.7Z",
     "TN": "M28.1,42.9L27.9,41.0L30.2,41.4L43.6,41.2L55.4,41.6L57.5,41.5L65.5,41.9L74.6,42.0L74.8,41.8L96.0,41.9L95.5,44.4L93.5,45.0L92.2,46.9L90.3,46.5L86.1,48.6L85.8,47.5L84.3,48.2L82.0,50.6L79.2,51.2L76.6,52.8L73.7,52.9L71.1,54.5L70.3,56.2L68.2,56.5L67.9,59.0L54.1,59.0L35.5,58.8L26.5,58.9L23.6,58.9L4.0,58.9L5.1,58.6L6.1,56.7L5.9,54.2L7.9,52.4L8.3,50.8L9.8,50.2L10.2,48.2L12.3,45.5L12.2,42.9L12.8,42.9L13.5,42.9L14.8,42.8L28.1,42.9Z",
     "VT": "M88.7,4.0L89.2,8.0L83.6,14.6L87.4,21.2L80.8,28.0L67.3,31.8L67.5,41.7L64.0,45.0L60.5,54.1L53.4,62.0L50.3,79.0L50.8,84.7L47.2,87.0L46.8,92.9L50.3,96.0L17.7,95.3L17.2,91.8L18.6,64.0L12.2,57.4L14.4,54.1L10.8,43.1L15.5,34.9L16.6,27.2L12.8,19.9L15.0,12.4L14.6,4.0L56.3,4.4L88.7,4.0Z",
     "IN": "M60.2,4.0L87.6,4.0L87.6,5.5L87.8,33.2L87.4,65.5L85.6,66.6L87.5,72.9L83.4,73.0L79.1,75.2L73.2,74.2L73.4,78.7L69.5,80.6L68.0,83.6L63.9,84.7L61.7,90.5L59.1,92.1L53.9,89.9L53.0,87.2L47.9,90.2L48.3,92.7L43.1,93.6L41.6,91.3L35.7,93.6L33.8,96.0L28.0,92.6L24.9,93.3L22.9,91.7L21.0,93.3L15.2,93.6L13.0,95.7L12.2,94.2L13.6,88.8L15.4,87.6L14.8,84.7L17.5,84.3L21.6,79.4L22.4,76.3L25.3,73.0L24.9,69.0L22.0,64.0L24.6,59.8L24.7,5.1L27.0,6.7L34.1,6.7L40.9,4.0L60.2,4.0Z",
@@ -2918,7 +2919,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_response(200)
             self.send_header("Content-Type", "application/xml; charset=utf-8")
             self.end_headers()
-            self.wfile.write(b'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>https://turkeyalert.com/</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/whats-new</loc><changefreq>monthly</changefreq></url>\n<url><loc>https://turkeyalert.com/about</loc><changefreq>monthly</changefreq></url>\n<url><loc>https://turkeyalert.com/blog</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/blog/turkey-watching-clubs</loc><changefreq>monthly</changefreq></url>\n<url><loc>https://turkeyalert.com/blog/how-to-get-turkeys-to-your-backyard</loc><changefreq>monthly</changefreq></url>\n<url><loc>https://turkeyalert.com/blog/where-do-wild-turkeys-sleep</loc><changefreq>monthly</changefreq></url>\n<url><loc>https://turkeyalert.com/cambridge-ma</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/staten-island-ny</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/rochester-ny</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/winthrop-harbor-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/evanston-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/beverly-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/south-holland-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/bull-valley-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/pittsburgh-pa</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/minneapolis-mn</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/toms-river-nj</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/ava-mo</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/springfield-mo</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/custer-sd</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/kerrville-tx</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/ocala-fl</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/kane-pa</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/emporia-ks</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/talladega-al</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/black-river-falls-wi</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/charlotte-nc</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/louisville-ky</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/fort-collins-co</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/madison-wi</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/columbia-sc</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/roswell-ga</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/ann-arbor-mi</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/salt-lake-city-ut</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/portland-me</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/columbus-oh</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/lincoln-ne</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/knoxville-tn</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/burlington-vt</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/bloomington-in</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/boise-id</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/charlottesville-va</loc><changefreq>weekly</changefreq></url>\n</urlset>\n')
+            self.wfile.write(b'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>https://turkeyalert.com/</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/whats-new</loc><changefreq>monthly</changefreq></url>\n<url><loc>https://turkeyalert.com/about</loc><changefreq>monthly</changefreq></url>\n<url><loc>https://turkeyalert.com/blog</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/blog/turkey-watching-clubs</loc><changefreq>monthly</changefreq></url>\n<url><loc>https://turkeyalert.com/blog/how-to-get-turkeys-to-your-backyard</loc><changefreq>monthly</changefreq></url>\n<url><loc>https://turkeyalert.com/blog/where-do-wild-turkeys-sleep</loc><changefreq>monthly</changefreq></url>\n<url><loc>https://turkeyalert.com/cambridge-ma</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/staten-island-ny</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/rochester-ny</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/winthrop-harbor-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/evanston-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/beverly-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/south-holland-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/bull-valley-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/pittsburgh-pa</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/minneapolis-mn</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/toms-river-nj</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/ava-mo</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/springfield-mo</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/custer-sd</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/kerrville-tx</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/ocala-fl</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/kane-pa</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/emporia-ks</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/talladega-al</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/black-river-falls-wi</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/charlotte-nc</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/louisville-ky</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/fort-collins-co</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/madison-wi</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/columbia-sc</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/roswell-ga</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/ann-arbor-mi</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/salt-lake-city-ut</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/portland-me</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/columbus-oh</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/eugene-or</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/knoxville-tn</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/burlington-vt</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/bloomington-in</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/boise-id</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/charlottesville-va</loc><changefreq>weekly</changefreq></url>\n</urlset>\n')
             return
         if parsed.path == "/admin":
             import hmac
