@@ -312,6 +312,31 @@ def effective_radius_km(lat, lng, stored_km):
     return max(stored_km, chosen), expanded
 
 
+def persist_widened_radius(lat, lng, dist_km):
+    """Write a widened radius back to subscribers.json so the account
+    itself carries it, not just the poller's weekly cache."""
+    try:
+        with open(SUBSCRIBERS_FILE) as f:
+            data = json.load(f)
+    except (FileNotFoundError, json.JSONDecodeError):
+        return
+    subs = data if isinstance(data, list) else data.get("subscribers", [])
+    changed = 0
+    for sub in subs:
+        try:
+            same = (round(float(sub.get("lat") or 0), 4) == round(lat, 4)
+                    and round(float(sub.get("lng") or 0), 4) == round(lng, 4))
+        except (TypeError, ValueError):
+            continue
+        if same and int(sub.get("dist_km") or 40) < dist_km:
+            sub["dist_km"] = dist_km
+            changed += 1
+    if changed:
+        with open(SUBSCRIBERS_FILE, "w") as f:
+            json.dump(data, f, indent=2)
+        print(f"Widened stored radius to {dist_km} km for {changed} subscriber(s) at {lat},{lng}.")
+
+
 def _format_seen(when):
     """eBird obsDt looks like '2026-12-05 13:05' -> 'Dec 5 at 1:05 PM'."""
     try:
@@ -462,6 +487,8 @@ def main():
                 if o.get("source") == "inaturalist" and o.get("subId"):
                     seen.add(f"{lat},{lng}:{o['subId']}")
             seen.add(f"{lat},{lng}:inat-seeded")
+        if expanded:
+            persist_widened_radius(lat, lng, dist_km)
         if expanded and f"{lat},{lng}" in seeded_towns:
             for o in obs_list:
                 if o.get("subId"):
