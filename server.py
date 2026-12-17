@@ -149,6 +149,16 @@ TOWNS = {
     "Louisville, KY": (38.25489, -85.76666),
     "Fort Collins, CO": (40.5853, -105.0844),
     "Madison, WI": (43.0747, -89.3842),
+    "Ann Arbor, MI": (42.2808, -83.743),
+    "Salt Lake City, UT": (40.7608, -111.891),
+    "Portland, ME": (43.6591, -70.2568),
+    "Columbus, OH": (39.9612, -82.9988),
+    "Lincoln, NE": (40.8136, -96.7026),
+    "Knoxville, TN": (35.9606, -83.9207),
+    "Burlington, VT": (44.4759, -73.2121),
+    "Bloomington, IN": (39.1653, -86.5264),
+    "Boise, ID": (43.615, -116.2023),
+    "Charlottesville, VA": (38.0293, -78.4767),
 }
 DEFAULT_TOWN = "Roswell, GA"
 
@@ -1253,6 +1263,11 @@ _STATE_TIMEZONES = {
     "KS": "America/Chicago", "AL": "America/Chicago",
     "WI": "America/Chicago", "SD": "America/Chicago",
     "CO": "America/Denver",
+    "MI": "America/Detroit", "UT": "America/Denver",
+    "ME": "America/New_York", "OH": "America/New_York",
+    "NE": "America/Chicago", "TN": "America/New_York",
+    "VT": "America/New_York", "IN": "America/Indiana/Indianapolis",
+    "ID": "America/Boise", "VA": "America/New_York",
 }
 
 
@@ -1356,6 +1371,106 @@ def sighting_popup_html():
 }})();
 </script>
 """
+
+
+ANN_ARBOR_FAQ = [
+    ("Where are wild turkeys seen in Ann Arbor, MI?",
+     "The University of Michigan says its Saginaw Forest, on the city's west edge about four miles from campus, is home to wild turkeys[1]. They are also a bird to look for at Matthaei Botanical Gardens and Nichols Arboretum[2].",
+     [("U-M's Saginaw Forest offers adventure, beauty and escape, The University Record", "https://record.umich.edu/articles/u-ms-saginaw-forest-offers-adventure-beauty-and-escape/"),
+      ("The Best Spots to Spot Wildlife With Kids Around Ann Arbor, Ann Arbor Family", "https://annarborfamily.com/feature/the-best-spots-to-spot-wildlife-with-kids-around-ann-arbor/")]),
+    ("Why are there so many wild turkeys in Ann Arbor?",
+     "Wild turkeys had disappeared from Michigan by the 1950s, after habitat loss and other pressures, so the state released 50 wild turkeys from Pennsylvania in West Michigan during that decade[1]. More birds from Iowa and Missouri were used to establish flocks in southern Michigan in 1983, and Michigan now has about 200,000 wild turkeys, found in parts of every Lower Peninsula county[1].",
+     [("Thanksgiving a good time to reflect on wild turkey's comeback, Michigan Department of Natural Resources", "https://content.govdelivery.com/accounts/MIDNR/bulletins/338b9f2")]),
+]
+
+SALT_LAKE_CITY_FAQ = [
+    ("Where are wild turkeys seen in Salt Lake City, UT?",
+     "A family of wild turkeys has been reported roaming the Fairpark and Rose Park neighborhoods on the city's west side[1]. One bird, Rosie, was described as an unofficial mascot of the Fairpark area near the Utah State Fair grounds[1].",
+     [("Have you seen the wild, wild turkeys of Fairpark?, City Cast Salt Lake", "https://saltlake.citycast.fm/newsletters/city-cast-saltlake/2023-09-13")]),
+    ("Why are there so many wild turkeys in Salt Lake City?",
+     "Wild turkeys were not known in Utah during early European settlement, and the modern population comes from introductions, starting with Merriam's turkeys from Colorado and Arizona stocked in southern Utah in the 1950s[1]. Rio Grande turkeys from Texas followed in 1984, and a large trapping and transplanting program began in 1989[1]. The Utah Division of Wildlife Resources estimated 20,000 to 30,000 wild turkeys statewide in its 2023 management plan[1].",
+     [("2023 Utah Wild Turkey Management Plan, Utah Division of Wildlife Resources", "https://wildlife.utah.gov/pdf/uplandgame/turkey/turkey_plan.pdf")]),
+]
+
+PORTLAND_FAQ = [
+    ("Where are wild turkeys seen in Portland, ME?",
+     "Just north of Portland in Falmouth, Maine Audubon's Gilsland Farm Audubon Center tells visitors to look for wild turkey tracks along the Pond Meadow Trail in winter, where the trails pass through meadows and woods along the Presumpscot River estuary[1]. That fits the wider pattern in southern Maine, where wild turkeys are especially common where mature forest meets grassy openings[2].",
+     [("Gilsland Farm Audubon Center, Maine Audubon", "https://maineaudubon.org/visit/gilsland-farm/"),
+      ("Wild Turkey, Maine Wildlife Park", "https://maine.gov/ifw/wildlife-park/wildlife/wild-turkey")]),
+    ("Why are there so many wild turkeys in Portland?",
+     "Wild turkeys were wiped out in Maine in the early 1800s, and early return efforts failed until 41 birds from Vermont were released in York and Eliot in 1977 and 1978[1]. As abandoned farmland in York and Cumberland counties grew back into forest, the birds spread, and Maine now estimates a spring population of about 70,000 wild turkeys found in every county[1].",
+     [("Wild Turkey, Maine Department of Inland Fisheries and Wildlife", "https://www.maine.gov/ifw/fish-wildlife/wildlife/species-information/birds/wild-turkey.html")]),
+]
+
+COLUMBUS_FAQ = [
+    ("Where are wild turkeys seen in Columbus, OH?",
+     "Blendon Woods Metro Park is the best known spot in the Columbus area, where a park naturalist reported winter flocks of around 30 and estimated at least 125 turkeys in the park[1]. Metro Parks also lists the Blendon Woods nature center feeders, the Thoreau Lake viewing blinds and wooded trails, the Multiuse Trail at Sharon Woods, and the wetlands at Slate Run as top places to see them[1].",
+     [("Turkeys at Blendon Woods and other parks are now common, Metro Parks", "https://www.metroparks.net/blog/turkeys-at-blendon-woods-now-common/")]),
+    ("Why are there so many wild turkeys in Columbus?",
+     "Ohio had no wild turkeys for more than five decades after the last one was killed in Adams County in 1904, until wild birds captured in West Virginia and Kentucky were released in Vinton Furnace State Forest in 1956[1]. Birds were then moved from growing southeast Ohio flocks to other parts of the state, and by 2001 wild turkeys were present in all 88 Ohio counties[1]. Ohio is now estimated to have 160,000 to 180,000 wild turkeys[1].",
+     [("Wild turkey reintroduction a conservation success story, The Athens Messenger", "https://www.athensmessenger.com/news/wild-turkey-reintroduction-a-conservation-success-story/article_18e6bb45-429a-4809-88a3-e698f65d1cb2.html")]),
+]
+
+LINCOLN_FAQ = [
+    ("Where are wild turkeys seen in Lincoln, NE?",
+     "Wild turkey is on the City of Lincoln bird list for Pioneers Park Nature Center, on the west side of the city[1]. The center covers 668 acres of tallgrass prairie, woodlands and wetlands along a tributary of Salt Creek, with more than ten miles of trails[2].",
+     [("Birds of Pioneers Park Nature Center, City of Lincoln", "https://www.lincoln.ne.gov/files/sharedassets/public/v/1/parks-amp-rec/parks-amp-facilities/facilities/bird-list-1-09.pdf"),
+      ("Pioneers Park Nature Center, City of Lincoln", "https://www.lincoln.ne.gov/City/Departments/Parks-and-Recreation/Parks-Facilities/Pioneers-Park-Nature-Center")]),
+    ("Why are there so many wild turkeys in Lincoln?",
+     "Wild turkeys were gone from Nebraska by about 1915, and releases began again in the Pine Ridge in 1959, followed by extensive restocking in eastern Nebraska in the 1970s[1]. They are now described as common and locally abundant statewide, though University of Nebraska-Lincoln researchers report the state population has declined about 45 percent in the past 15 years[1][2].",
+     [("Wild Turkey, Birds of Nebraska Online", "https://birds.outdoornebraska.gov/wild-turkey/"),
+      ("Husker-led study to focus on Nebraska's wild turkey populations, University of Nebraska-Lincoln", "https://ianrnews.unl.edu/husker-led-study-focus-nebraska-s-wild-turkey-populations")]),
+]
+
+KNOXVILLE_FAQ = [
+    ("Where are wild turkeys seen in Knoxville, TN?",
+     "Wild turkeys may be seen year round at Forks of the River Wildlife Management Area, just past Ijams Nature Center along the Will Skelton Greenway in South Knoxville[1]. They also nest at Seven Islands State Birding Park in eastern Knox County, where trails cross fields and woodland beside the French Broad River[2].",
+     [("Forks of the River WMA, Tennessee Wildlife Resources Agency", "https://www.tn.gov/twra/wildlife-management-areas/east-tennessee-r4/forks-of-the-river-wma.html"),
+      ("Birding in Tennessee, Audubon", "https://www.audubon.org/magazine/birding-tennessee")]),
+    ("Why are there so many wild turkeys in Knoxville?",
+     "Tennessee wild turkeys had fallen to birds in only 18 of the state's 95 counties by 1952[1]. Starting in 1951, wildlife teams trapped wild birds from healthy populations and relocated them, releasing nearly 14,000 over five decades and reestablishing populations in every county[1].",
+     [("How Wild Turkeys Made a Comeback in Tennessee, Tennessee Wildlife Federation", "https://tnwf.org/how-wild-turkeys-made-a-comeback-in-tennessee/")]),
+]
+
+BURLINGTON_FAQ = [
+    ("Where are wild turkeys seen in Burlington, VT?",
+     "Wild turkeys have been heard and seen in the oak and hickory forest at the Rock Point Area, including woods near the Arms Grant property[1]. The University of Vermont links their presence there to the large number of mast producing oak and hickory trees[1].",
+     [("Rock Point Natural History and Ecology, University of Vermont", "https://www.uvm.edu/place/burlingtongeographic/focalplaces/rp-ecology.php")]),
+    ("Why are there so many wild turkeys in Burlington?",
+     "Wild turkeys disappeared from Vermont in the mid to late 1800s, when forest covered only 25 percent of the state[1]. Vermont Fish and Wildlife stocked 31 wild turkeys in Rutland County in 1969 and 1970, moved groups northward as forest habitat recovered, and estimated the statewide population at close to 50,000 in 2020[1].",
+     [("We Can Be Thankful for Vermont Wild Turkeys, Vermont Fish and Wildlife Department", "https://vtfishandwildlife.com/newsroom/we-can-be-thankful-for-vermont%E2%80%99s-wild-turkeys")]),
+]
+
+BLOOMINGTON_FAQ = [
+    ("Where are wild turkeys seen in Bloomington, IN?",
+     "East of Bloomington, Indiana DNR says wild turkeys abound in the forest and forest edges of Brown County State Park[1]. Nearby Yellowwood State Forest also supports wild turkeys in its woodland tracts[2]. Indiana DNR notes that turkeys often feed where trees and fields meet, especially in the morning and early evening[3].",
+     [("Brown County State Park Trail Guide, Indiana DNR", "https://www.in.gov/dnr/state-parks/files/brown_co_trail.pdf"),
+      ("Yellowwood State Forest Resource Management Guide, Indiana DNR", "https://www.in.gov/dnr/forestry/files/fo-YellowwoodComp10Tract14_100808.pdf"),
+      ("Wild Turkey, Indiana DNR", "https://www.in.gov/dnr/fish-and-wildlife/wildlife-resources/animals/wild-turkey/")]),
+    ("Why are there so many wild turkeys in Bloomington?",
+     "Wild turkeys were extirpated from Indiana in the early 1900s as forest habitat was lost and regulations were lacking[1]. Between 1956 and 2004, Indiana released 2,795 wild trapped turkeys at 185 sites, and the birds are now found in all 92 counties[1].",
+     [("Wild Turkey, Indiana DNR", "https://www.in.gov/dnr/fish-and-wildlife/wildlife-resources/animals/wild-turkey/")]),
+]
+
+BOISE_FAQ = [
+    ("Where are wild turkeys seen in Boise, ID?",
+     "Established flocks live in Boise's North End, and the city says several Boise neighborhoods now have urban wild turkeys[1][2]. City officials say abundant food and shelter in urban areas encourage the birds to settle and expand into neighborhood streets and yards[2].",
+     [("City of Boise and IDFG Run Wild Turkey Educational Campaign, City of Boise", "https://www.cityofboise.org/news/general/2026/february/city-of-boise-and-idfg-run-wild-turkey-educational-campaign/"),
+      ("Urban Wild Turkeys, City of Boise", "https://www.cityofboise.org/residents/urban-wild-turkeys/")]),
+    ("Why are there so many wild turkeys in Boise?",
+     "Wild turkeys are not native to Idaho and were first introduced to the state in 1961[1]. Merriam, Eastern, Rio Grande, and hybrid turkeys were trapped and released across Idaho through 2008, and birds from those releases still roam the Treasure Valley[1].",
+     [("How Turkeys Came to Idaho, City Cast Boise", "https://boise.citycast.fm/urban-almanac/how-wild-turkeys-came-to-idaho")]),
+]
+
+CHARLOTTESVILLE_FAQ = [
+    ("Where are wild turkeys seen in Charlottesville, VA?",
+     "Wild turkeys gather at Ivy Creek Natural Area near Charlottesville, a 215-acre preserve with meadows, forest, and shoreline trails[1]. Farther west in Albemarle County, the Cedar Mountain forest near Sugar Hollow Reservoir and the North Fork Moormans River Trail provides habitat for eastern wild turkeys[2].",
+     [("Into the Woods, C-VILLE Weekly", "https://c-ville.com/woods-15-favorite-charlottesville-area-hikes-easy-ease/"),
+      ("Shenandoah Borderlands Project, Piedmont Environmental Council", "https://www.pecva.org/resources/publications/piedmont-view/shenandoah-borderlands-project-protects-5000-acres-for-clean-water-habitat-scenic-viewshed/")]),
+    ("Why are there so many wild turkeys in Charlottesville?",
+     "Habitat change and market pressure caused wild turkeys to disappear from two thirds of Virginia, with statewide numbers probably lowest from 1880 to 1910[1]. From 1955 to 1993, nearly 900 native wild turkeys were trapped and relocated to suitable habitat, and populations are now found throughout Virginia[1].",
+     [("History of Wild Turkey in Virginia, Virginia DWR", "https://dwr.virginia.gov/wildlife/turkey/history/")]),
+]
 
 
 def town_page_cambridge():
@@ -2162,6 +2277,38 @@ def town_page_roswell():
     )
 
 
+
+NEW_TOWN_PAGES = {
+    "ann-arbor-mi": ("Ann Arbor, MI", ANN_ARBOR_FAQ, "Wild turkeys roam Saginaw Forest and the arboretum grounds around Ann Arbor."),
+    "salt-lake-city-ut": ("Salt Lake City, UT", SALT_LAKE_CITY_FAQ, "Wild turkeys roam the Fairpark and Rose Park neighborhoods of Salt Lake City."),
+    "portland-me": ("Portland, ME", PORTLAND_FAQ, "Wild turkeys are common where forest meets grassy openings around Portland."),
+    "columbus-oh": ("Columbus, OH", COLUMBUS_FAQ, "Wild turkeys flock at Blendon Woods and other Metro Parks around Columbus."),
+    "lincoln-ne": ("Lincoln, NE", LINCOLN_FAQ, "Wild turkeys roam Pioneers Park Nature Center on the west side of Lincoln."),
+    "knoxville-tn": ("Knoxville, TN", KNOXVILLE_FAQ, "Wild turkeys roam Forks of the River and Seven Islands near Knoxville."),
+    "burlington-vt": ("Burlington, VT", BURLINGTON_FAQ, "Wild turkeys roam the oak and hickory woods at Rock Point in Burlington."),
+    "bloomington-in": ("Bloomington, IN", BLOOMINGTON_FAQ, "Wild turkeys abound in the forests east of Bloomington."),
+    "boise-id": ("Boise, ID", BOISE_FAQ, "Established wild turkey flocks live in Boise's North End and other neighborhoods."),
+    "charlottesville-va": ("Charlottesville, VA", CHARLOTTESVILLE_FAQ, "Wild turkeys gather at Ivy Creek Natural Area near Charlottesville."),
+}
+
+
+def town_page_new(slug):
+    name, faq, lead = NEW_TOWN_PAGES[slug]
+    lat, lng = TOWNS[name]
+    return page(
+        selected=name,
+        title=f"Turkey Alert in {name}",
+        description=f"{lead} Get a free email alert when a wild turkey is reported on eBird or iNaturalist within 25 miles of {name}.",
+        og_description=f"Get a free email alert when a wild turkey is reported on eBird or iNaturalist within 25 miles of {name}.",
+        canonical_url=f"https://turkeyalert.com/{slug}",
+        extra_faq=faq,
+        extra_section=sightings_html(name, lat, lng),
+        show_faq_heading=False,
+        heading=f"Turkey Alert in {name}",
+        include_generic_faq=False,
+        og_image=OG_IMAGE_TURKEY,
+    )
+
 # Towns with a programmatic page: slug -> (display name, one-line description).
 # The /towns index lists these; add a town here when its page exists.
 TOWN_PAGES = {
@@ -2217,6 +2364,26 @@ TOWN_PAGES = {
                     "Wild Turkey Sightings in Columbia, SC"),
     "roswell-ga": ("Roswell, GA",
                    "Wild Turkey Sightings in Roswell, GA"),
+    "ann-arbor-mi": ("Ann Arbor, MI",
+                     "Wild Turkey Sightings in Ann Arbor, MI"),
+    "salt-lake-city-ut": ("Salt Lake City, UT",
+                     "Wild Turkey Sightings in Salt Lake City, UT"),
+    "portland-me": ("Portland, ME",
+                     "Wild Turkey Sightings in Portland, ME"),
+    "columbus-oh": ("Columbus, OH",
+                     "Wild Turkey Sightings in Columbus, OH"),
+    "lincoln-ne": ("Lincoln, NE",
+                     "Wild Turkey Sightings in Lincoln, NE"),
+    "knoxville-tn": ("Knoxville, TN",
+                     "Wild Turkey Sightings in Knoxville, TN"),
+    "burlington-vt": ("Burlington, VT",
+                     "Wild Turkey Sightings in Burlington, VT"),
+    "bloomington-in": ("Bloomington, IN",
+                     "Wild Turkey Sightings in Bloomington, IN"),
+    "boise-id": ("Boise, ID",
+                     "Wild Turkey Sightings in Boise, ID"),
+    "charlottesville-va": ("Charlottesville, VA",
+                     "Wild Turkey Sightings in Charlottesville, VA"),
 }
 
 # Small state-outline icons for the /towns index, generated from
@@ -2239,6 +2406,16 @@ STATE_ICONS = {
     "KY": "M72.1,38.0L74.9,39.7L76.9,38.8L81.5,39.8L82.9,38.6L84.6,38.2L85.2,40.3L86.6,40.6L88.3,42.3L87.9,46.0L89.4,48.4L91.4,50.2L92.0,51.6L94.4,53.0L96.0,53.2L91.3,56.6L86.7,58.4L86.7,59.3L84.9,60.1L84.8,61.2L82.4,61.7L81.6,63.1L75.0,64.8L64.2,64.9L55.0,64.5L52.6,64.6L38.9,64.1L23.3,64.4L20.6,63.9L20.8,66.1L5.5,66.0L4.0,66.1L4.7,64.5L6.5,65.1L7.5,60.1L6.9,59.4L8.8,57.2L10.2,57.1L14.8,59.0L16.3,58.0L15.2,56.4L15.6,55.1L20.7,53.9L19.6,51.8L21.2,50.0L22.3,48.8L25.4,48.7L26.5,47.8L27.5,48.7L29.2,48.3L32.3,50.1L33.3,48.8L36.4,47.6L37.2,48.8L40.0,48.4L39.8,47.0L42.5,45.5L43.0,46.9L45.7,48.0L47.2,47.2L48.3,44.1L50.5,43.5L51.3,41.9L53.4,40.9L53.2,38.5L56.4,39.0L58.7,37.9L60.9,37.8L59.9,34.4L60.8,33.9L65.6,33.9L68.1,36.5L68.3,37.6L72.1,38.0Z",
     "CO": "M18.9,23.7L47.7,23.8L69.6,23.7L95.9,23.7L95.9,36.9L96.0,76.3L83.4,76.2L65.9,76.3L32.7,76.3L25.5,76.2L4.2,76.2L4.2,60.9L4.0,59.5L4.1,48.3L4.1,23.8L18.9,23.7Z",
     "SC": "M15.0,22.2L19.1,20.4L24.4,19.6L48.0,20.6L48.1,22.6L50.1,21.4L53.0,24.7L52.7,26.9L74.3,27.2L96.0,45.5L92.6,46.4L88.4,49.6L84.3,54.5L83.6,58.5L80.4,61.7L76.0,61.7L75.1,64.0L70.6,66.5L68.1,69.2L64.1,70.4L59.8,73.3L59.3,74.7L55.4,76.3L51.1,80.4L46.6,78.7L46.5,75.4L43.5,70.3L40.9,68.9L40.7,64.8L39.4,61.7L34.2,58.7L30.9,55.1L31.1,52.9L25.9,49.7L23.4,46.1L19.0,43.7L16.0,39.7L15.3,37.5L12.4,33.3L10.4,33.6L4.0,29.5L4.3,27.5L8.4,23.4L15.0,22.2Z",
+    "MI": "M41.5,65.6L39.4,64.3L40.7,62.4L37.5,62.1L38.8,60.3L38.9,58.0L36.2,56.4L34.6,54.7L29.0,53.4L27.2,53.8L21.6,51.9L7.9,49.2L6.5,46.9L4.0,46.1L9.2,44.7L11.5,43.1L17.3,42.5L21.1,40.5L22.8,40.5L24.3,39.1L28.4,37.1L30.5,35.4L33.6,34.4L36.6,35.3L31.4,39.4L30.1,40.7L30.2,43.2L32.8,41.3L37.3,41.6L40.9,42.9L44.1,46.6L45.8,47.2L49.2,46.6L50.0,47.4L53.3,47.9L60.4,44.8L64.1,44.5L69.1,44.7L72.4,43.6L74.9,43.6L75.5,47.3L78.1,47.8L80.7,47.2L81.8,48.1L83.5,47.0L87.4,46.6L87.4,51.3L89.2,53.2L91.8,53.7L92.1,52.4L94.6,52.4L96.0,53.8L94.8,54.8L87.6,54.0L84.1,54.5L80.3,52.9L79.2,54.4L79.7,55.6L78.1,55.3L75.6,53.5L71.3,52.4L69.1,52.4L67.0,54.1L63.5,54.5L59.8,54.2L58.2,54.9L57.9,56.4L53.7,57.6L54.0,55.8L52.1,55.5L51.4,57.3L48.4,57.4L47.0,58.2L45.0,61.3L41.2,65.3L41.5,65.6Z",
+    "UT": "M38.6,4.2L59.2,4.1L59.2,22.5L95.9,22.5L95.8,56.9L95.7,72.5L96.0,74.5L96.0,95.9L69.2,95.8L4.0,95.9L4.1,4.2L38.6,4.2Z",
+    "ME": "M15.0,96.0L12.5,94.5L12.9,92.5L9.5,90.0L8.2,62.6L7.1,49.1L16.2,46.2L14.7,44.7L18.1,41.5L21.7,40.0L21.0,38.8L24.3,36.8L23.3,33.2L25.3,27.7L28.5,25.9L29.8,20.0L45.9,4.0L49.7,4.7L49.9,8.6L52.7,10.0L59.4,7.7L63.7,7.7L66.6,6.2L72.5,9.5L75.9,12.2L76.1,35.7L75.7,41.3L82.9,42.8L81.9,45.2L83.7,47.5L82.2,49.5L85.2,52.7L89.1,52.1L92.9,59.5L88.5,62.8L86.0,61.6L83.9,63.8L81.0,63.3L80.6,65.2L76.7,65.0L70.5,69.5L69.1,66.4L66.9,66.1L67.9,69.5L63.1,71.1L62.0,68.4L59.7,69.8L54.3,69.8L54.2,66.7L51.0,67.4L51.5,69.6L48.6,74.1L49.1,75.4L45.3,77.9L41.4,77.0L39.1,79.6L35.9,80.0L33.2,82.2L30.0,81.7L29.1,79.4L24.4,83.1L25.7,85.4L22.3,86.2L22.0,88.1L18.1,90.5L15.0,96.0Z",
+    "OH": "M96.0,12.0L96.0,40.7L92.8,41.9L94.4,44.2L94.2,47.5L91.3,52.6L89.3,60.5L81.0,67.4L78.3,68.3L76.0,66.9L73.5,70.0L71.0,69.9L68.3,74.0L68.9,76.4L66.7,78.4L63.5,75.1L59.6,80.3L60.6,83.6L58.0,84.7L57.2,87.6L51.6,88.0L48.7,85.1L46.2,84.5L45.3,80.9L42.2,81.6L39.9,83.7L31.8,82.1L28.4,83.6L23.6,80.6L16.9,79.8L16.5,78.0L12.2,73.5L4.0,73.5L4.4,43.6L4.2,18.1L33.2,17.2L41.5,20.2L44.3,21.9L46.4,20.3L51.1,23.7L54.0,24.7L64.0,21.9L69.9,22.5L76.2,18.5L85.5,14.7L96.0,12.0L96.0,12.0Z",
+    "NE": "M11.7,34.2L29.5,34.3L62.4,34.3L62.8,34.8L68.2,36.7L69.4,35.7L70.9,35.9L75.9,35.9L81.4,37.8L82.1,39.3L84.0,39.6L85.9,44.4L87.4,45.0L88.1,46.9L87.4,48.2L87.7,49.6L89.5,50.5L89.5,53.2L90.5,55.5L90.0,58.2L91.2,59.6L93.4,63.0L96.0,65.8L26.6,65.8L25.0,65.8L25.0,55.2L4.0,55.2L4.0,34.2L11.7,34.2Z",
+    "TN": "M28.1,42.9L27.9,41.0L30.2,41.4L43.6,41.2L55.4,41.6L57.5,41.5L65.5,41.9L74.6,42.0L74.8,41.8L96.0,41.9L95.5,44.4L93.5,45.0L92.2,46.9L90.3,46.5L86.1,48.6L85.8,47.5L84.3,48.2L82.0,50.6L79.2,51.2L76.6,52.8L73.7,52.9L71.1,54.5L70.3,56.2L68.2,56.5L67.9,59.0L54.1,59.0L35.5,58.8L26.5,58.9L23.6,58.9L4.0,58.9L5.1,58.6L6.1,56.7L5.9,54.2L7.9,52.4L8.3,50.8L9.8,50.2L10.2,48.2L12.3,45.5L12.2,42.9L12.8,42.9L13.5,42.9L14.8,42.8L28.1,42.9Z",
+    "VT": "M88.7,4.0L89.2,8.0L83.6,14.6L87.4,21.2L80.8,28.0L67.3,31.8L67.5,41.7L64.0,45.0L60.5,54.1L53.4,62.0L50.3,79.0L50.8,84.7L47.2,87.0L46.8,92.9L50.3,96.0L17.7,95.3L17.2,91.8L18.6,64.0L12.2,57.4L14.4,54.1L10.8,43.1L15.5,34.9L16.6,27.2L12.8,19.9L15.0,12.4L14.6,4.0L56.3,4.4L88.7,4.0Z",
+    "IN": "M60.2,4.0L87.6,4.0L87.6,5.5L87.8,33.2L87.4,65.5L85.6,66.6L87.5,72.9L83.4,73.0L79.1,75.2L73.2,74.2L73.4,78.7L69.5,80.6L68.0,83.6L63.9,84.7L61.7,90.5L59.1,92.1L53.9,89.9L53.0,87.2L47.9,90.2L48.3,92.7L43.1,93.6L41.6,91.3L35.7,93.6L33.8,96.0L28.0,92.6L24.9,93.3L22.9,91.7L21.0,93.3L15.2,93.6L13.0,95.7L12.2,94.2L13.6,88.8L15.4,87.6L14.8,84.7L17.5,84.3L21.6,79.4L22.4,76.3L25.3,73.0L24.9,69.0L22.0,64.0L24.6,59.8L24.7,5.1L27.0,6.7L34.1,6.7L40.9,4.0L60.2,4.0Z",
+    "ID": "M25.0,4.0L25.0,17.5L29.2,21.1L29.3,24.7L31.8,26.3L34.5,26.9L34.8,27.8L39.7,31.3L40.3,32.8L43.7,34.1L43.8,35.0L47.7,34.9L45.8,39.8L45.4,42.9L46.8,44.9L44.4,46.4L45.4,47.7L44.7,49.2L47.5,50.5L50.8,48.7L52.1,47.3L54.4,48.6L54.1,49.7L55.4,52.2L57.5,54.9L59.1,55.8L59.0,58.3L60.5,59.4L63.3,59.5L65.0,63.8L66.5,64.5L67.9,63.3L72.0,63.3L75.0,62.2L76.8,62.8L79.9,62.3L80.5,63.0L83.2,62.5L86.2,59.7L88.3,62.0L90.7,63.4L90.7,95.9L76.0,96.0L51.3,96.0L12.1,95.9L12.1,71.9L13.9,67.6L12.8,66.5L10.3,66.3L9.3,64.5L12.0,59.8L13.4,59.4L14.7,57.4L14.5,56.2L16.0,54.6L16.8,52.3L19.5,48.5L18.5,46.7L15.4,45.7L13.6,43.5L13.5,41.2L11.8,38.9L12.0,37.8L11.9,20.3L12.1,4.0L25.0,4.0Z",
+    "VA": "M66.8,32.8L72.9,36.7L74.2,34.4L76.0,34.6L77.3,35.6L77.3,37.3L79.7,37.9L81.3,39.0L82.2,40.7L81.2,42.6L79.7,43.1L78.8,44.8L79.3,46.0L82.5,45.6L83.1,47.5L87.2,48.3L88.4,49.7L91.7,51.4L90.2,54.6L91.5,57.2L89.9,58.5L89.7,59.9L91.2,60.8L89.6,62.3L87.2,60.4L86.6,61.0L88.7,62.4L94.5,62.7L96.0,67.1L53.1,67.2L43.8,67.2L35.8,67.0L27.5,66.7L4.0,66.5L10.3,64.8L11.1,63.6L13.4,63.1L13.5,62.1L15.2,61.3L15.2,60.4L19.6,58.7L24.1,55.5L23.9,56.5L25.5,58.5L27.5,59.4L29.0,59.4L31.2,57.8L32.9,59.0L35.9,58.4L41.3,56.1L41.7,56.8L43.8,55.8L43.8,53.7L45.1,51.8L47.3,50.1L48.2,47.9L50.5,45.7L51.5,43.0L53.5,44.6L55.4,45.2L56.6,44.2L59.1,40.0L60.6,41.0L66.1,36.2L66.8,32.8Z",
     "GA": "M52.7,4.7L48.5,8.9L48.2,10.9L54.7,15.1L56.7,14.8L59.7,19.0L60.4,21.3L63.4,25.3L67.9,27.8L70.5,31.4L75.7,34.7L75.5,37.0L78.9,40.6L84.2,43.6L85.4,46.8L85.6,51.0L88.3,52.3L91.4,57.6L91.5,60.9L96.0,62.6L91.2,69.2L90.3,72.6L88.3,75.6L88.1,78.7L86.0,80.1L85.1,88.4L79.8,87.7L75.3,86.1L73.5,87.6L74.2,91.2L73.4,95.1L71.0,95.3L70.1,91.1L45.1,89.6L18.4,88.3L15.7,82.7L13.6,77.3L15.0,72.2L13.1,66.3L14.8,63.0L14.7,60.6L18.0,58.1L15.7,56.9L16.6,55.0L14.5,51.9L12.2,46.5L7.4,21.8L4.0,5.1L29.1,5.0L42.7,5.1L52.7,4.7Z",
 }
 
@@ -2741,7 +2918,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_response(200)
             self.send_header("Content-Type", "application/xml; charset=utf-8")
             self.end_headers()
-            self.wfile.write(b'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>https://turkeyalert.com/</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/whats-new</loc><changefreq>monthly</changefreq></url>\n<url><loc>https://turkeyalert.com/about</loc><changefreq>monthly</changefreq></url>\n<url><loc>https://turkeyalert.com/blog</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/blog/turkey-watching-clubs</loc><changefreq>monthly</changefreq></url>\n<url><loc>https://turkeyalert.com/blog/how-to-get-turkeys-to-your-backyard</loc><changefreq>monthly</changefreq></url>\n<url><loc>https://turkeyalert.com/blog/where-do-wild-turkeys-sleep</loc><changefreq>monthly</changefreq></url>\n<url><loc>https://turkeyalert.com/cambridge-ma</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/staten-island-ny</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/rochester-ny</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/winthrop-harbor-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/evanston-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/beverly-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/south-holland-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/bull-valley-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/pittsburgh-pa</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/minneapolis-mn</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/toms-river-nj</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/ava-mo</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/springfield-mo</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/custer-sd</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/kerrville-tx</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/ocala-fl</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/kane-pa</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/emporia-ks</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/talladega-al</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/black-river-falls-wi</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/charlotte-nc</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/louisville-ky</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/fort-collins-co</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/madison-wi</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/columbia-sc</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/roswell-ga</loc><changefreq>weekly</changefreq></url>\n</urlset>\n')
+            self.wfile.write(b'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>https://turkeyalert.com/</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/whats-new</loc><changefreq>monthly</changefreq></url>\n<url><loc>https://turkeyalert.com/about</loc><changefreq>monthly</changefreq></url>\n<url><loc>https://turkeyalert.com/blog</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/blog/turkey-watching-clubs</loc><changefreq>monthly</changefreq></url>\n<url><loc>https://turkeyalert.com/blog/how-to-get-turkeys-to-your-backyard</loc><changefreq>monthly</changefreq></url>\n<url><loc>https://turkeyalert.com/blog/where-do-wild-turkeys-sleep</loc><changefreq>monthly</changefreq></url>\n<url><loc>https://turkeyalert.com/cambridge-ma</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/staten-island-ny</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/rochester-ny</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/winthrop-harbor-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/evanston-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/beverly-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/south-holland-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/bull-valley-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/pittsburgh-pa</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/minneapolis-mn</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/toms-river-nj</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/ava-mo</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/springfield-mo</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/custer-sd</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/kerrville-tx</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/ocala-fl</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/kane-pa</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/emporia-ks</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/talladega-al</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/black-river-falls-wi</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/charlotte-nc</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/louisville-ky</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/fort-collins-co</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/madison-wi</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/columbia-sc</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/roswell-ga</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/ann-arbor-mi</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/salt-lake-city-ut</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/portland-me</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/columbus-oh</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/lincoln-ne</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/knoxville-tn</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/burlington-vt</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/bloomington-in</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/boise-id</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/charlottesville-va</loc><changefreq>weekly</changefreq></url>\n</urlset>\n')
             return
         if parsed.path == "/admin":
             import hmac
@@ -2775,6 +2952,8 @@ class Handler(BaseHTTPRequestHandler):
             if post is None:
                 return self._send("Not found", 404)
             return self._send(post)
+        if parsed.path.strip("/") in NEW_TOWN_PAGES:
+            return self._send(town_page_new(parsed.path.strip("/")))
         if parsed.path == "/cambridge-ma":
             return self._send(town_page_cambridge())
         if parsed.path == "/staten-island-ny":
