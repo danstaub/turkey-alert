@@ -423,86 +423,147 @@ def record_event(name, metadata, referrer=""):
     return True
 
 
-def events_admin_html():
+def admin_page(subs):
+    """Pro admin dashboard: KPIs, funnel, daily bars, top lists, recent
+    events, subscribers by town. Mobile-first, no JS, no external assets.
+    /admin?key=... checked against ADMIN_KEY."""
     import html
     from collections import Counter
     from datetime import datetime, timezone, timedelta
     events = load_events()
     now = datetime.now(timezone.utc)
+    def parse(e):
+        try:
+            return datetime.fromisoformat(e.get("at", ""))
+        except ValueError:
+            return None
     def recent(days):
         cutoff = now - timedelta(days=days)
-        out = []
-        for e in events:
-            try:
-                at = datetime.fromisoformat(e.get("at", ""))
-            except ValueError:
-                continue
-            if at >= cutoff:
-                out.append(e)
-        return out
-    def table(title, counter):
-        if not counter:
-            return f"<h2>{title}</h2><p>None yet.</p>"
-        lis = "".join(f"<li>{html.escape(str(k))}: <strong>{v}</strong></li>"
-                      for k, v in counter.most_common(20))
-        return f"<h2>{title}</h2><ul>{lis}</ul>"
+        return [e for e in events if (parse(e) or now) >= cutoff]
     last7, last30 = recent(7), recent(30)
-    signup_towns = Counter(e.get("metadata", {}).get("town", "?")
-                           for e in last30 if e.get("event") == "signup_completed")
-    town_views = Counter(e.get("metadata", {}).get("town", "?")
-                         for e in last30 if e.get("event") == "town_page_viewed")
-    referrers = Counter(e.get("referrer_host") or "(direct)"
-                        for e in last30 if e.get("event") == "signup_completed")
-    return ("<h1 style='margin-top:36px'>Events</h1>"
-            f"<p>{len(last7)} events in the last 7 days, {len(last30)} in the last 30 days.</p>"
-            + table("Last 7 days", Counter(e.get("event", "?") for e in last7))
-            + table("Last 30 days", Counter(e.get("event", "?") for e in last30))
-            + table("Signups by town, 30 days", signup_towns)
-            + table("Signup referrers, 30 days", referrers)
-            + table("Town page views, 30 days", town_views))
-
-
-def admin_page(subs):
-    """Who is signed up for which towns. Password is a key in the URL,
-    /admin?key=..., checked against the ADMIN_KEY variable. Not linked
-    from the public signup page."""
-    import html
+    c7, c30 = Counter(e.get("event", "?") for e in last7), Counter(e.get("event", "?") for e in last30)
     towns = {}
-    for s in subs:
-        towns.setdefault(s.get("town", "?"), []).append(s)
-    total = len(subs)
-    rows = []
+    for sub in subs:
+        towns.setdefault(sub.get("town", "?"), []).append(sub)
+    people = len({sub.get("email", "") for sub in subs})
+    started = c30.get("signup_started", 0)
+    completed = c30.get("signup_completed", 0)
+    conv = f"{round(100 * completed / started)}%" if started else "n/a"
+    def kpi(label, value, sub=""):
+        return (f"<div class='kpi'><div class='kpi-v'>{value}</div>"
+                f"<div class='kpi-l'>{label}</div>"
+                + (f"<div class='kpi-s'>{sub}</div>" if sub else "") + "</div>")
+    kpis = "".join([
+        kpi("Subscribers", people, f"{len(subs)} town signups"),
+        kpi("Towns", len(towns)),
+        kpi("Signups, 7d", c7.get("signup_completed", 0), f"{completed} in 30d"),
+        kpi("Conversion, 30d", conv, f"{started} started"),
+    ])
+    funnel_rows = []
+    steps = [("Started signup", "signup_started"), ("Submitted", "signup_submitted"),
+             ("Completed", "signup_completed"), ("Already in", "signup_already_in")]
+    top = max([c30.get(k, 0) for _, k in steps] + [1])
+    for label, key in steps:
+        v = c30.get(key, 0)
+        funnel_rows.append(
+            f"<div class='bar-row'><span class='bar-l'>{label}</span>"
+            f"<span class='bar-track'><span class='bar-fill' style='width:{round(100*v/top)}%'></span></span>"
+            f"<strong>{v}</strong></div>")
+    days = [(now - timedelta(days=i)).date() for i in range(13, -1, -1)]
+    per_day = Counter()
+    per_day_signups = Counter()
+    for e in events:
+        at = parse(e)
+        if at and at.date() in days:
+            per_day[at.date()] += 1
+            if e.get("event") == "signup_completed":
+                per_day_signups[at.date()] += 1
+    peak = max([per_day[d] for d in days] + [1])
+    chart = "".join(
+        f"<div class='col' title='{d.isoformat()}: {per_day[d]} events, {per_day_signups[d]} signups'>"
+        f"<div class='col-bar' style='height:{max(3, round(64*per_day[d]/peak))}px'></div>"
+        f"<div class='col-l'>{d.strftime('%a')[0]}</div></div>" for d in days)
+    def top_list(title, counter, empty="None yet."):
+        if not counter:
+            body = f"<p class='muted'>{empty}</p>"
+        else:
+            mx = counter.most_common(1)[0][1]
+            body = "".join(
+                f"<div class='bar-row'><span class='bar-l wide'>{html.escape(str(k))}</span>"
+                f"<span class='bar-track'><span class='bar-fill alt' style='width:{round(100*v/mx)}%'></span></span>"
+                f"<strong>{v}</strong></div>" for k, v in counter.most_common(10))
+        return f"<section class='card'><h2>{title}</h2>{body}</section>"
+    signup_towns = Counter(e.get("metadata", {}).get("town", "?") for e in last30 if e.get("event") == "signup_completed")
+    referrers = Counter(e.get("referrer_host") or "(direct)" for e in last30 if e.get("event") == "signup_completed")
+    town_views = Counter(e.get("metadata", {}).get("town", "?") for e in last30 if e.get("event") == "town_page_viewed")
+    outbound = Counter(e.get("metadata", {}).get("destination", "?") for e in last30 if e.get("event") == "outbound_clicked")
+    recent_rows = []
+    for e in list(reversed(events))[:15]:
+        at = parse(e)
+        when = at.strftime("%b %d %H:%M") if at else ""
+        meta = e.get("metadata", {})
+        detail = meta.get("town") or meta.get("post") or meta.get("destination") or meta.get("path") or ""
+        recent_rows.append(
+            f"<li><span class='ev'>{html.escape(e.get('event','?'))}</span> "
+            f"{html.escape(str(detail))} <span class='when'>{when} UTC</span></li>")
+    sub_sections = []
     for town in sorted(towns):
-        members = sorted(towns[town], key=lambda s: s.get("email", ""))
-        rows.append(
-            f"<h2>{html.escape(town)} ({len(members)})</h2><ul>"
-            + "".join(
-                f"<li>{html.escape(s.get('email', ''))}"
-                + (f" <span class='when'>{html.escape(s.get('subscribed_at', '')[:10])}</span>" if s.get("subscribed_at") else "")
-                + "</li>"
-                for s in members
-            )
-            + "</ul>"
-        )
+        members = sorted(towns[town], key=lambda x: x.get("email", ""))
+        lis = "".join(
+            f"<li>{html.escape(m.get('email',''))}"
+            + (f" <span class='when'>{html.escape(m.get('subscribed_at','')[:10])}</span>" if m.get("subscribed_at") else "")
+            + "</li>" for m in members)
+        sub_sections.append(f"<details><summary>{html.escape(town)} ({len(members)})</summary><ul>{lis}</ul></details>")
     return f"""<!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Turkey Alert subscribers</title>
+<title>Turkey Alert admin</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🦃</text></svg>">
-<link rel="icon" type="image/png" sizes="64x64" href="/favicon.png">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <style>
-body {{ font-family: 'DM Sans', system-ui, sans-serif; font-size: 18px; line-height: 28px; color: #282220; background: #faf6ef; margin: 0; padding: 48px 16px; }}
-.card {{ max-width: 560px; margin: 0 auto; background: #fffdf8; border: 1px solid #e8ddd0; border-radius: 20px; padding: 32px 28px; }}
-h1 {{ font-size: 28px; margin: 0 0 8px; }} h2 {{ font-size: 20px; margin: 24px 0 4px; }}
-ul {{ margin: 0; padding-left: 20px; }} li {{ margin-bottom: 2px; }}
-.when {{ color: #6b6560; font-size: 14px; }}
+* {{ box-sizing: border-box; }}
+body {{ font-family: 'DM Sans', system-ui, sans-serif; color: #282220; background: #faf6ef; margin: 0; padding: 20px 14px 48px; }}
+.wrap {{ max-width: 860px; margin: 0 auto; }}
+h1 {{ font-size: 26px; margin: 4px 0 2px; }} h2 {{ font-size: 17px; margin: 0 0 12px; }}
+.muted, .when {{ color: #6b6560; font-size: 14px; }}
+.kpis {{ display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 16px 0; }}
+@media (min-width: 640px) {{ .kpis {{ grid-template-columns: repeat(4, 1fr); }} }}
+.kpi {{ background: #fffdf8; border: 1px solid #e8ddd0; border-radius: 16px; padding: 16px; }}
+.kpi-v {{ font-size: 32px; font-weight: 800; line-height: 1.1; }}
+.kpi-l {{ font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: #6b6560; margin-top: 4px; }}
+.kpi-s {{ font-size: 13px; color: #6b6560; }}
+.grid {{ display: grid; grid-template-columns: 1fr; gap: 10px; }}
+@media (min-width: 640px) {{ .grid {{ grid-template-columns: 1fr 1fr; }} }}
+.card {{ background: #fffdf8; border: 1px solid #e8ddd0; border-radius: 16px; padding: 18px; margin-bottom: 10px; }}
+.bar-row {{ display: flex; align-items: center; gap: 10px; margin: 8px 0; font-size: 15px; }}
+.bar-l {{ width: 118px; flex: none; }} .bar-l.wide {{ width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }}
+.bar-track {{ flex: 1; height: 12px; background: #f0e6d8; border-radius: 99px; overflow: hidden; }}
+.bar-fill {{ display: block; height: 100%; background: #b5502a; border-radius: 99px; min-width: 2px; }}
+.bar-fill.alt {{ background: #5b7a4e; }}
+.chart {{ display: flex; align-items: flex-end; gap: 4px; height: 92px; }}
+.col {{ flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; }}
+.col-bar {{ width: 100%; max-width: 28px; background: #b5502a; border-radius: 6px 6px 0 0; }}
+.col-l {{ font-size: 11px; color: #6b6560; }}
+ul {{ margin: 0; padding-left: 18px; }} li {{ margin: 5px 0; font-size: 15px; overflow-wrap: anywhere; }}
+.ev {{ font-weight: 700; }}
+details {{ padding: 10px 0; border-bottom: 1px solid #f0e6d8; }}
+summary {{ cursor: pointer; font-weight: 700; font-size: 16px; }}
 </style></head>
-<body><div class="card">
-<h1>Subscribers</h1>
-<p>{total} signup{'s' if total != 1 else ''} across {len(towns)} town{'s' if len(towns) != 1 else ''}.</p>
-{"".join(rows) if rows else "<p>No signups yet.</p>"}
-{events_admin_html()}
+<body><div class="wrap">
+<h1>🦃 Turkey Alert</h1>
+<p class="muted">Admin dashboard · {len(last7)} events in 7 days · {len(last30)} in 30 days</p>
+<div class="kpis">{kpis}</div>
+<section class="card"><h2>Signup funnel, 30 days</h2>{''.join(funnel_rows)}</section>
+<section class="card"><h2>Events per day, last 14 days</h2><div class="chart">{chart}</div></section>
+<div class="grid">
+{top_list("Signups by town, 30d", signup_towns, "No signups tracked yet.")}
+{top_list("Signup referrers, 30d", referrers, "No signups tracked yet.")}
+{top_list("Town page views, 30d", town_views)}
+{top_list("Outbound clicks, 30d", outbound)}
+</div>
+<section class="card"><h2>Recent events</h2>
+{f"<ul>{''.join(recent_rows)}</ul>" if recent_rows else "<p class='muted'>No events yet.</p>"}</section>
+<section class="card"><h2>Subscribers by town</h2>
+{''.join(sub_sections) if sub_sections else "<p class='muted'>No signups yet.</p>"}</section>
 </div></body></html>"""
 
 
