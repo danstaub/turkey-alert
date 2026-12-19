@@ -444,6 +444,53 @@ def _render_faq_item(item):
     )
 
 
+ANALYTICS_JS = r"""<script>window.sa_event=window.sa_event||function(){var a=[].slice.call(arguments);window.sa_event.q?window.sa_event.q.push(a):window.sa_event.q=[a]};</script>
+<script>
+(function () {
+  function track(name, meta) {
+    try { if (window.sa_event) window.sa_event(name, meta || {}); } catch (e) {}
+  }
+  window.taTrack = track;
+  var path = location.pathname.replace(/\/+$/, "") || "/";
+  var base = { path: path };
+  if (/^\/blog\/.+/.test(path)) track("blog_post_viewed", { path: path, post: path.split("/")[2] });
+  else if (path !== "/" && path !== "/towns" && path !== "/blog" && path !== "/about" && path !== "/whats-new" && document.querySelector('form[action="/subscribe"]')) {
+    track("town_page_viewed", { path: path, town: path.slice(1) });
+  }
+  var started = false;
+  document.querySelectorAll('form[action="/subscribe"] input').forEach(function (input) {
+    input.addEventListener("focus", function () {
+      if (started) return; started = true;
+      track("signup_started", { path: path, source: input.id.indexOf("ta-exit") === 0 ? "exit_modal" : "main_form" });
+    });
+  });
+  document.querySelectorAll('form[action="/subscribe"]').forEach(function (form) {
+    form.addEventListener("submit", function () {
+      var place = form.querySelector('input[name="place"]');
+      var value = place ? place.value.trim() : "";
+      var source = form.id === "ta-exit-form" ? "exit_modal" : "main_form";
+      track("signup_submitted", { path: path, source: source, place_type: /^\d{5}$/.test(value) ? "zip" : "town" });
+      if (source === "exit_modal") track("exit_modal_converted", { path: path });
+    });
+  });
+  document.querySelectorAll(".sightings a").forEach(function (a) {
+    a.addEventListener("click", function () { track("sighting_clicked", { path: path }); });
+  });
+  var toast = document.getElementById("ta-toast-link");
+  if (toast) toast.addEventListener("click", function () { track("popup_clicked", { path: path }); });
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest ? e.target.closest("a[href]") : null;
+    if (!a) return;
+    try {
+      var url = new URL(a.href);
+      if ((url.protocol === "http:" || url.protocol === "https:") && url.host !== location.host) {
+        track("outbound_clicked", { path: path, destination: url.host });
+      }
+    } catch (err) {}
+  });
+})();
+</script>"""
+
 EXIT_MODAL_HTML = """
 <style>
 .ta-exit { position: fixed; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center; background: rgba(40, 34, 32, 0.45); padding: 16px; }
@@ -485,7 +532,7 @@ EXIT_MODAL_HTML = """
   if (dismissed && Date.now() - dismissed < 30 * 86400000) return;
   var modal = document.getElementById("ta-exit");
   var cont = document.getElementById("ta-exit-continue");
-  function close() { modal.classList.remove("show"); set(KEY, String(Date.now())); }
+  function close() { if (modal.classList.contains("show") && window.taTrack) window.taTrack("exit_modal_dismissed", { path: location.pathname }); modal.classList.remove("show"); set(KEY, String(Date.now())); }
   document.getElementById("ta-exit-close").addEventListener("click", close);
   cont.addEventListener("click", close);
   modal.addEventListener("click", function (e) { if (e.target === modal) close(); });
@@ -502,6 +549,7 @@ EXIT_MODAL_HTML = """
     var place = document.getElementById("place");
     if (place && place.value) document.getElementById("ta-exit-place").value = place.value;
     modal.classList.add("show");
+    if (window.taTrack) window.taTrack("exit_modal_shown", { path: location.pathname });
   });
 })();
 </script>
@@ -512,7 +560,7 @@ def page(message="", selected=DEFAULT_TOWN, email="", title=None,
          description=None, og_description=None, canonical_url=None,
          extra_faq=None, extra_section="", show_faq_heading=True,
          heading=None, include_generic_faq=True, og_image=None, place=None,
-         popup_html=""):
+         popup_html="", analytics_event=None):
     import html
     email = html.escape(email, quote=True)
     # New hero (Dec 10, 2026): town pages derive their hero town from
@@ -577,6 +625,11 @@ def page(message="", selected=DEFAULT_TOWN, email="", title=None,
     else:
         twitter_card = "summary"
         og_image_html = ""
+    if analytics_event:
+        import json as _json
+        analytics_html = "<script>window.addEventListener('load',function(){if(window.taTrack)window.taTrack(" + _json.dumps(analytics_event[0]) + "," + _json.dumps(analytics_event[1]) + ");});</script>"
+    else:
+        analytics_html = ""
     return f"""<!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -587,6 +640,7 @@ def page(message="", selected=DEFAULT_TOWN, email="", title=None,
 <meta name="theme-color" content="#8a5a2b">
 <!-- 100% privacy-first analytics -->
 <script async src="https://scripts.simpleanalyticscdn.com/latest.js"></script>
+{ANALYTICS_JS}
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Turkey Alert">
 <meta property="og:title" content="{title}">
@@ -698,7 +752,7 @@ label {{ font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transfo
 {faq_heading_html}{extra_faq_html}{generic_faq_html}</div>
 <p class="madeby"><a href="/">Home</a> &middot; <a href="/towns">Towns</a> &middot; <a href="/blog">Blog</a> &middot; <a href="/whats-new">What&rsquo;s new</a> &middot; <a href="/about">About</a></p>
 </div>
-{popup_html}{EXIT_MODAL_HTML}</body></html>
+{popup_html}{EXIT_MODAL_HTML}{analytics_html}</body></html>
 """
 
 
@@ -2454,6 +2508,8 @@ def towns_index():
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://turkeyalert.com/towns">
 <meta name="theme-color" content="#8a5a2b">
+<script async src="https://scripts.simpleanalyticscdn.com/latest.js"></script>
+{ANALYTICS_JS}
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🦃</text></svg>">
 <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -2776,6 +2832,7 @@ def _blog_shell(title, description, canonical, body_html, jsonld=""):
 <link rel="canonical" href="{canonical}">
 <meta name="theme-color" content="#8a5a2b">
 <script async src="https://scripts.simpleanalyticscdn.com/latest.js"></script>
+{ANALYTICS_JS}
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Turkey Alert">
 <meta property="og:title" content="{title}">
@@ -3135,7 +3192,9 @@ class Handler(BaseHTTPRequestHandler):
         seed_town(lat, lng, same_town[0].get("dist_km", 40) if same_town else dist_km)
         # Keep their email filled in on the confirmation page, so adding
         # another town is just pick a town and submit.
-        return self._send(page(msg, email=email, place=""))
+        state = town_name.rsplit(", ", 1)[-1] if ", " in town_name else ""
+        event_name = "signup_already_in" if same_town else "signup_completed"
+        return self._send(page(msg, email=email, place="", analytics_event=(event_name, {"town": town_name, "state": state})))
 
     def log_message(self, *args):
         pass
