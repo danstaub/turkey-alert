@@ -36,6 +36,14 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 SUBSCRIBERS_FILE = os.environ.get("SUBSCRIBERS_FILE", os.path.join(BASE, "subscribers.json"))
 PORT = int(os.environ.get("PORT", "8000"))
 ADMIN_KEY = os.environ.get("ADMIN_KEY", "")
+EVENTS_FILE = os.environ.get("EVENTS_FILE", os.path.join(os.path.dirname(os.path.abspath(SUBSCRIBERS_FILE)), "events.json"))
+ALLOWED_EVENTS = {
+    "signup_started", "signup_submitted", "signup_completed",
+    "signup_already_in", "town_page_viewed", "blog_post_viewed",
+    "sighting_clicked", "popup_clicked", "outbound_clicked",
+    "exit_modal_shown", "exit_modal_dismissed", "exit_modal_converted",
+}
+_EVENTS_LOCK = threading.Lock()
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 ZIP_RE = re.compile(r"^(\d{5})(?:-\d{4})?$")
 
@@ -376,6 +384,84 @@ def town_options(selected):
     return "\n".join(out)
 
 
+
+def load_events():
+    try:
+        with open(EVENTS_FILE) as f:
+            data = json.load(f)
+        return data if isinstance(data, list) else []
+    except (FileNotFoundError, json.JSONDecodeError):
+        return []
+
+
+def record_event(name, metadata, referrer=""):
+    if name not in ALLOWED_EVENTS:
+        return False
+    clean = {}
+    if isinstance(metadata, dict):
+        for k, v in list(metadata.items())[:10]:
+            key = re.sub(r"[^a-z0-9_]", "_", str(k).lower())[:40]
+            if key in ("email", "name", "phone"):
+                continue
+            clean[key] = str(v)[:120]
+    ref_host = ""
+    try:
+        ref_host = urllib.parse.urlparse(referrer).netloc[:120]
+    except Exception:
+        pass
+    from datetime import datetime, timezone
+    row = {"event": name, "metadata": clean, "referrer_host": ref_host,
+           "at": datetime.now(timezone.utc).isoformat()}
+    with _EVENTS_LOCK:
+        events = load_events()
+        events.append(row)
+        events = events[-20000:]
+        tmp = EVENTS_FILE + ".tmp"
+        with open(tmp, "w") as f:
+            json.dump(events, f)
+        os.replace(tmp, EVENTS_FILE)
+    return True
+
+
+def events_admin_html():
+    import html
+    from collections import Counter
+    from datetime import datetime, timezone, timedelta
+    events = load_events()
+    now = datetime.now(timezone.utc)
+    def recent(days):
+        cutoff = now - timedelta(days=days)
+        out = []
+        for e in events:
+            try:
+                at = datetime.fromisoformat(e.get("at", ""))
+            except ValueError:
+                continue
+            if at >= cutoff:
+                out.append(e)
+        return out
+    def table(title, counter):
+        if not counter:
+            return f"<h2>{title}</h2><p>None yet.</p>"
+        lis = "".join(f"<li>{html.escape(str(k))}: <strong>{v}</strong></li>"
+                      for k, v in counter.most_common(20))
+        return f"<h2>{title}</h2><ul>{lis}</ul>"
+    last7, last30 = recent(7), recent(30)
+    signup_towns = Counter(e.get("metadata", {}).get("town", "?")
+                           for e in last30 if e.get("event") == "signup_completed")
+    town_views = Counter(e.get("metadata", {}).get("town", "?")
+                         for e in last30 if e.get("event") == "town_page_viewed")
+    referrers = Counter(e.get("referrer_host") or "(direct)"
+                        for e in last30 if e.get("event") == "signup_completed")
+    return ("<h1 style='margin-top:36px'>Events</h1>"
+            f"<p>{len(last7)} events in the last 7 days, {len(last30)} in the last 30 days.</p>"
+            + table("Last 7 days", Counter(e.get("event", "?") for e in last7))
+            + table("Last 30 days", Counter(e.get("event", "?") for e in last30))
+            + table("Signups by town, 30 days", signup_towns)
+            + table("Signup referrers, 30 days", referrers)
+            + table("Town page views, 30 days", town_views))
+
+
 def admin_page(subs):
     """Who is signed up for which towns. Password is a key in the URL,
     /admin?key=..., checked against the ADMIN_KEY variable. Not linked
@@ -416,6 +502,7 @@ ul {{ margin: 0; padding-left: 20px; }} li {{ margin-bottom: 2px; }}
 <h1>Subscribers</h1>
 <p>{total} signup{'s' if total != 1 else ''} across {len(towns)} town{'s' if len(towns) != 1 else ''}.</p>
 {"".join(rows) if rows else "<p>No signups yet.</p>"}
+{events_admin_html()}
 </div></body></html>"""
 
 
@@ -448,7 +535,13 @@ ANALYTICS_JS = r"""<script>window.sa_event=window.sa_event||function(){var a=[].
 <script>
 (function () {
   function track(name, meta) {
-    try { if (window.sa_event) window.sa_event(name, meta || {}); } catch (e) {}
+    meta = meta || {};
+    try { if (window.sa_event) window.sa_event(name, meta); } catch (e) {}
+    try {
+      var body = JSON.stringify({ event: name, metadata: meta, referrer: document.referrer || "" });
+      if (navigator.sendBeacon) navigator.sendBeacon("/event", new Blob([body], { type: "application/json" }));
+      else fetch("/event", { method: "POST", headers: { "Content-Type": "application/json" }, body: body, keepalive: true });
+    } catch (e) {}
   }
   window.taTrack = track;
   var path = location.pathname.replace(/\/+$/, "") || "/";
@@ -3098,6 +3191,17 @@ class Handler(BaseHTTPRequestHandler):
                                popup_html=sighting_popup_html()))
 
     def do_POST(self):
+        if urllib.parse.urlparse(self.path).path == "/event":
+            try:
+                length = min(int(self.headers.get("Content-Length") or 0), 4096)
+                payload = json.loads(self.rfile.read(length) or b"{}")
+                record_event(str(payload.get("event", "")), payload.get("metadata") or {},
+                             str(payload.get("referrer", ""))[:500])
+            except Exception:
+                pass
+            self.send_response(204)
+            self.end_headers()
+            return
         if urllib.parse.urlparse(self.path).path != "/subscribe":
             return self._send("Not found", 404)
         length = int(self.headers.get("Content-Length", 0))
