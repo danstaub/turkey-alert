@@ -2284,7 +2284,7 @@ def town_page_roswell():
 
 ARVADA_FAQ = [
     ("Where are wild turkeys seen in Arvada, CO?",
-     "Neighbors report wild turkeys around Olde Town Arvada and near Ralston Central Park, moving through yards and park edges. Colorado's Front Range towns have seen more urban turkey reports in recent years as birds settle into neighborhoods with food, shelter, and roosting trees[1].",
+     "Wild turkeys turn up in Arvada neighborhoods, parks, and open space along the Front Range. Colorado towns have seen more urban turkey reports in recent years as birds settle into neighborhoods with food, shelter, and roosting trees[1].",
      [("Reconsidering wild turkey reintroduction, The Berthoud Surveyor", "https://berthoudsurveyor.com/reconsidering-wild-turkey-reintroduction/")]),
     ("Why are there wild turkeys in Arvada?",
      "Wild turkeys declined in Colorado from habitat loss, then state wildlife officials trapped, relocated, and reintroduced thousands across the state in the 1980s[1]. Merriam's turkeys are native to the foothills and mountains west of Interstate 25, and turkeys are now found in 53 of Colorado's 64 counties[1].",
@@ -2302,7 +2302,7 @@ NEW_TOWN_PAGES = {
     "bloomington-in": ("Bloomington, IN", BLOOMINGTON_FAQ, "Wild turkeys abound in the forests east of Bloomington."),
     "boise-id": ("Boise, ID", BOISE_FAQ, "Established wild turkey flocks live in Boise's North End and other neighborhoods."),
     "charlottesville-va": ("Charlottesville, VA", CHARLOTTESVILLE_FAQ, "Wild turkeys gather at Ivy Creek Natural Area near Charlottesville."),
-    "arvada-co": ("Arvada, CO", ARVADA_FAQ, "Wild turkeys roam Olde Town Arvada and the park edges near Ralston Central Park."),
+    "arvada-co": ("Arvada, CO", ARVADA_FAQ, "Wild turkeys roam neighborhoods, parks, and open space around Arvada."),
 }
 
 
