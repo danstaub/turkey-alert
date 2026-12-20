@@ -36,7 +36,7 @@ class MapTests(unittest.TestCase):
         self.assertIn("ebird.org/checklist/S123", p["html"])
         with Image.open(io.BytesIO(base64.b64decode(a["content"]))) as img:
             self.assertEqual(img.size, (720, 420))
-            self.assertNotEqual(img.getpixel((360, 182)), (255, 255, 255))
+            self.assertNotEqual(img.getpixel((350, 185)), (255, 255, 255))
 
     def test_map_outage_keeps_link_and_alert(self):
         with patch("alert_maps.urllib.request.urlopen", side_effect=OSError("offline")):
