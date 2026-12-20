@@ -54,7 +54,8 @@ def _map_request_url(lat, lng):
     radius = 6378137
     x = radius * math.radians(lng)
     y = radius * math.asinh(math.tan(math.radians(lat)))
-    half_width = 12000 / math.cos(math.radians(lat))
+    # A wider view reduces topographic detail and gives nearby towns context.
+    half_width = 15500 / math.cos(math.radians(lat))
     half_height = half_width * HEIGHT / WIDTH
     bbox = ",".join(str(round(v, 3)) for v in (
         x - half_width, y - half_height, x + half_width, y + half_height))
@@ -64,6 +65,65 @@ def _map_request_url(lat, lng):
     })
 
 
+def _style_map(img):
+    """Muted, warm street-map palette with the geographic content preserved."""
+    from PIL import Image, ImageEnhance, ImageOps
+    original = img.convert("RGB")
+    gray = ImageOps.grayscale(original)
+    neutral = ImageOps.colorize(gray, black="#495550", white="#f9f9f5")
+    # Keep subdued hints of the original parks, rivers and road colors.
+    pastel = ImageEnhance.Color(original).enhance(0.60)
+    pastel = Image.blend(pastel, Image.new("RGB", original.size, "#f9f9f5"), 0.20)
+    return Image.blend(neutral, pastel, 0.34)
+
+
+def _decorate_map(img):
+    """Antialiased sighting marker, a single label, and unobtrusive attribution."""
+    from PIL import Image, ImageDraw, ImageFont
+    cx, cy = WIDTH // 2, HEIGHT // 2
+    scale = 3
+    overlay = Image.new("RGBA", (WIDTH * scale, HEIGHT * scale), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(overlay)
+
+    def rect(x1, y1, x2, y2):
+        return tuple(round(v * scale) for v in (x1, y1, x2, y2))
+
+    def poly(points):
+        return [(round(x * scale), round(y * scale)) for x, y in points]
+
+    # A white-backed rust pin with a softly transparent ground halo. The tip
+    # stays at the center of the map, exactly at the reported coordinates.
+    rust = "#943e2e"
+    draw.ellipse(rect(cx-25, cy-12, cx+25, cy+12), fill=(148, 62, 46, 35))
+    draw.ellipse(rect(cx-13, cy-5, cx+13, cy+5), fill=(80, 48, 35, 32))
+    draw.polygon(poly([(cx-18,cy-24),(cx+18,cy-24),(cx,cy+1)]), fill="white")
+    draw.ellipse(rect(cx-22,cy-50,cx+22,cy-6), fill="white")
+    draw.polygon(poly([(cx-14,cy-24),(cx+14,cy-24),(cx,cy-3)]), fill=rust)
+    draw.ellipse(rect(cx-18,cy-46,cx+18,cy-10), fill=rust)
+    draw.ellipse(rect(cx-6,cy-34,cx+6,cy-22), fill="white")
+
+    font = ImageFont.load_default(size=23*scale)
+    label = "Spotted here"
+    tw = draw.textlength(label, font=font) / scale
+    pill_w = tw + 34
+    y = cy - 102
+    draw.rounded_rectangle(rect(cx-pill_w/2, y+3, cx+pill_w/2, y+43),
+                           radius=12*scale, fill=(45, 40, 35, 32))
+    draw.rounded_rectangle(rect(cx-pill_w/2, y, cx+pill_w/2, y+40),
+                           radius=12*scale, fill="white", outline="#e1e3df", width=scale)
+    draw.text((cx*scale, (y+20)*scale), label, font=font, fill="#42352f", anchor="mm")
+
+    credit_font = ImageFont.load_default(size=14*scale)
+    credit = "Map: USGS The National Map"
+    cw = draw.textlength(credit, font=credit_font) / scale
+    draw.rounded_rectangle(rect(8, HEIGHT-30, cw+24, HEIGHT-7), radius=5*scale,
+                           fill=(255,255,255,230))
+    draw.text((16*scale, (HEIGHT-18.5)*scale), credit, font=credit_font,
+              fill="#56615b", anchor="lm")
+    overlay = overlay.resize(img.size, Image.Resampling.LANCZOS)
+    return Image.alpha_composite(img.convert("RGBA"), overlay).convert("RGB")
+
+
 @lru_cache(maxsize=32)
 def map_attachment(lat, lng):
     """Render once per sighting per polling run, not once per recipient.
@@ -71,7 +131,7 @@ def map_attachment(lat, lng):
     Any map outage or missing optional local dependency must not stop alerts.
     """
     try:
-        from PIL import Image, ImageDraw, ImageFont
+        from PIL import Image
         req = urllib.request.Request(_map_request_url(lat, lng), headers={
             "User-Agent": "TurkeyAlert/1.0 (+https://turkeyalert.com)",
             "Accept": "image/png",
@@ -84,18 +144,7 @@ def map_attachment(lat, lng):
             if original.size != (WIDTH, HEIGHT):
                 raise ValueError("Unexpected map image dimensions")
             img = original.convert("RGB")
-        draw = ImageDraw.Draw(img)
-        cx, cy = WIDTH // 2, HEIGHT // 2
-        # The tip of the rust-red pin is the actual reported point.
-        draw.polygon([(cx-15,cy-21),(cx+15,cy-21),(cx,cy)], fill="#9e392a", outline="white", width=2)
-        draw.ellipse((cx-18,cy-43,cx+18,cy-7), fill="#9e392a", outline="white", width=3)
-        draw.ellipse((cx-5,cy-30,cx+5,cy-20), fill="white")
-        font = ImageFont.load_default(size=14)
-        label = "Map: USGS The National Map"
-        box = draw.textbbox((0,0), label, font=font)
-        tw = box[2] - box[0]
-        draw.rectangle((WIDTH-tw-18, HEIGHT-25, WIDTH, HEIGHT), fill="white")
-        draw.text((WIDTH-tw-9, HEIGHT-22), label, fill="#333333", font=font)
+        img = _decorate_map(_style_map(img))
         out = io.BytesIO()
         img.save(out, format="PNG", optimize=True)
         return {
