@@ -50,3 +50,5 @@ Copy the files, run `python3 server.py` behind nginx or Caddy, and point `turkey
 - `python3 turkey_alert.py --seed` marks current sightings as seen without sending anything. New towns are seeded automatically on signup, so this is only needed for the very first run.
 
 Resend's free tier is 3,000 emails a month and 100 a day. Each sighting is one email per subscriber in that town.
+
+Alert map PNGs are stored in `alert-maps/` next to `SUBSCRIBERS_FILE` (on Railway, `/data/alert-maps/`) and served as inline HTTPS images. Set `ALERT_MAP_DIR` to override the directory if necessary. Keep it on persistent storage; deleting these files breaks images in older emails. If rendering or storage fails, the alert still includes its map link. The image URLs contain no recipient identifiers.

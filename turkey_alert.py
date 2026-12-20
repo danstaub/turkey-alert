@@ -53,7 +53,7 @@ import urllib.error
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 
-from alert_maps import CID, directions_url, inat_public_coordinates, map_attachment, valid_coordinates
+from alert_maps import directions_url, hosted_map_url, inat_public_coordinates, map_png, valid_coordinates
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 BACK_DAYS = int(os.environ.get("BACK_DAYS", "7"))
@@ -375,15 +375,16 @@ def build_email_payload(to_email, from_email, app_url, obs, town):
     reply_line = "Questions or a turkey story of your own? Just reply to this email, I read every one. - Dan"
     point = valid_coordinates(obs.get("lat"), obs.get("lng"))
     map_url = directions_url(*point) if point else None
-    attachment = map_attachment(*point) if point else None
+    image_url = hosted_map_url(app_url, *point) if point else None
     map_text = f"View sighting on map: {map_url}\n" if map_url else ""
     map_html = ""
     if map_url:
         safe_map_url = html.escape(map_url, quote=True)
-        if attachment:
+        if image_url:
+            safe_image_url = html.escape(image_url, quote=True)
             map_html = (
                 f'<p style="margin:16px 0 4px;"><a href="{safe_map_url}">'
-                f'<img src="cid:{CID}" alt="Map of the reported turkey sighting" '
+                f'<img src="{safe_image_url}" alt="Map of the reported turkey sighting" '
                 'width="480" style="display:block;width:100%;max-width:480px;height:auto;'
                 'border:0;border-radius:10px;"></a></p>'
                 '<p style="margin:4px 0 10px;font-size:12px;color:#666;">'
@@ -415,8 +416,6 @@ def build_email_payload(to_email, from_email, app_url, obs, town):
         f"<p>{html.escape(reply_line)}</p>\n"
     )
     payload = {"from": from_email, "to": [to_email], "subject": subject, "text": text, "html": html_body}
-    if attachment:
-        payload["attachments"] = [attachment]
     return payload
 
 
@@ -444,7 +443,7 @@ def send_email(api_key, to_email, from_email, app_url, obs, town):
 
 def main():
     load_dotenv()
-    map_attachment.cache_clear()
+    map_png.cache_clear()
     dry_run = "--dry-run" in sys.argv
     seed = "--seed" in sys.argv
 

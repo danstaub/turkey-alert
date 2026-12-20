@@ -2,3 +2,5 @@
 seen.json
 __pycache__/
 *.pyc
+
+alert-maps/

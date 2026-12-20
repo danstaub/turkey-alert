@@ -31,6 +31,7 @@ import urllib.parse
 import urllib.request
 import urllib.error
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from alert_maps import read_hosted_map
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 SUBSCRIBERS_FILE = os.environ.get("SUBSCRIBERS_FILE", os.path.join(BASE, "subscribers.json"))
@@ -3117,6 +3118,18 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         parsed = urllib.parse.urlparse(self.path)
+        if parsed.path.startswith("/alert-maps/"):
+            png = read_hosted_map(parsed.path[len("/alert-maps/"):])
+            if png is None:
+                return self._send("Not found", 404)
+            self.send_response(200)
+            self.send_header("Content-Type", "image/png")
+            self.send_header("Content-Length", str(len(png)))
+            self.send_header("Cache-Control", "public, max-age=31536000, immutable")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.end_headers()
+            self.wfile.write(png)
+            return
         if parsed.path == "/robots.txt":
             self.send_response(200)
             self.send_header("Content-Type", "text/plain; charset=utf-8")

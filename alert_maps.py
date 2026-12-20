@@ -1,5 +1,8 @@
 """Static, pinned alert maps from the public-domain USGS National Map."""
-import base64
+import hashlib
+import os
+import re
+import tempfile
 import io
 import math
 import sys
@@ -9,7 +12,6 @@ from functools import lru_cache
 
 MAP_URL = "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/export"
 WIDTH, HEIGHT = 720, 420
-CID = "turkey-sighting-map"
 
 
 def valid_coordinates(lat, lng):
@@ -164,7 +166,7 @@ def _decorate_map(img):
 
 
 @lru_cache(maxsize=32)
-def map_attachment(lat, lng):
+def map_png(lat, lng):
     """Render once per sighting per polling run, not once per recipient.
 
     Any map outage or missing optional local dependency must not stop alerts.
@@ -186,12 +188,52 @@ def map_attachment(lat, lng):
         img = _decorate_map(_style_map(img))
         out = io.BytesIO()
         img.save(out, format="PNG", optimize=True)
-        return {
-            "filename": "turkey-sighting-map.png",
-            "content_type": "image/png",
-            "content_id": CID,
-            "content": base64.b64encode(out.getvalue()).decode("ascii"),
-        }
+        return out.getvalue()
     except Exception as exc:
         print(f"Alert map unavailable: {type(exc).__name__}: {exc}", file=sys.stderr)
+        return None
+
+
+def map_directory():
+    """Store images on the same persistent volume as subscriber data."""
+    base = os.path.dirname(os.path.abspath(__file__))
+    subs = os.environ.get("SUBSCRIBERS_FILE", os.path.join(base, "subscribers.json"))
+    return os.environ.get("ALERT_MAP_DIR") or os.path.join(
+        os.path.dirname(os.path.abspath(subs)), "alert-maps")
+
+
+def hosted_map_url(app_url, lat, lng):
+    """Publish a content-addressed PNG without subscriber data in its URL."""
+    png = map_png(lat, lng)
+    if png is None:
+        return None
+    name = hashlib.sha256(png).hexdigest() + ".png"
+    path = os.path.join(map_directory(), name)
+    tmp = None
+    try:
+        os.makedirs(map_directory(), exist_ok=True)
+        if not os.path.isfile(path):
+            with tempfile.NamedTemporaryFile(dir=map_directory(), delete=False) as out:
+                tmp = out.name
+                out.write(png)
+            os.replace(tmp, path)
+        return app_url.rstrip("/") + "/alert-maps/" + name
+    except OSError as exc:
+        print(f"Alert map storage unavailable: {exc}", file=sys.stderr)
+        return None
+    finally:
+        if tmp is not None and os.path.exists(tmp):
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
+
+
+def read_hosted_map(name):
+    if not re.fullmatch(r"[0-9a-f]{64}\.png", name):
+        return None
+    try:
+        with open(os.path.join(map_directory(), name), "rb") as image:
+            return image.read()
+    except OSError:
         return None
