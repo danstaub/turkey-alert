@@ -1,0 +1,70 @@
+import base64
+import io
+import unittest
+from unittest.mock import MagicMock, patch
+
+from PIL import Image
+import alert_maps
+import turkey_alert
+
+
+class MapTests(unittest.TestCase):
+    def setUp(self):
+        alert_maps.map_attachment.cache_clear()
+        self.obs = {"subId": "S123", "locName": "Public park", "obsDt": "2026-12-20 12:00",
+                    "lat": 35.22, "lng": -80.84, "howMany": 2, "source": "ebird"}
+
+    def payload(self, obs):
+        return turkey_alert.build_email_payload(
+            "test@example.com", "sender@example.com", "https://turkeyalert.com", obs, "Charlotte, NC")
+
+    def test_embedded_map_and_cache(self):
+        image = io.BytesIO()
+        Image.new("RGB", (720, 420), "white").save(image, "PNG")
+        response = MagicMock()
+        response.__enter__.return_value.read.return_value = image.getvalue()
+        with patch("alert_maps.urllib.request.urlopen", return_value=response) as fetch:
+            p = self.payload(self.obs)
+            self.payload(self.obs)
+            self.assertEqual(fetch.call_count, 1)
+        a = p["attachments"][0]
+        self.assertEqual(a["content_id"], alert_maps.CID)
+        self.assertIn("cid:" + alert_maps.CID, p["html"])
+        self.assertIn("google.com/maps/search/", p["text"])
+        self.assertIn("USGS The National Map", p["html"])
+        self.assertIn("unsubscribe", p["html"])
+        self.assertIn("ebird.org/checklist/S123", p["html"])
+        with Image.open(io.BytesIO(base64.b64decode(a["content"]))) as img:
+            self.assertEqual(img.size, (720, 420))
+            self.assertNotEqual(img.getpixel((360, 182)), (255, 255, 255))
+
+    def test_map_outage_keeps_link_and_alert(self):
+        with patch("alert_maps.urllib.request.urlopen", side_effect=OSError("offline")):
+            p = self.payload(self.obs)
+        self.assertNotIn("attachments", p)
+        self.assertIn("View sighting on map", p["html"])
+        self.assertIn("View on eBird", p["html"])
+
+    def test_private_or_missing_coordinates(self):
+        for record in ({"obscured": True, "location": "35,-80"},
+                       {"geoprivacy": "private", "location": "35,-80"},
+                       {"taxon_geoprivacy": "obscured", "location": "35,-80"}, {}):
+            self.assertEqual(alert_maps.inat_public_coordinates(record), {})
+        obs = dict(self.obs, lat=None, lng=None, source="inaturalist",
+                   url="https://www.inaturalist.org/observations/123")
+        with patch("alert_maps.urllib.request.urlopen") as fetch:
+            p = self.payload(obs)
+        fetch.assert_not_called()
+        self.assertNotIn("attachments", p)
+        self.assertNotIn("google.com/maps", p["html"])
+        self.assertIn("View on iNaturalist", p["html"])
+
+    def test_public_inaturalist_point(self):
+        record = {"geojson": {"type": "Point", "coordinates": [-80.84, 35.22]}}
+        self.assertEqual(alert_maps.inat_public_coordinates(record), {"lat": 35.22, "lng": -80.84})
+        self.assertIsNone(alert_maps.valid_coordinates(float("nan"), -80))
+        self.assertIsNone(alert_maps.valid_coordinates(100, -80))
+
+
+if __name__ == "__main__":
+    unittest.main()

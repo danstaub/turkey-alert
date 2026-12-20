@@ -16,6 +16,8 @@ Every 30 minutes it asks eBird for recent Wild Turkey sightings near each town s
 
 A town you just signed up for does not dump a week of old sightings on you. The first check just marks what is already out there as seen, and you only hear about what shows up after that.
 
+Alert emails include a pinned static map of the publicly reported sighting when coordinates are available, with a link to Google Maps. Map images are generated from USGS The National Map and embedded inline via Resend; no additional API key is required. If rendering fails, the map link and the original alert still work. Obscured or private iNaturalist coordinates are not pinned. Install Pillow locally (`python3 -m pip install "Pillow>=11.3,<13"`) for map rendering; the Docker image installs it automatically. Run `python3 -m unittest test_alert_maps` for offline map/email tests.
+
 Every alert email has an unsubscribe link, which takes you off every town at once, and a link to add another town. That link opens the signup page with your email already filled in.
 
 To see who signed up for which towns, open /admin?key=... with the key from the ADMIN_KEY variable. It lists every signup grouped by town. It is not linked from the signup page.
@@ -24,7 +26,7 @@ It runs on Resend's free tier, 3,000 emails a month and 100 a day, which is plen
 
 ## The files
 
-- `server.py` - the signup page, plus the poller running inside it. Standard library only, no dependencies.
+- `server.py` - the signup page, plus the poller running inside it. Pillow is used for optional alert map rendering.
 - `turkey_alert.py` - the poller on its own, if you would rather run it separately.
 - `subscribers.json` - who signed up, one row per email and town.
 - `seen.json` - sightings already emailed about, and towns already seeded.
@@ -34,7 +36,7 @@ It runs on Resend's free tier, 3,000 emails a month and 100 a day, which is plen
 
 The sightings come from eBird, and eBird asks that you say so wherever the data shows up. The signup page and this page carry the full version. The emails carry a short one, "Sightings from eBird.org", and a nudge to post your own sightings there, since that is what makes the whole thing work.
 
-No eBird logo anywhere. The emails are just a short summary with a link back to the original checklist on eBird.org.
+No eBird logo anywhere. The emails include a short summary, a link back to the original checklist, and a map when public coordinates are available.
 
 This is free and non-commercial. If you wanted to charge for it, sell the data, or use it for a for-profit business, you would need written permission from the Cornell Lab of Ornithology first: ebird@cornell.edu.
 

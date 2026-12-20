@@ -53,6 +53,8 @@ import urllib.error
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 
+from alert_maps import CID, directions_url, inat_public_coordinates, map_attachment, valid_coordinates
+
 BASE = os.path.dirname(os.path.abspath(__file__))
 BACK_DAYS = int(os.environ.get("BACK_DAYS", "7"))
 STATE_FILE = os.environ.get("STATE_FILE", os.path.join(BASE, "seen.json"))
@@ -246,6 +248,7 @@ def fetch_inaturalist(lat, lng, dist_km, days=None):
             "subId": f"inat-{r['id']}", "source": "inaturalist",
             "howMany": None, "locName": r.get("place_guess") or "nearby",
             "obsDt": when, "url": r.get("uri") or f"https://www.inaturalist.org/observations/{r['id']}",
+            **inat_public_coordinates(r),
         })
     return out
 
@@ -350,7 +353,7 @@ def _format_seen(when):
         return when
 
 
-def send_email(api_key, to_email, from_email, app_url, obs, town):
+def build_email_payload(to_email, from_email, app_url, obs, town):
     count = obs.get("howMany") or "?"
     loc = obs.get("locName", f"near {town}")
     when = _format_seen(obs.get("obsDt", "recently"))
@@ -370,10 +373,31 @@ def send_email(api_key, to_email, from_email, app_url, obs, town):
     # from the eBird location name never lands in the subject line.
     subject = f"Wild Turkey spotted near {town}"
     reply_line = "Questions or a turkey story of your own? Just reply to this email, I read every one. - Dan"
+    point = valid_coordinates(obs.get("lat"), obs.get("lng"))
+    map_url = directions_url(*point) if point else None
+    attachment = map_attachment(*point) if point else None
+    map_text = f"View sighting on map: {map_url}\n" if map_url else ""
+    map_html = ""
+    if map_url:
+        safe_map_url = html.escape(map_url, quote=True)
+        if attachment:
+            map_html = (
+                f'<p style="margin:16px 0 4px;"><a href="{safe_map_url}">'
+                f'<img src="cid:{CID}" alt="Map of the reported turkey sighting" '
+                'width="600" style="display:block;width:100%;max-width:600px;height:auto;'
+                'border:0;border-radius:10px;"></a></p>'
+                '<p style="margin:4px 0 10px;font-size:12px;color:#666;">'
+                'Map: USGS The National Map</p>'
+            )
+        map_html += (
+            f'<p style="margin:8px 0 16px;"><a href="{safe_map_url}">'
+            'View sighting on map</a></p>'
+        )
     text = (
         f"{headline}\n"
         f"Seen {when} at {loc}\n"
         f"{view_label}: {checklist_url}\n"
+        f"{map_text}"
         f"\n"
         f"Add another town: {add_town}\n"
         f"Unsubscribe: {unsub}\n"
@@ -384,12 +408,20 @@ def send_email(api_key, to_email, from_email, app_url, obs, town):
         f"<p><strong>{html.escape(headline)}</strong><br>\n"
         f"Seen {html.escape(when)} at {html.escape(loc)}<br>\n"
         f"<a href=\"{html.escape(checklist_url, quote=True)}\">{view_label}</a></p>\n"
+        f"{map_html}"
         f"<p><a href=\"{html.escape(add_town, quote=True)}\">Add another town</a> &middot; "
         f"<a href=\"{html.escape(unsub, quote=True)}\">Unsubscribe</a></p>\n"
         f"<p>{html.escape(attribution.strip())}</p>\n"
         f"<p>{html.escape(reply_line)}</p>\n"
     )
     payload = {"from": from_email, "to": [to_email], "subject": subject, "text": text, "html": html_body}
+    if attachment:
+        payload["attachments"] = [attachment]
+    return payload
+
+
+def send_email(api_key, to_email, from_email, app_url, obs, town):
+    payload = build_email_payload(to_email, from_email, app_url, obs, town)
     req = urllib.request.Request(
         RESEND_URL,
         data=json.dumps(payload).encode(),
@@ -412,6 +444,7 @@ def send_email(api_key, to_email, from_email, app_url, obs, town):
 
 def main():
     load_dotenv()
+    map_attachment.cache_clear()
     dry_run = "--dry-run" in sys.argv
     seed = "--seed" in sys.argv
 
@@ -442,6 +475,7 @@ def main():
             print("Location: Cottages of Roswell")
             print("Seen: 2026-11-17 07:00")
             print("Coordinates: 34.0232, -84.3616")
+            print(f"View sighting on map: {directions_url(sample['lat'], sample['lng'])}")
             print("Checklist: https://ebird.org/checklist/S411265952")
             print()
             print(f"Want alerts for another town too? Add one: {add_town}")
