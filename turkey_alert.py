@@ -384,7 +384,7 @@ def build_email_payload(to_email, from_email, app_url, obs, town):
             map_html = (
                 f'<p style="margin:16px 0 4px;"><a href="{safe_map_url}">'
                 f'<img src="cid:{CID}" alt="Map of the reported turkey sighting" '
-                'width="600" style="display:block;width:100%;max-width:600px;height:auto;'
+                'width="480" style="display:block;width:100%;max-width:480px;height:auto;'
                 'border:0;border-radius:10px;"></a></p>'
                 '<p style="margin:4px 0 10px;font-size:12px;color:#666;">'
                 'Map: USGS The National Map</p>'

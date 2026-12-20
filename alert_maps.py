@@ -54,8 +54,9 @@ def _map_request_url(lat, lng):
     radius = 6378137
     x = radius * math.radians(lng)
     y = radius * math.asinh(math.tan(math.radians(lat)))
-    # A wider view reduces topographic detail and gives nearby towns context.
-    half_width = 15500 / math.cos(math.radians(lat))
+    # The centered map panel crops the sides of this image. At this
+    # scale its visible width is roughly 14 km, with local context.
+    half_width = 12500 / math.cos(math.radians(lat))
     half_height = half_width * HEIGHT / WIDTH
     bbox = ",".join(str(round(v, 3)) for v in (
         x - half_width, y - half_height, x + half_width, y + half_height))
@@ -65,63 +66,101 @@ def _map_request_url(lat, lng):
     })
 
 
+# The email artwork is a branded field card, not a raw map screenshot.
+MAP_PANEL = (280, 16, 704, 404)
+PAPER = "#faf6ef"
+INK = "#282220"
+RUST = "#b5502a"
+BORDER = "#e8ddd0"
+
+
 def _style_map(img):
-    """Muted, warm street-map palette with the geographic content preserved."""
-    from PIL import Image, ImageEnhance, ImageOps
-    original = img.convert("RGB")
-    gray = ImageOps.grayscale(original)
-    neutral = ImageOps.colorize(gray, black="#495550", white="#f9f9f5")
-    # Keep subdued hints of the original parks, rivers and road colors.
-    pastel = ImageEnhance.Color(original).enhance(0.60)
-    pastel = Image.blend(pastel, Image.new("RGB", original.size, "#f9f9f5"), 0.20)
-    return Image.blend(neutral, pastel, 0.34)
+    """Turn the real map into a quiet, pale cartographic backdrop."""
+    from PIL import Image, ImageEnhance, ImageFilter, ImageOps
+    rgb = img.convert("RGB")
+    # Suppress very fine clutter, while keeping the actual geography and
+    # major roads. This is a raster treatment, not a new or invented map.
+    soft = rgb.filter(ImageFilter.GaussianBlur(0.6))
+    gray = ImageOps.grayscale(soft)
+    neutral = ImageOps.colorize(gray, black="#a6aa9e", white="#f3f1e8")
+    tinted = ImageEnhance.Color(soft).enhance(0.70)
+    tinted = Image.blend(tinted, Image.new("RGB", rgb.size, "#f3f1e8"), 0.64)
+    return Image.blend(neutral, tinted, 0.32)
 
 
 def _decorate_map(img):
-    """Antialiased sighting marker, a single label, and unobtrusive attribution."""
-    from PIL import Image, ImageDraw, ImageFont
-    cx, cy = WIDTH // 2, HEIGHT // 2
+    """Compose a self-contained Turkey Alert field card around the real map."""
+    from PIL import Image, ImageDraw, ImageFont, ImageOps
     scale = 3
-    overlay = Image.new("RGBA", (WIDTH * scale, HEIGHT * scale), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(overlay)
+    size = (WIDTH * scale, HEIGHT * scale)
+    canvas = Image.new("RGB", size, "#ffffff")
+    draw = ImageDraw.Draw(canvas)
+    x1, y1, x2, y2 = MAP_PANEL
+    pw, ph = x2-x1, y2-y1
+    cx, cy = (x1+x2)/2, (y1+y2)/2
 
     def rect(x1, y1, x2, y2):
-        return tuple(round(v * scale) for v in (x1, y1, x2, y2))
+        return tuple(round(v*scale) for v in (x1,y1,x2,y2))
 
-    def poly(points):
-        return [(round(x * scale), round(y * scale)) for x, y in points]
+    def font(px):
+        return ImageFont.load_default(size=px*scale)
 
-    # A white-backed rust pin with a softly transparent ground halo. The tip
-    # stays at the center of the map, exactly at the reported coordinates.
-    rust = "#943e2e"
-    draw.ellipse(rect(cx-25, cy-12, cx+25, cy+12), fill=(148, 62, 46, 35))
-    draw.ellipse(rect(cx-13, cy-5, cx+13, cy+5), fill=(80, 48, 35, 32))
-    draw.polygon(poly([(cx-18,cy-24),(cx+18,cy-24),(cx,cy+1)]), fill="white")
-    draw.ellipse(rect(cx-22,cy-50,cx+22,cy-6), fill="white")
-    draw.polygon(poly([(cx-14,cy-24),(cx+14,cy-24),(cx,cy-3)]), fill=rust)
-    draw.ellipse(rect(cx-18,cy-46,cx+18,cy-10), fill=rust)
-    draw.ellipse(rect(cx-6,cy-34,cx+6,cy-22), fill="white")
+    def txt(x, y, s, px, color=INK, anchor="lt", heavy=False):
+        draw.text((round(x*scale), round(y*scale)), s, font=font(px),
+                  fill=color, anchor=anchor,
+                  stroke_width=1 if heavy else 0, stroke_fill=color)
 
-    font = ImageFont.load_default(size=23*scale)
-    label = "Spotted here"
-    tw = draw.textlength(label, font=font) / scale
-    pill_w = tw + 34
-    y = cy - 102
-    draw.rounded_rectangle(rect(cx-pill_w/2, y+3, cx+pill_w/2, y+43),
-                           radius=12*scale, fill=(45, 40, 35, 32))
-    draw.rounded_rectangle(rect(cx-pill_w/2, y, cx+pill_w/2, y+40),
-                           radius=12*scale, fill="white", outline="#e1e3df", width=scale)
-    draw.text((cx*scale, (y+20)*scale), label, font=font, fill="#42352f", anchor="mm")
+    # A warm rounded card, with a separate inset map. The crop is symmetric
+    # about the map center, so the marker still represents the actual point.
+    draw.rounded_rectangle(rect(1,1,719,419), radius=22*scale,
+                           fill=PAPER, outline=BORDER, width=2*scale)
+    panel_size = (pw*scale, ph*scale)
+    panel = ImageOps.fit(img, panel_size, method=Image.Resampling.LANCZOS,
+                         centering=(0.5,0.5))
+    mask = Image.new("L", panel_size, 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0,0,panel_size[0]-1,panel_size[1]-1),
+                                         radius=14*scale, fill=255)
+    canvas.paste(panel, (x1*scale,y1*scale), mask)
+    draw.rounded_rectangle(rect(x1,y1,x2-1,y2-1), radius=14*scale,
+                           outline="#dedbcf", width=scale)
 
-    credit_font = ImageFont.load_default(size=14*scale)
-    credit = "Map: USGS The National Map"
-    cw = draw.textlength(credit, font=credit_font) / scale
-    draw.rounded_rectangle(rect(8, HEIGHT-30, cw+24, HEIGHT-7), radius=5*scale,
-                           fill=(255,255,255,230))
-    draw.text((16*scale, (HEIGHT-18.5)*scale), credit, font=credit_font,
-              fill="#56615b", anchor="lm")
-    overlay = overlay.resize(img.size, Image.Resampling.LANCZOS)
-    return Image.alpha_composite(img.convert("RGBA"), overlay).convert("RGB")
+    # Small field-guide masthead and a generous typographic hierarchy.
+    txt(25, 33, "TURKEY ALERT", 19, "#8a5a2b", heavy=True)
+    draw.line(rect(25,66,253,66), fill=BORDER, width=scale)
+    txt(25, 105, "Spotted", 49, INK, heavy=True)
+    txt(25, 160, "here.", 49, INK, heavy=True)
+    txt(27, 231, "Reported location", 20, "#6b6560")
+
+    # A clean map affordance; the entire image is clickable in the email.
+    draw.rounded_rectangle(rect(25,320,249,373), radius=26*scale, fill=INK)
+    txt(44, 346, "Open map", 23, "#fffdf8", anchor="lm", heavy=True)
+    draw.line(rect(218,352,230,340), fill="#fffdf8", width=2*scale)
+    draw.line(rect(220,340,230,340), fill="#fffdf8", width=2*scale)
+    draw.line(rect(230,340,230,350), fill="#fffdf8", width=2*scale)
+
+    # Custom target marker instead of a stock map pin. The central dot is
+    # exactly the publicly reported location; the surrounding ring is
+    # decorative and does not represent an uncertainty or search radius.
+    overlay = Image.new("RGBA", size, (0,0,0,0))
+    od = ImageDraw.Draw(overlay)
+    od.ellipse(rect(cx-39,cy-39,cx+39,cy+39), fill=(181,80,42,24),
+               outline=(181,80,42,95), width=2*scale)
+    od.ellipse(rect(cx-25,cy-25,cx+25,cy+25), fill=(40,34,32,32))
+    od.ellipse(rect(cx-23,cy-23,cx+23,cy+23), fill="#ffffff")
+    od.ellipse(rect(cx-18,cy-18,cx+18,cy+18), fill=RUST)
+    od.ellipse(rect(cx-5,cy-5,cx+5,cy+5), fill="#fffdf8")
+    canvas = Image.alpha_composite(canvas.convert("RGBA"),overlay).convert("RGB")
+    draw = ImageDraw.Draw(canvas)
+
+    # Keep the source visible without a large credit overlay on the map.
+    credit = "USGS The National Map"
+    cf = font(13)
+    tw = draw.textlength(credit,font=cf)/scale
+    draw.rounded_rectangle(rect(x2-tw-22,y2-26,x2-7,y2-7),
+                           radius=4*scale, fill="#fffdf8")
+    txt(x2-14,y2-16,credit,13,"#6b6560",anchor="rm")
+
+    return canvas.resize((WIDTH,HEIGHT),Image.Resampling.LANCZOS)
 
 
 @lru_cache(maxsize=32)

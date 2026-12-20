@@ -36,21 +36,25 @@ class MapTests(unittest.TestCase):
         self.assertIn("ebird.org/checklist/S123", p["html"])
         with Image.open(io.BytesIO(base64.b64decode(a["content"]))) as img:
             self.assertEqual(img.size, (720, 420))
-            # The center dot is white, so sample the solid rust part of the pin.
-            self.assertEqual(img.getpixel((350, 182)), (148, 62, 46))
+            # Sample the rust ring, away from the white center and edges.
+            self.assertEqual(img.getpixel((503, 210)), (181, 80, 42))
+            self.assertEqual(img.getpixel((270, 100)), (250, 246, 239))
+            self.assertEqual(img.getpixel((110, 363)), (40, 34, 32))
 
     def test_light_palette_preserves_map_contrast(self):
         img = Image.new("RGB", (720, 420), "white")
-        img.putpixel((20, 20), (0, 0, 0))
-        img.putpixel((21, 20), (50, 160, 220))
+        from PIL import ImageDraw
+        draw = ImageDraw.Draw(img)
+        draw.rectangle((15, 15, 45, 45), fill="black")
+        draw.rectangle((60, 15, 90, 45), fill=(50, 160, 220))
         styled = alert_maps._style_map(img)
         background = styled.getpixel((10, 10))
-        road = styled.getpixel((20, 20))
-        water = styled.getpixel((21, 20))
-        self.assertGreater(min(background), 235)
-        self.assertLess(max(road), 130)
+        road = styled.getpixel((30, 30))
+        water = styled.getpixel((75, 30))
+        self.assertGreater(min(background), 230)
+        self.assertLess(sum(road), sum(background))
         self.assertGreater(water[2], water[0])
-        self.assertEqual(alert_maps._decorate_map(styled).size, styled.size)
+        self.assertEqual(alert_maps._decorate_map(styled).size, (720, 420))
 
     def test_map_outage_keeps_link_and_alert(self):
         with patch("alert_maps.urllib.request.urlopen", side_effect=OSError("offline")):
