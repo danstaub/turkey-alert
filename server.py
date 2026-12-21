@@ -285,10 +285,14 @@ def sync_resend_contact(email, unsubscribed=False):
         )
         try:
             with urllib.request.urlopen(req, timeout=30) as resp:
-                json.load(resp)
+                result = json.load(resp)
+                if result.get("id"):
+                    print(f"Resend contact sync accepted for {email}: contact id {result['id']}", file=sys.stderr, flush=True)
         except Exception as e:
             print(f"Resend contact sync failed for {email}: {e}", file=sys.stderr)
-    threading.Thread(target=_sync, daemon=True).start()
+    thread = threading.Thread(target=_sync, daemon=True)
+    thread.start()
+    return thread
 
 
 def choose_radius(lat, lng):
@@ -3538,6 +3542,10 @@ if __name__ == "__main__":
     print(f"Turkey alert signup running on http://localhost:{PORT}")
     from contact_backfill import run_once
     threading.Thread(target=run_once, args=(load_subscribers, SUBSCRIBERS_FILE), daemon=True).start()
+    # One-time signup/contact integration check runs in an isolated process.
+    if os.environ.get("RESEND_CONTACTS_API_KEY"):
+        import subprocess
+        subprocess.Popen([sys.executable, "-m", "contact_signup_smoke"], close_fds=True)
     if os.environ.get("DISABLE_POLLER", "") != "1":
         threading.Thread(target=poll_loop, daemon=True).start()
     ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()
