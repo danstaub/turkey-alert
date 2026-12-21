@@ -37,11 +37,11 @@ def fetch_features(lat, lng):
      node["place"~"^(city|town|village|suburb)$"]({bbox}););
     out geom;"""
     errors = []
-    for endpoint in ("https://overpass.kumi.systems/api/interpreter", "https://overpass-api.de/api/interpreter"):
+    for endpoint in ("https://overpass.private.coffee/api/interpreter",):
         try:
             url = endpoint + "?" + urllib.parse.urlencode({"data":query})
             req = urllib.request.Request(url, headers={"User-Agent":"TurkeyAlert/1.0 (+https://turkeyalert.com)", "Accept":"application/json"})
-            with urllib.request.urlopen(req, timeout=27) as response:
+            with urllib.request.urlopen(req, timeout=20) as response:
                 raw = response.read(12_000_001)
             if len(raw)>12_000_000:
                 raise ValueError("Sketch response too large")
