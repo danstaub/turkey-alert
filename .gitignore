@@ -8,3 +8,4 @@ daily_recaps.json
 .turkey-alert-*
 .contacts_backfill_*.json
 .contact_signup_smoke_*.json
+.recap_opt_in_*.json

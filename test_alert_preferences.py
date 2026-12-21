@@ -51,9 +51,6 @@ class RecapTests(unittest.TestCase):
     def choose(self, frequency):
         return server.change_frequency(EMAIL, prefs.preference_token(EMAIL), frequency)
 
-    def flush(self, now):
-        prefs.flush_recaps(self.queue, self.current, self.builder, self.send, now)
-
     def test_preferences_signed_and_read_only_until_confirmed(self):
         self.assertEqual(self.current(EMAIL), "instant")
         link = prefs.preferences_url("https://turkeyalert.com", EMAIL)
@@ -70,55 +67,6 @@ class RecapTests(unittest.TestCase):
         self.assertEqual(self.choose("instant")[1], 200)
         self.assertEqual(self.current(EMAIL), "instant")
 
-    def test_one_daily_recap_across_towns_and_no_empty_email(self):
-        self.choose("daily")
-        prefs.enqueue_recap(self.queue, EMAIL, OBS, TOWN, BEFORE)
-        prefs.enqueue_recap(self.queue, EMAIL, OBS, "Boulder, Colorado", BEFORE)
-        another = dict(OBS, subId="S456", howMany=3, locName="Another park")
-        prefs.enqueue_recap(self.queue, EMAIL, another, TOWN, BEFORE)
-        self.flush(BEFORE)
-        self.send.assert_not_called()
-        self.flush(AFTER)
-        self.send.assert_called_once()
-        payload, key = self.send.call_args.args
-        self.assertIn("2 new turkey sightings", payload["subject"])
-        self.assertIn("Arvada, Colorado", payload["text"])
-        self.assertIn("Boulder, Colorado", payload["text"])
-        self.assertEqual(payload["text"].count("ebird.org/checklist/S123"), 1)
-        self.assertIn("google.com/maps", payload["html"])
-        self.assertIn("/preferences?", payload["html"])
-        self.assertIn("Unsubscribe", payload["html"])
-        self.assertTrue(key.startswith("daily-recap-"))
-        # Same observation cannot be requeued by an interrupted poll.
-        prefs.enqueue_recap(self.queue, EMAIL, OBS, TOWN, AFTER)
-        self.flush(AFTER)
-        self.flush(NEXT)
-        self.send.assert_called_once()
-
-    def test_next_day_and_retry_reuses_payload_and_idempotency_key(self):
-        self.choose("daily")
-        prefs.enqueue_recap(self.queue, EMAIL, OBS, TOWN, BEFORE)
-        self.send.side_effect = [None, {"id": "retry"}, {"id": "next"}]
-        self.flush(AFTER)
-        self.assertEqual(self.send.call_count, 1)
-        prefs.enqueue_recap(self.queue, EMAIL, dict(OBS, subId="S789"), TOWN, AFTER)
-        self.flush(AFTER)
-        self.assertEqual(self.send.call_args_list[0], self.send.call_args_list[1])
-        self.flush(AFTER)
-        self.assertEqual(self.send.call_count, 2)
-        self.flush(NEXT)
-        self.assertEqual(self.send.call_count, 3)
-        self.assertIn("1 new turkey sighting", self.send.call_args.args[0]["subject"])
-        self.assertIn("S789", self.send.call_args.args[0]["text"])
-
-    def test_switch_to_instant_discards_pending(self):
-        self.choose("daily")
-        prefs.enqueue_recap(self.queue, EMAIL, OBS, TOWN, BEFORE)
-        self.choose("instant")
-        self.choose("daily")
-        self.flush(AFTER)
-        self.send.assert_not_called()
-
     def test_poll_separates_daily_subscribers_and_legacy_instant(self):
         self.choose("daily")
         other = {"email": "instant@example.com", "town": TOWN, "lat": 39.8, "lng": -105.1, "dist_km": 40}
@@ -128,15 +76,12 @@ class RecapTests(unittest.TestCase):
         with patch.object(alert, "fetch_all_sightings", return_value=[OBS]), \
              patch.object(alert, "effective_radius_km", return_value=(40, False)), \
              patch.object(alert, "send_email", return_value={"id": "instant"}) as instant, \
-             patch.object(alert, "flush_recaps"), patch.object(alert.time, "sleep"), \
+             patch.object(alert.time, "sleep"), \
              patch.object(alert.sys, "argv", ["turkey_alert.py"]):
             alert.main()
             instant.assert_called_once()
             self.assertEqual(instant.call_args.args[1], other["email"])
-        state = prefs.read_json(self.queue, {})
-        self.assertEqual(set(state[EMAIL]["pending"]), {"S123"})
-        self.assertEqual(set(state[EMAIL]["pending"]["S123"]["towns"]), {TOWN, "Boulder, Colorado"})
-        self.assertNotIn(other["email"], state)
+        self.assertFalse(Path(self.queue).exists())
 
     def test_email_footer_preferences_link(self):
         with patch.object(alert, "hosted_map_url", return_value=None):
@@ -183,9 +128,6 @@ class RecapTests(unittest.TestCase):
         self.assertIn("Saved!", body)
         self.assertEqual(self.current(new_email), "instant")
 
-    def test_dst(self):
-        self.assertEqual(prefs.recap_due_day(datetime(2026, 7, 1, 11, 59, tzinfo=timezone.utc)), "2026-07-01")
-        self.assertEqual(prefs.recap_due_day(datetime(2026, 7, 1, 12, 1, tzinfo=timezone.utc)), "2026-07-02")
 
 
 if __name__ == "__main__":

@@ -216,7 +216,7 @@ def send_welcome_email(email, town_name, dist_km=40, frequency="instant"):
         return False
     prefs = preferences_url(os.environ.get("APP_URL", "https://turkeyalert.com"), email)
     frequency_text = (
-        f"You will get one daily recap of new Wild Turkey sightings near {town_name}, on mornings when there is something to report."
+        f"You will get one daily recap at 5 PM local time covering Wild Turkey sightings from the last 24 hours near {town_name}, when there is something to report."
         if frequency == "daily" else
         f"You will get an email whenever a Wild Turkey is reported on eBird or iNaturalist near {town_name}."
     )
@@ -682,7 +682,7 @@ EXIT_MODAL_HTML = """
 <label for="ta-exit-frequency">Email frequency</label>
 <select id="ta-exit-frequency" name="frequency" style="width:100%;box-sizing:border-box;margin:0 0 10px;padding:12px;border:1px solid #e8ddd0;border-radius:12px;background:#fff;font-size:16px;">
   <option value="instant">Every sighting</option>
-  <option value="daily">Daily recap</option>
+  <option value="daily">Daily recap (5 PM local)</option>
 </select>
 <button class="notify" type="submit">Notify me</button>
 </form>
@@ -917,7 +917,7 @@ label {{ font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transfo
 <label for="frequency">Email frequency</label>
 <select id="frequency" name="frequency" style="margin-bottom:0;">
   <option value="instant">Every sighting</option>
-  <option value="daily">Daily recap</option>
+  <option value="daily">Daily recap (5 PM local)</option>
 </select>
 <div class="pillrow">
 <input type="email" id="email" name="email" placeholder="you@example.com" value="{email}" required>
@@ -3143,11 +3143,11 @@ def preference_page(email="", token="", frequency=None, message=""):
             <span><strong>Every sighting</strong><small>An email whenever a new turkey sighting is reported.</small></span>
           </label>
           <label class="choice"><input type="radio" name="frequency" value="daily" {"checked" if frequency == "daily" else ""}>
-            <span><strong>Daily recap</strong><small>One morning email with all new sightings across your towns. No email when there are none.</small></span>
+            <span><strong>Daily recap</strong><small>One email at 5 PM local time with sightings from the last 24 hours across your towns. No email when there are none.</small></span>
           </label>
           <button type="submit">Save preference</button>
         </form>
-        <p class="note">Applies to all your subscribed towns. Switching to every sighting starts fresh with future reports.</p>
+        <p class="note">Applies to all your subscribed towns. If you follow several towns, delivery follows the first town’s local time.</p>
         """
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -3188,9 +3188,11 @@ def change_frequency(email, token, frequency=None):
                     clear_recap(recap_path(os.environ.get("STATE_FILE", os.path.join(BASE, "seen.json"))), email)
                 for sub in subs:
                     if sub.get("email", "").lower() == email:
+                        from datetime import datetime, timezone
                         sub["frequency"] = frequency
+                        sub["frequency_changed_at"] = datetime.now(timezone.utc).isoformat()
                 save_subscribers(subs)
-            msg = ("Saved! You’ll receive a daily recap when there are new sightings."
+            msg = ("Saved! You’ll receive a daily recap at 5 PM local time when there are new sightings."
                    if frequency == "daily" else "Saved! You’ll receive an alert for every new sighting.")
             return preference_page(email, token, frequency, msg), 200
     return preference_page(email, token, current), 200
@@ -3467,6 +3469,7 @@ class Handler(BaseHTTPRequestHandler):
                 record = {
                     "email": email, "town": town_name, "lat": lat, "lng": lng, "dist_km": dist_km,
                     "frequency": frequency, "subscribed_at": datetime.now(timezone.utc).isoformat(),
+                    "frequency_changed_at": (existing[0].get("frequency_changed_at") if existing else datetime.now(timezone.utc).isoformat())
                 }
                 if zip_used:
                     record["zip"] = zip_used
@@ -3538,14 +3541,47 @@ def poll_loop():
         time.sleep(interval)
 
 
+def apply_recap_opt_in():
+    """Apply one explicit operator request once, never undo a later user choice."""
+    import hashlib
+    from datetime import datetime, timezone
+    email = os.environ.get("DAILY_RECAP_OPT_IN_EMAIL", "").strip().lower()
+    if not EMAIL_RE.fullmatch(email):
+        return
+    fingerprint = hashlib.sha256(email.encode()).hexdigest()[:16]
+    marker = os.path.join(os.path.dirname(os.path.abspath(SUBSCRIBERS_FILE)), f".recap_opt_in_{fingerprint}.json")
+    if os.path.exists(marker):
+        return
+    with DATA_LOCK:
+        subs = load_subscribers()
+        matches = [row for row in subs if row.get("email", "").lower() == email]
+        if not matches:
+            print(f"RECAP_OPT_IN missing subscriber fingerprint={fingerprint}", file=sys.stderr, flush=True)
+            return
+        if frequency_for(matches, email) != "daily":
+            now = datetime.now(timezone.utc).isoformat()
+            for row in matches:
+                row["frequency"] = "daily"
+                row["frequency_changed_at"] = now
+            save_subscribers(subs)
+        atomic_json(marker, {"completed": True, "towns": len(matches)})
+        verified = frequency_for(load_subscribers(), email) == "daily"
+        from daily_recaps import subscriber_zone
+        try:
+            zone = subscriber_zone(matches).key
+        except Exception as exc:
+            zone = "unknown"
+            print(f"RECAP_OPT_IN timezone lookup failed: {type(exc).__name__}", file=sys.stderr, flush=True)
+        print(f"RECAP_OPT_IN verified={verified} fingerprint={fingerprint} towns={len(matches)} local_timezone={zone}", flush=True)
+
+
 if __name__ == "__main__":
     print(f"Turkey alert signup running on http://localhost:{PORT}")
+    apply_recap_opt_in()
     from contact_backfill import run_once
     threading.Thread(target=run_once, args=(load_subscribers, SUBSCRIBERS_FILE), daemon=True).start()
-    # One-time signup/contact integration check runs in an isolated process.
-    if os.environ.get("RESEND_CONTACTS_API_KEY"):
-        import subprocess
-        subprocess.Popen([sys.executable, "-m", "contact_signup_smoke"], close_fds=True)
     if os.environ.get("DISABLE_POLLER", "") != "1":
+        from turkey_alert import daily_recap_loop
+        threading.Thread(target=daily_recap_loop, daemon=True).start()
         threading.Thread(target=poll_loop, daemon=True).start()
     ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()

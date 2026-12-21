@@ -53,9 +53,10 @@ import urllib.error
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 
-from alert_maps import directions_url, hosted_map_url, inat_public_coordinates, map_png, valid_coordinates
-from alert_preferences import (DATA_LOCK, atomic_json, enqueue_recap, flush_recaps,
-                               frequency_for, preferences_url, recap_path)
+from alert_maps import (directions_url, hosted_map_url, hosted_recap_map_url,
+                        inat_public_coordinates, map_png, valid_coordinates)
+from alert_preferences import (DATA_LOCK, atomic_json, frequency_for, preferences_url, recap_path)
+from daily_recaps import run_due, run_scheduler
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 BACK_DAYS = int(os.environ.get("BACK_DAYS", "7"))
@@ -170,6 +171,8 @@ def load_subscribers():
             "lng": float(s.get("lng") or DEFAULT_LNG),
             "dist_km": int(s.get("dist_km") or 40),
             "frequency": s.get("frequency", "instant"),
+            "frequency_changed_at": s.get("frequency_changed_at"),
+            "subscribed_at": s.get("subscribed_at"),
         })
     return out
 
@@ -184,11 +187,11 @@ def _haversine_km(lat1, lng1, lat2, lng2):
     return 2 * r * math.asin(math.sqrt(a))
 
 
-def _ebird_point(api_key, lat, lng, dist_km, back_days):
+def _ebird_point(api_key, lat, lng, dist_km, back_days, strict=False, max_results=50):
     url = (
         "https://api.ebird.org/v2/data/obs/geo/recent/wiltur"
         f"?lat={lat}&lng={lng}&dist={min(dist_km, 50)}&back={back_days}"
-        "&maxResults=50&includeProvisional=false"
+        f"&maxResults={max_results}&includeProvisional=false"
     )
     req = urllib.request.Request(url, headers={"x-ebirdapitoken": api_key, "Accept": "application/json"})
     try:
@@ -196,10 +199,12 @@ def _ebird_point(api_key, lat, lng, dist_km, back_days):
             return json.load(resp)
     except (urllib.error.HTTPError, urllib.error.URLError) as e:
         print(f"eBird request failed for {lat},{lng}: {e}", file=sys.stderr)
+        if strict:
+            raise
         return []
 
 
-def fetch_ebird(api_key, lat, lng, dist_km, back_days=None):
+def fetch_ebird(api_key, lat, lng, dist_km, back_days=None, strict=False, max_results=50):
     """eBird sightings within dist_km. eBird caps dist at 50 km, so wider
     rural radii query a ring of offset points and filter by distance."""
     if not api_key:
@@ -216,7 +221,7 @@ def fetch_ebird(api_key, lat, lng, dist_km, back_days=None):
     for i, (plat, plng) in enumerate(points):
         if i:
             time.sleep(1)
-        for o in _ebird_point(api_key, plat, plng, dist_km, back_days):
+        for o in _ebird_point(api_key, plat, plng, dist_km, back_days, strict=strict, max_results=max_results):
             sid = o.get("subId")
             if sid in seen_ids:
                 continue
@@ -257,6 +262,39 @@ def fetch_inaturalist(lat, lng, dist_km, days=None):
             **inat_public_coordinates(r),
         })
     return out
+
+
+def fetch_recap_sightings(api_key, lat, lng, dist_km, start, cutoff):
+    """Fetch a broad source window; the recap filters exact timestamps itself."""
+    if not api_key:
+        raise RuntimeError("EBIRD_API_KEY not configured")
+    # Back 3 calendar days covers a full 24-hour UTC window even near
+    # time-zone boundaries; remove the instant-alert 50-result cap.
+    out = fetch_ebird(api_key, lat, lng, dist_km, back_days=3, strict=True, max_results=10000)
+    params = {
+        "taxon_name": "Meleagris gallopavo", "lat": lat, "lng": lng,
+        "radius": dist_km, "quality_grade": "research",
+        "d1": (start - timedelta(days=1)).date().isoformat(),
+        "d2": (cutoff + timedelta(days=1)).date().isoformat(),
+        "order_by": "observed_on", "order": "desc", "per_page": 200,
+    }
+    for page in range(1, 101):
+        params["page"] = page
+        url = "https://api.inaturalist.org/v1/observations?" + urllib.parse.urlencode(params)
+        req = urllib.request.Request(url, headers={"User-Agent": "turkey-alert/1.0 (danstaub.com)"})
+        with urllib.request.urlopen(req, timeout=30) as response:
+            data = json.load(response)
+        records = data["results"]
+        for r in records:
+            observed = r.get("time_observed_at") or r.get("observed_on") or ""
+            out.append({"subId": f"inat-{r['id']}", "source": "inaturalist", "howMany": None,
+                        "locName": r.get("place_guess") or "nearby", "obsDt": observed[:16].replace("T", " "),
+                        "observed_at": observed, "url": r.get("uri") or f"https://www.inaturalist.org/observations/{r['id']}",
+                        **inat_public_coordinates(r)})
+        if len(records) < 200 or page*200 >= data.get("total_results", page*200):
+            return out
+        time.sleep(1)
+    raise RuntimeError("iNaturalist recap pagination exceeded safety bound")
 
 
 def fetch_all_sightings(api_key, lat, lng, dist_km):
@@ -451,23 +489,41 @@ def build_email_payload(to_email, from_email, app_url, obs, town, preview_card=F
 
 
 def build_recap_payload(to_email, from_email, app_url, entries):
-    """One compact email covering every newly reported sighting, across towns."""
+    """One email and one numbered map, covering reports from the last 24 hours."""
+    entries = sorted(entries, key=lambda e: e["obs"].get("obsDt") or "", reverse=True)
     count = len(entries)
-    headline = f"{count} new turkey sighting" + ("s" if count != 1 else "")
+    headline = f"{count} turkey sighting" + ("s" if count != 1 else "")
     subject = f"Turkey Alert daily recap: {headline}"
-    text_parts = [headline, "Your daily roundup of new reports near your towns.", ""]
+    text_parts = [headline, "Sightings reported in the last 24 hours near your towns.", ""]
     html_parts = [
         '<div style="max-width:560px;margin:auto;font-family:Arial,sans-serif;color:#282220;">',
         '<p style="color:#8a5a2b;font-size:13px;font-weight:bold;letter-spacing:.08em;">TURKEY ALERT · DAILY RECAP</p>',
         f'<h2 style="font-size:26px;margin:10px 0;">{headline}</h2>',
-        '<p style="color:#6b6560;">Your roundup of new reports near your towns.</p>',
+        '<p style="color:#6b6560;">Sightings in the last 24 hours.</p>',
     ]
-    for entry in sorted(entries, key=lambda e: e["obs"].get("obsDt") or "", reverse=True):
+    points = []
+    for i, entry in enumerate(entries, 1):
+        obs = entry["obs"]
+        point = valid_coordinates(obs.get("lat"), obs.get("lng"))
+        if point:
+            points.append((i, *point))
+    if points:
+        image_url = hosted_recap_map_url(app_url, points)
+        if image_url:
+            html_parts.append(f'<img src="{html.escape(image_url, quote=True)}" alt="Map with numbered turkey sighting pins" '
+                              'width="560" style="display:block;width:100%;max-width:560px;height:auto;border:0;border-radius:12px;margin:14px 0;">')
+    if any(entry.get("date_only") for entry in entries):
+        note = "Reports marked time unknown have a recorded date overlapping this window; the exact time is not available."
+        text_parts += [note, ""]
+        html_parts.append(f'<p style="font-size:13px;color:#6b6560;">{note}</p>')
+    for i, entry in enumerate(entries, 1):
         obs = entry["obs"]
         towns = " · ".join(sorted(entry["towns"]))
         loc = str(obs.get("locName") or "Nearby")
         date = (obs.get("obsDt") or "")[:10]
         when = _format_seen(date) if date else "Recently"
+        if entry.get("date_only"):
+            when = f"{when} · time unknown"
         how_many = obs.get("howMany")
         title = ("1 Wild Turkey" if how_many == 1 else f"{how_many} Wild Turkeys") if how_many else "Wild Turkeys (count not reported)"
         is_inat = obs.get("source") == "inaturalist"
@@ -480,14 +536,17 @@ def build_recap_payload(to_email, from_email, app_url, entries):
             source_label = "View on eBird"
         point = valid_coordinates(obs.get("lat"), obs.get("lng"))
         maps = directions_url(*point) if point else ""
-        text_parts += [f"{title} — {loc}", f"{when} | Near {towns}", f"{source_label}: {source_url}"]
+        text_parts += [f"{i}. {title} — {loc}", f"{when} | Near {towns}", f"{source_label}: {source_url}"]
         if maps:
-            text_parts.append(f"View sighting on map: {maps}")
+            text_parts.append(f"Directions: {maps}")
+        else:
+            text_parts.append("Public map coordinates unavailable")
         text_parts.append("")
-        maps_html = f' · <a href="{html.escape(maps, quote=True)}">View map</a>' if maps else ""
+        maps_html = f' · <a href="{html.escape(maps, quote=True)}">Directions</a>' if maps else ""
+        pin = f'<span style="display:inline-block;background:#b5502a;color:#fff;border-radius:50%;width:25px;line-height:25px;text-align:center;margin-right:7px;">{i}</span>' if point else f'{i}. '
         html_parts.append(
-            '<div style="border:1px solid #e8ddd0;border-radius:12px;background:#fffdf8;padding:16px;margin:12px 0;">'
-            f'<strong style="font-size:17px;">{html.escape(title)}</strong>'
+            '<div style="border-bottom:1px solid #e8ddd0;padding:12px 0;">'
+            f'{pin}<strong style="font-size:17px;">{html.escape(title)}</strong>'
             f'<p style="margin:6px 0;">{html.escape(loc)}</p>'
             f'<p style="font-size:13px;color:#6b6560;margin:6px 0;">{html.escape(str(when))} | Near {html.escape(towns)}</p>'
             f'<p style="font-size:14px;margin:10px 0 0;"><a href="{html.escape(source_url, quote=True)}">{source_label}</a>{maps_html}</p>'
@@ -537,6 +596,22 @@ def send_payload(api_key, payload, idempotency_key=None):
     except (urllib.error.URLError, TimeoutError, OSError, ValueError) as e:
         print(f"Resend send to {to_email} failed: {e}", file=sys.stderr)
         return None
+
+
+def daily_recap_once():
+    load_dotenv()
+    api_key, resend_key = os.environ.get("EBIRD_API_KEY"), os.environ.get("RESEND_API_KEY")
+    from_email, app_url = os.environ.get("FROM_EMAIL"), os.environ.get("APP_URL", "")
+    if not (api_key and resend_key and from_email and app_url):
+        return
+    run_due(recap_path(STATE_FILE), load_subscribers,
+            lambda lat, lng, radius, start, cutoff: fetch_recap_sightings(api_key, lat, lng, radius, start, cutoff),
+            lambda email, entries: build_recap_payload(email, from_email, app_url, entries),
+            lambda payload, key: send_payload(resend_key, payload, key))
+
+
+def daily_recap_loop():
+    run_scheduler(daily_recap_once)
 
 
 def main():
@@ -598,19 +673,8 @@ def main():
         print("No subscribers yet in subscribers.json, nothing to check.")
         return
 
-    digest_path = recap_path(STATE_FILE)
-
     def current_frequency(email):
         return frequency_for(load_subscribers(), email)
-
-    def deliver_recaps():
-        flush_recaps(digest_path, current_frequency,
-                     lambda email, entries: build_recap_payload(email, from_email, app_url, entries),
-                     lambda payload, key: send_payload(resend_key, payload, key))
-
-    # Send recaps that are already due before the potentially lengthy scan.
-    if not dry_run and not seed:
-        deliver_recaps()
 
     # Group by location so one eBird call covers everyone in the same town
     groups = defaultdict(list)
@@ -679,8 +743,6 @@ def main():
                     # takes effect for any subsequent sightings.
                     with DATA_LOCK:
                         mode = current_frequency(s["email"])
-                        if mode == "daily":
-                            enqueue_recap(digest_path, s["email"], obs, town)
                     if mode != "instant":
                         continue
                     result = send_email(resend_key, s["email"], from_email, app_url, obs, town)
@@ -691,8 +753,6 @@ def main():
                 seen.add(f"{lat},{lng}:{obs['subId']}")
     if not dry_run:
         save_state(seen, seeded_towns)
-    if not dry_run and not seed:
-        deliver_recaps()
     if seed:
         print("Seeded, sent nothing.")
     elif total_new == 0:
@@ -700,4 +760,6 @@ def main():
 
 
 if __name__ == "__main__":
+    if not any(flag in sys.argv for flag in ("--dry-run", "--seed", "--test")):
+        daily_recap_once()
     main()

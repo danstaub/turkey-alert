@@ -238,6 +238,10 @@ def map_directory():
 def hosted_map_url(app_url, lat, lng, sighting=None):
     """Publish a content-addressed PNG without subscriber data in its URL."""
     png = map_png(lat, lng, sighting)
+    return _publish_png(app_url, png)
+
+
+def _publish_png(app_url, png):
     if png is None:
         return None
     name = hashlib.sha256(png).hexdigest() + ".png"
@@ -270,3 +274,100 @@ def read_hosted_map(name):
             return image.read()
     except OSError:
         return None
+
+
+def _recap_map_geometry(points):
+    """Web Mercator extent and projected point pixels, with generous margins."""
+    radius = 6378137
+    projected = [(n, radius*math.radians(lng),
+                  radius*math.asinh(math.tan(math.radians(lat)))) for n, lat, lng in points]
+    xs, ys = [p[1] for p in projected], [p[2] for p in projected]
+    cx, cy = (min(xs)+max(xs))/2, (min(ys)+max(ys))/2
+    half_width = max(7500, (max(xs)-min(xs))/2 * 1.25,
+                     (max(ys)-min(ys))/2 * WIDTH/HEIGHT*1.25)
+    half_height = half_width*HEIGHT/WIDTH
+    bbox = (cx-half_width, cy-half_height, cx+half_width, cy+half_height)
+    pixels = [(n, (x-bbox[0])/(bbox[2]-bbox[0])*WIDTH,
+               (bbox[3]-y)/(bbox[3]-bbox[1])*HEIGHT) for n,x,y in projected]
+    return bbox, pixels
+
+
+@lru_cache(maxsize=32)
+def recap_map_png(points):
+    """A single map containing numbered pins matched to the recap's list."""
+    if not points:
+        return None
+    from PIL import Image, ImageDraw, ImageFont
+    bbox, pixels = _recap_map_geometry(points)
+    url = MAP_URL + "?" + urllib.parse.urlencode({
+        "bbox": ",".join(str(round(v, 3)) for v in bbox),
+        "bboxSR": 3857, "imageSR": 3857, "size": f"{WIDTH},{HEIGHT}",
+        "format": "png24", "f": "image",
+    })
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "TurkeyAlert/1.0 (+https://turkeyalert.com)",
+                                                   "Accept": "image/png"})
+        with urllib.request.urlopen(req, timeout=8) as response:
+            raw = response.read(2_000_001)
+        if len(raw) > 2_000_000 or not raw.startswith(b"\x89PNG\r\n\x1a\n"):
+            raise ValueError("Unexpected map response")
+        with Image.open(io.BytesIO(raw)) as original:
+            if original.size != (WIDTH, HEIGHT):
+                raise ValueError("Unexpected map dimensions")
+            img = _style_map(original)
+        credit = "USGS The National Map"
+    except Exception as exc:
+        # A geographically projected point plot is a useful, honest fallback.
+        # No fabricated roads or landmarks; individual map links remain.
+        print(f"Daily recap basemap unavailable: {type(exc).__name__}: {exc}", file=sys.stderr, flush=True)
+        img = Image.new("RGB", (WIDTH, HEIGHT), PAPER)
+        draw = ImageDraw.Draw(img)
+        for x in range(0, WIDTH, 60):
+            draw.line((x,0,x,HEIGHT), fill=BORDER)
+        for y in range(0, HEIGHT, 60):
+            draw.line((0,y,WIDTH,y), fill=BORDER)
+        credit = "Location plot · basemap unavailable"
+    # Render the markers on a larger canvas, to keep numbers legible.
+    scale = 2
+    img = img.resize((WIDTH*scale, HEIGHT*scale), Image.Resampling.LANCZOS)
+    draw = ImageDraw.Draw(img)
+    occupied = []
+    markers = []
+    for n, px, py in pixels:
+        # Avoid collisions while retaining the exact geographic anchor with
+        # a short leader line. Coincident observations get separate numbers.
+        label = str(n)
+        radius = 13 if len(label) <= 2 else 16
+        candidates = [(px,py)]
+        for distance in (28, 55, 85, 115):
+            candidates.extend((px + distance*math.cos(math.radians(deg)),
+                               py + distance*math.sin(math.radians(deg))) for deg in range(0,360,45))
+        position = next(((x,y) for x,y in candidates
+                         if radius+5 <= x <= WIDTH-radius-5 and radius+5 <= y <= HEIGHT-radius-38
+                         and all(math.hypot(x-ox,y-oy)>=radius+other+3
+                                 for ox,oy,other in occupied)), (px,py))
+        occupied.append((*position,radius))
+        markers.append((n, px,py,*position,radius))
+    for n,px,py,x,y,radius in markers:
+        if math.hypot(x-px,y-py)>1:
+            draw.line((round(px*scale),round(py*scale),round(x*scale),round(y*scale)),
+                      fill=RUST,width=2*scale)
+            draw.ellipse(((px-2)*scale,(py-2)*scale,(px+2)*scale,(py+2)*scale),fill=RUST)
+    for n,px,py,x,y,radius in markers:
+        draw.ellipse(((x-radius)*scale,(y-radius)*scale,(x+radius)*scale,(y+radius)*scale),
+                     fill=RUST,outline="#fffdf8",width=3*scale)
+        draw.text((x*scale,y*scale),str(n),font=ImageFont.load_default(size=14*scale),
+                  fill="#ffffff",anchor="mm",stroke_width=1,stroke_fill="#ffffff")
+    font=ImageFont.load_default(size=12*scale)
+    width=draw.textlength(credit,font=font)
+    draw.rounded_rectangle((WIDTH*scale-width-16, (HEIGHT-26)*scale,
+                            (WIDTH-5)*scale, (HEIGHT-5)*scale),radius=4*scale,fill="#fffdf8")
+    draw.text(((WIDTH-10)*scale,(HEIGHT-15)*scale),credit,fill="#6b6560",font=font,anchor="rm")
+    out=io.BytesIO()
+    img.save(out,format="PNG",optimize=True)
+    return out.getvalue()
+
+
+def hosted_recap_map_url(app_url, points):
+    png = recap_map_png(tuple(points))
+    return _publish_png(app_url, png) if png else None

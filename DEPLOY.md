@@ -58,9 +58,11 @@ Alert map PNGs are stored in `alert-maps/` next to `SUBSCRIBERS_FILE` (on Railwa
 New and existing subscribers may choose every sighting or one daily recap
 across all their towns. Existing accounts default to every sighting. New
 alerts and welcome emails contain a signed preference-page link; changes
-require confirming the form. Recaps are sent on the first eligible poll
-after 8 AM US Eastern time, only when new reports are queued. Reports
-collected after 8 AM roll into the next morning's recap.
+require confirming the form. Recaps are scheduled at 5 PM in the first subscribed town's timezone,
+independently of the individual-sighting poll. They show source reports with
+observation times in the preceding 24 hours, only sending if there are
+sightings. Date-only reports overlapping the window are labeled time unknown.
+Every recap contains one map with numbered pins for public coordinates.
 
 `daily_recaps.json` is persisted beside `STATE_FILE` (normally
 `/data/daily_recaps.json`). Keep it with `seen.json` across deployments.
@@ -71,3 +73,5 @@ Rotating the signing secret invalidates older links, not preferences.
 ## Resend Contacts
 
 If contact synchronization logs HTTP 401 while email sending succeeds, create a Resend Full Access key and set it as `RESEND_CONTACTS_API_KEY` on Railway. Keep the original sending key unchanged. A one-time startup backfill creates only missing active subscriber contacts, verifies the resulting list, and records successful completion beside the subscriber file. It never sends emails or updates an existing Resend contact.
+
+A one-time operator-requested daily opt-in can be applied via `DAILY_RECAP_OPT_IN_EMAIL` and is recorded on the volume so later subscriber changes are honored.
