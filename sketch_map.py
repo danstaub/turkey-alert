@@ -13,7 +13,7 @@ ROAD = "#fffdf7"
 MAIN = "#e5c79a"
 INK = "#534c41"
 W, H = 848, 776
-SPAN = 7000  # metres across the map panel
+SPAN = 6000  # metres across the map panel
 ROAD_ORDER = {"residential": 0, "unclassified": 0, "tertiary": 1,
               "secondary": 2, "primary": 3, "trunk": 4, "motorway": 5}
 
@@ -27,7 +27,7 @@ def _bounds(lat, lng):
 @lru_cache(maxsize=32)
 def fetch_features(lat, lng):
     bbox = ",".join(f"{v:.6f}" for v in _bounds(lat, lng))
-    query = f"""[out:json][timeout:12];
+    query = f"""[out:json][timeout:20];
     (way["highway"~"^(motorway|trunk|primary|secondary|tertiary|residential|unclassified)$"]({bbox});
      way["waterway"~"^(river|stream|canal)$"]({bbox});
      way["natural"~"^(water|wood)$"]({bbox});
@@ -36,17 +36,22 @@ def fetch_features(lat, lng):
      relation["natural"="water"]({bbox});
      node["place"~"^(city|town|village|suburb)$"]({bbox}););
     out geom;"""
-    url = "https://overpass-api.de/api/interpreter"
-    req = urllib.request.Request(url, data=urllib.parse.urlencode({"data":query}).encode(),
-        headers={"User-Agent":"TurkeyAlert/1.0 (+https://turkeyalert.com)", "Accept":"application/json"})
-    with urllib.request.urlopen(req, timeout=18) as response:
-        raw = response.read(12_000_001)
-    if len(raw)>12_000_000:
-        raise ValueError("Sketch response too large")
-    data = json.loads(raw)
-    if data.get("remark") or not data.get("elements"):
-        raise ValueError("Sketch data unavailable or incomplete")
-    return data["elements"]
+    errors = []
+    for endpoint in ("https://overpass.kumi.systems/api/interpreter", "https://overpass-api.de/api/interpreter"):
+        try:
+            url = endpoint + "?" + urllib.parse.urlencode({"data":query})
+            req = urllib.request.Request(url, headers={"User-Agent":"TurkeyAlert/1.0 (+https://turkeyalert.com)", "Accept":"application/json"})
+            with urllib.request.urlopen(req, timeout=27) as response:
+                raw = response.read(12_000_001)
+            if len(raw)>12_000_000:
+                raise ValueError("Sketch response too large")
+            data = json.loads(raw)
+            if data.get("remark") or not data.get("elements"):
+                raise ValueError("Sketch data unavailable or incomplete")
+            return data["elements"]
+        except Exception as exc:
+            errors.append(type(exc).__name__ + ": " + str(exc))
+    raise RuntimeError("; ".join(errors))
 
 
 def render_features(lat, lng, elements):
