@@ -3417,7 +3417,7 @@ def poll_loop():
 def _one_time_map_test():
     """One-off deployment only; no changes to subscriber or sighting state."""
     import turkey_alert
-    marker = os.path.join(os.path.dirname(SUBSCRIBERS_FILE), ".map_email_sketch_test_20261220_07")
+    marker = os.path.join(os.path.dirname(SUBSCRIBERS_FILE), ".map_email_sketch_test_20261220_08")
     if os.path.exists(marker):
         print("TURKEY_SKETCH_CARD_TEST already accepted; not sending again", file=sys.stderr, flush=True)
         return
@@ -3439,7 +3439,7 @@ def _one_time_map_test():
         p = turkey_alert.build_email_payload("dan@danstaub.com", os.environ["FROM_EMAIL"],
                     os.environ.get("APP_URL", "https://turkeyalert.com"), obs, town, preview_card=True)
         os.environ.pop("REQUIRE_SKETCH_PREVIEW", None)
-        p["subject"] = "[TEST 7 - custom sketch map] " + p["subject"]
+        p["subject"] = "[TEST 8 - custom sketch map] " + p["subject"]
         p["text"] = "Sample of a real December 19 sighting. Macon Industrial Area (no public access). Do not enter private property.\n\n" + p["text"]
         p["html"] = "<p><em>Sample of the December 19 sighting. Macon Industrial Area (no public access). Do not enter private property.</em></p>" + p["html"]
         if p.get("attachments") or 'src="cid:' in p["html"] or '/alert-maps/' not in p["html"]:
@@ -3449,7 +3449,7 @@ def _one_time_map_test():
                 headers={"Authorization": "Bearer " + os.environ["RESEND_API_KEY"],
                          "Content-Type": "application/json",
                          "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
-                         "Idempotency-Key": "turkey-alert-map-test-20261220-07"}, method="POST")
+                         "Idempotency-Key": "turkey-alert-map-test-20261220-08"}, method="POST")
         with urllib.request.urlopen(req, timeout=30) as r:
             result = json.load(r)
         email_id = result.get("id")

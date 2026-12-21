@@ -26,32 +26,44 @@ def _bounds(lat, lng):
 
 @lru_cache(maxsize=32)
 def fetch_features(lat, lng):
-    bbox = ",".join(f"{v:.6f}" for v in _bounds(lat, lng))
-    query = f"""[out:json][timeout:20];
-    (way["highway"~"^(motorway|trunk|primary|secondary|tertiary|residential|unclassified)$"]({bbox});
-     way["waterway"~"^(river|stream|canal)$"]({bbox});
-     way["natural"~"^(water|wood)$"]({bbox});
-     way["landuse"~"^(forest|grass|meadow)$"]({bbox});
-     way["leisure"="park"]({bbox});
-     relation["natural"="water"]({bbox});
-     node["place"~"^(city|town|village|suburb)$"]({bbox}););
-    out geom;"""
-    errors = []
-    for endpoint in ("https://overpass.private.coffee/api/interpreter",):
-        try:
-            url = endpoint + "?" + urllib.parse.urlencode({"data":query})
-            req = urllib.request.Request(url, headers={"User-Agent":"TurkeyAlert/1.0 (+https://turkeyalert.com)", "Accept":"application/json"})
-            with urllib.request.urlopen(req, timeout=20) as response:
-                raw = response.read(12_000_001)
-            if len(raw)>12_000_000:
-                raise ValueError("Sketch response too large")
-            data = json.loads(raw)
-            if data.get("remark") or not data.get("elements"):
-                raise ValueError("Sketch data unavailable or incomplete")
-            return data["elements"]
-        except Exception as exc:
-            errors.append(type(exc).__name__ + ": " + str(exc))
-    raise RuntimeError("; ".join(errors))
+    # A single small read-only OSM API request for this preview.
+    import xml.etree.ElementTree as ET
+    south, west, north, east = _bounds(lat, lng)
+    bbox = ",".join(f"{v:.6f}" for v in (west,south,east,north))
+    url = "https://api.openstreetmap.org/api/0.6/map?bbox=" + bbox
+    req = urllib.request.Request(url, headers={
+        "User-Agent":"TurkeyAlert/1.0 (+https://turkeyalert.com)",
+        "Accept":"application/xml"})
+    with urllib.request.urlopen(req, timeout=25) as response:
+        raw = response.read(25_000_001)
+    if len(raw)>25_000_000:
+        raise ValueError("OSM response too large")
+    root = ET.fromstring(raw)
+    nodes = {n.attrib["id"]:{"lat":float(n.attrib["lat"]),"lon":float(n.attrib["lon"])}
+             for n in root.findall("node")}
+    def tags(el):
+        return {t.attrib["k"]:t.attrib["v"] for t in el.findall("tag")}
+    ways = {}
+    elements = []
+    for way in root.findall("way"):
+        refs = [n.attrib["ref"] for n in way.findall("nd")]
+        if not all(ref in nodes for ref in refs):
+            continue
+        el = {"type":"way","tags":tags(way),"geometry":[nodes[ref] for ref in refs]}
+        ways[way.attrib["id"]] = el
+        elements.append(el)
+    for rel in root.findall("relation"):
+        t = tags(rel)
+        if t.get("natural") != "water":
+            continue
+        elements.append({"type":"relation","tags":t,"members":[
+            {"role":m.attrib.get("role"),"geometry":ways[m.attrib["ref"]]["geometry"]}
+            for m in rel.findall("member") if m.attrib.get("type")=="way" and m.attrib["ref"] in ways]})
+    for n in root.findall("node"):
+        t=tags(n)
+        if t.get("place") in ("city","town","village","suburb"):
+            elements.append({"type":"node","tags":t,**nodes[n.attrib["id"]]})
+    return elements
 
 
 def render_features(lat, lng, elements):
