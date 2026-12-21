@@ -90,7 +90,7 @@ def _style_map(img):
     return Image.blend(neutral, tinted, 0.32)
 
 
-def _decorate_map(img):
+def _decorate_map(img, sighting=None):
     """Compose a self-contained Turkey Alert field card around the real map."""
     from PIL import Image, ImageDraw, ImageFont, ImageOps
     scale = 3
@@ -129,9 +129,25 @@ def _decorate_map(img):
     # Small field-guide masthead and a generous typographic hierarchy.
     txt(25, 33, "TURKEY ALERT", 19, "#8a5a2b", heavy=True)
     draw.line(rect(25,66,253,66), fill=BORDER, width=scale)
-    txt(25, 105, "Spotted", 49, INK, heavy=True)
-    txt(25, 160, "here.", 49, INK, heavy=True)
-    txt(27, 231, "Reported location", 20, "#6b6560")
+    if sighting is None:
+        txt(25, 105, "Spotted", 49, INK, heavy=True)
+        txt(25, 160, "here.", 49, INK, heavy=True)
+        txt(27, 231, "Reported location", 20, "#6b6560")
+    else:
+        count, town, date = sighting
+
+        def fit_text(x, y, value, px, color=INK, heavy=False, min_px=15):
+            value = str(value)
+            while px > min_px and draw.textlength(value, font=font(px)) > 225*scale:
+                px -= 1
+            while len(value) > 1 and draw.textlength(value, font=font(px)) > 225*scale:
+                value = value[:-2].rstrip() + "…"
+            txt(x, y, value, px, color, heavy=heavy)
+
+        fit_text(25, 78, count if count else "Spotted", 112 if count else 46, INK, True)
+        fit_text(25, 198, "Wild Turkey" if count == "1" else "Wild Turkeys", 29, INK, True)
+        fit_text(27, 248, town, 25, "#6b6560")
+        fit_text(27, 282, date, 22, "#6b6560")
 
     # A clean map affordance; the entire image is clickable in the email.
     draw.rounded_rectangle(rect(25,320,249,373), radius=26*scale, fill=INK)
@@ -166,7 +182,7 @@ def _decorate_map(img):
 
 
 @lru_cache(maxsize=32)
-def map_png(lat, lng):
+def map_png(lat, lng, sighting=None):
     """Render once per sighting per polling run, not once per recipient.
 
     Any map outage or missing optional local dependency must not stop alerts.
@@ -185,7 +201,7 @@ def map_png(lat, lng):
             if original.size != (WIDTH, HEIGHT):
                 raise ValueError("Unexpected map image dimensions")
             img = original.convert("RGB")
-        img = _decorate_map(_style_map(img))
+        img = _decorate_map(_style_map(img), sighting)
         out = io.BytesIO()
         img.save(out, format="PNG", optimize=True)
         return out.getvalue()
@@ -202,9 +218,9 @@ def map_directory():
         os.path.dirname(os.path.abspath(subs)), "alert-maps")
 
 
-def hosted_map_url(app_url, lat, lng):
+def hosted_map_url(app_url, lat, lng, sighting=None):
     """Publish a content-addressed PNG without subscriber data in its URL."""
-    png = map_png(lat, lng)
+    png = map_png(lat, lng, sighting)
     if png is None:
         return None
     name = hashlib.sha256(png).hexdigest() + ".png"

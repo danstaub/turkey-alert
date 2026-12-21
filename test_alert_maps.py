@@ -53,6 +53,24 @@ class MapTests(unittest.TestCase):
             self.assertEqual(img.getpixel((270, 100)), (250, 246, 239))
             self.assertEqual(img.getpixel((110, 363)), (40, 34, 32))
 
+    def test_personalized_preview_card(self):
+        image = io.BytesIO()
+        Image.new("RGB", (720, 420), "white").save(image, "PNG")
+        response = MagicMock()
+        response.__enter__.return_value.read.return_value = image.getvalue()
+        with patch("alert_maps.urllib.request.urlopen", return_value=response):
+            p = turkey_alert.build_email_payload("test@example.com", "sender@example.com",
+                "https://turkeyalert.com", self.obs, "Charlotte, NC", preview_card=True)
+            q = turkey_alert.build_email_payload("test@example.com", "sender@example.com",
+                "https://turkeyalert.com", dict(self.obs, howMany=3), "Charlotte, NC", preview_card=True)
+        import re
+        get_url = lambda payload: re.search(r'<img src="([^"]+)"', payload["html"]).group(1)
+        self.assertNotEqual(get_url(p), get_url(q))
+        self.assertNotIn("attachments", p)
+        self.assertIn("2 Wild Turkeys near Charlotte, NC, December 20", p["html"])
+        self.assertNotIn("12:00", p["text"])
+        self.assertNotIn("PM", p["text"])
+
     def test_light_palette_preserves_map_contrast(self):
         img = Image.new("RGB", (720, 420), "white")
         from PIL import ImageDraw
