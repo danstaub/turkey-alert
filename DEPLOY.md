@@ -70,4 +70,4 @@ Rotating the signing secret invalidates older links, not preferences.
 
 ## Resend Contacts
 
-If contact synchronization logs HTTP 401 while email sending succeeds, create a Resend Full Access key and set it as `RESEND_CONTACTS_API_KEY` on Railway. Keep the original sending key unchanged. Existing missing contacts require a separate backfill; this does not subscribe anyone to new alert towns or send emails.
+If contact synchronization logs HTTP 401 while email sending succeeds, create a Resend Full Access key and set it as `RESEND_CONTACTS_API_KEY` on Railway. Keep the original sending key unchanged. A one-time startup backfill creates only missing active subscriber contacts, verifies the resulting list, and records successful completion beside the subscriber file. It never sends emails or updates an existing Resend contact.

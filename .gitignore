@@ -6,3 +6,4 @@ __pycache__/
 alert-maps/
 daily_recaps.json
 .turkey-alert-*
+.contacts_backfill_*.json

@@ -3536,6 +3536,8 @@ def poll_loop():
 
 if __name__ == "__main__":
     print(f"Turkey alert signup running on http://localhost:{PORT}")
+    from contact_backfill import run_once
+    threading.Thread(target=run_once, args=(load_subscribers, SUBSCRIBERS_FILE), daemon=True).start()
     if os.environ.get("DISABLE_POLLER", "") != "1":
         threading.Thread(target=poll_loop, daemon=True).start()
     ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()
