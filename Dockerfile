@@ -1,7 +1,7 @@
 FROM python:3.12-slim
 WORKDIR /app
 RUN pip install --no-cache-dir "Pillow>=11.3,<13" tzdata
-COPY server.py turkey_alert.py alert_maps.py alert_preferences.py test_alert_maps.py test_alert_preferences.py ./
+COPY server.py turkey_alert.py alert_maps.py sketch_map.py alert_preferences.py test_alert_maps.py test_alert_preferences.py ./
 RUN python -m unittest test_alert_maps test_alert_preferences
 COPY subscribers.json ./
 # .env is NOT copied: set env vars in your host (Railway / Fly.io / VPS)

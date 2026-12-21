@@ -67,3 +67,7 @@ collected after 8 AM roll into the next morning's recap.
 Optional `PREFERENCE_SECRET` is a stable random signing secret; otherwise
 the existing RESEND_API_KEY (or ADMIN_KEY if unset) signs preference links.
 Rotating the signing secret invalidates older links, not preferences.
+
+## Resend Contacts
+
+If contact synchronization logs HTTP 401 while email sending succeeds, create a Resend Full Access key and set it as `RESEND_CONTACTS_API_KEY` on Railway. Keep the original sending key unchanged. Existing missing contacts require a separate backfill; this does not subscribe anyone to new alert towns or send emails.

@@ -359,7 +359,7 @@ def _format_seen(when):
         return when
 
 
-def build_email_payload(to_email, from_email, app_url, obs, town):
+def build_email_payload(to_email, from_email, app_url, obs, town, preview_card=False):
     count = obs.get("howMany") or "?"
     loc = obs.get("locName", f"near {town}")
     when = _format_seen(obs.get("obsDt", "recently"))
@@ -385,20 +385,35 @@ def build_email_payload(to_email, from_email, app_url, obs, town):
     reply_line = "Questions or a turkey story of your own? Just reply to this email, I read every one. - Dan"
     point = valid_coordinates(obs.get("lat"), obs.get("lng"))
     map_url = directions_url(*point) if point else None
-    image_url = hosted_map_url(app_url, *point) if point else None
+    sighting = None
+    if preview_card:
+        try:
+            date = datetime.strptime(str(obs.get("obsDt", ""))[:10], "%Y-%m-%d").strftime("%B %-d")
+        except ValueError:
+            date = "Date unknown"
+        when = date
+        try:
+            n = int(count)
+            card_count = str(n) if n > 0 else ""
+        except (ValueError, TypeError):
+            card_count = ""
+        sighting = (card_count, town, date)
+    image_url = hosted_map_url(app_url, *point, sighting=sighting) if point else None
     map_text = f"View sighting on map: {map_url}\n" if map_url else ""
     map_html = ""
     if map_url:
         safe_map_url = html.escape(map_url, quote=True)
         if image_url:
             safe_image_url = html.escape(image_url, quote=True)
+            alt = html.escape(f"{headline}, {when}. Open sighting map." if preview_card else "Map of the reported turkey sighting", quote=True)
             map_html = (
                 f'<p style="margin:16px 0 4px;"><a href="{safe_map_url}">'
-                f'<img src="{safe_image_url}" alt="Map of the reported turkey sighting" '
+                f'<img src="{safe_image_url}" alt="{alt}" '
                 'width="480" style="display:block;width:100%;max-width:480px;height:auto;'
                 'border:0;border-radius:10px;"></a></p>'
-                '<p style="margin:4px 0 10px;font-size:12px;color:#666;">'
-                'Map: USGS The National Map</p>'
+                '<p style="margin:4px 0 10px;font-size:12px;color:#666;">' +
+                ('Map data: <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>; '
+                 'fallback: USGS The National Map</p>' if preview_card else 'Map: USGS The National Map</p>')
             )
         map_html += (
             f'<p style="margin:8px 0 16px;"><a href="{safe_map_url}">'
@@ -416,11 +431,15 @@ def build_email_payload(to_email, from_email, app_url, obs, town):
         f"{attribution}"
         f"\n{reply_line}\n"
     )
-    html_body = (
+    intro = (
         f"<p><strong>{html.escape(headline)}</strong><br>\n"
         f"Seen {html.escape(when)} at {html.escape(loc)}<br>\n"
         f"<a href=\"{html.escape(checklist_url, quote=True)}\">{view_label}</a></p>\n"
-        f"{map_html}"
+    )
+    if preview_card and image_url:
+        intro = f'<p><a href="{html.escape(checklist_url, quote=True)}">{view_label}</a></p>\n'
+    html_body = (
+        (map_html + intro if preview_card and image_url else intro + map_html) +
         f"{prefs_html}"
         f"<p><a href=\"{html.escape(add_town, quote=True)}\">Add another town</a> &middot; "
         f"<a href=\"{html.escape(unsub, quote=True)}\">Unsubscribe</a></p>\n"

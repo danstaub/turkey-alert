@@ -269,7 +269,7 @@ def sync_resend_contact(email, unsubscribed=False):
     background thread, never blocks signup or unsubscribe."""
     def _sync():
         load_dotenv()
-        api_key = os.environ.get("RESEND_API_KEY")
+        api_key = os.environ.get("RESEND_CONTACTS_API_KEY") or os.environ.get("RESEND_API_KEY")
         if not api_key:
             return
         payload = {"email": email, "unsubscribed": unsubscribed}
