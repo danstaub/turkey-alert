@@ -610,7 +610,66 @@ def daily_recap_once():
             lambda payload, key: send_payload(resend_key, payload, key))
 
 
+def send_requested_recap_preview():
+    """One operator-requested preview using the exact live recap renderer.
+
+    A unique request id survives restarts; does not alter any subscriber,
+    notification history, or regularly scheduled recap.
+    """
+    import hashlib
+    from daily_recaps import collect_entries
+    raw = os.environ.get("DAILY_RECAP_PREVIEW_REQUEST", "").strip()
+    if not raw:
+        return
+    try:
+        request = json.loads(raw)
+        recipient, source, request_id = (request[k] for k in ("to", "source", "id"))
+        if not all(isinstance(v, str) and EMAIL_RE.fullmatch(v) for v in (recipient, source)):
+            raise ValueError("Invalid preview address")
+        if not isinstance(request_id, str) or not request_id:
+            raise ValueError("Missing preview ID")
+        key = hashlib.sha256(raw.encode()).hexdigest()
+        marker = os.path.join(os.path.dirname(os.path.abspath(STATE_FILE)), f".recap_preview_{key}.json")
+        if os.path.exists(marker):
+            return
+        rows = [row for row in load_subscribers() if row["email"].lower() == source.lower()]
+        if not rows:
+            raise ValueError("Preview source subscriber missing")
+        cutoff = datetime.now(timezone.utc)
+        api_key, resend_key = os.environ["EBIRD_API_KEY"], os.environ["RESEND_API_KEY"]
+        fetch = lambda lat, lng, radius, start, end: fetch_recap_sightings(api_key, lat, lng, radius, start, end)
+        entries = collect_entries(rows, cutoff, fetch)
+        historical = False
+        if not entries:
+            # A preview is explicitly requested even if the live schedule
+            # would skip an empty day. Prefer real previous-day sightings.
+            entries = collect_entries(rows, cutoff-timedelta(days=1), fetch)
+            historical = bool(entries)
+        payload = build_recap_payload(recipient, os.environ["FROM_EMAIL"], os.environ["APP_URL"], entries)
+        payload["subject"] = "[TEST] " + payload["subject"]
+        if historical:
+            note = "Preview uses the previous 24-hour period because there are no recent sightings."
+            payload["subject"] = "[TEST - Previous-day sightings] " + payload["subject"].removeprefix("[TEST] ")
+            payload["text"] = note + "\n\n" + payload["text"].replace("in the last 24 hours", "in the previous 24-hour period")
+            payload["html"] = payload["html"].replace("Sightings in the last 24 hours.", html.escape(note), 1)
+        elif not entries:
+            note = "No sightings in the last 24 hours. A regular recap would not send."
+            payload["text"] = note + "\n\n" + payload["text"]
+            payload["html"] = payload["html"].replace("Sightings in the last 24 hours.", html.escape(note), 1)
+        result = send_payload(resend_key, payload, "recap-preview-" + key)
+        if result and result.get("id"):
+            atomic_json(marker, {"sent": True, "id": result["id"]})
+            print(f"RECAP_PREVIEW SENT to={recipient} count={len(entries)} historical={historical} map={('<img ' in payload['html'])} resend_id={result['id']}", flush=True)
+        else:
+            print("RECAP_PREVIEW send failed", file=sys.stderr, flush=True)
+    except Exception as exc:
+        print(f"RECAP_PREVIEW error: {type(exc).__name__}: {exc}", file=sys.stderr, flush=True)
+
+
 def daily_recap_loop():
+    if os.environ.get("DAILY_RECAP_PREVIEW_REQUEST"):
+        import threading
+        threading.Thread(target=send_requested_recap_preview, daemon=True).start()
     run_scheduler(daily_recap_once)
 
 
