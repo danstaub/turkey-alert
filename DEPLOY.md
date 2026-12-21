@@ -52,3 +52,18 @@ Copy the files, run `python3 server.py` behind nginx or Caddy, and point `turkey
 Resend's free tier is 3,000 emails a month and 100 a day. Each sighting is one email per subscriber in that town.
 
 Alert map PNGs are stored in `alert-maps/` next to `SUBSCRIBERS_FILE` (on Railway, `/data/alert-maps/`) and served as inline HTTPS images. Set `ALERT_MAP_DIR` to override the directory if necessary. Keep it on persistent storage; deleting these files breaks images in older emails. If rendering or storage fails, the alert still includes its map link. The image URLs contain no recipient identifiers.
+
+## Alert frequency
+
+New and existing subscribers may choose every sighting or one daily recap
+across all their towns. Existing accounts default to every sighting. New
+alerts and welcome emails contain a signed preference-page link; changes
+require confirming the form. Recaps are sent on the first eligible poll
+after 8 AM US Eastern time, only when new reports are queued. Reports
+collected after 8 AM roll into the next morning's recap.
+
+`daily_recaps.json` is persisted beside `STATE_FILE` (normally
+`/data/daily_recaps.json`). Keep it with `seen.json` across deployments.
+Optional `PREFERENCE_SECRET` is a stable random signing secret; otherwise
+the existing RESEND_API_KEY (or ADMIN_KEY if unset) signs preference links.
+Rotating the signing secret invalidates older links, not preferences.

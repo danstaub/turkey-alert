@@ -4,3 +4,5 @@ __pycache__/
 *.pyc
 
 alert-maps/
+daily_recaps.json
+.turkey-alert-*

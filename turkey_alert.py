@@ -54,6 +54,8 @@ from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 
 from alert_maps import directions_url, hosted_map_url, inat_public_coordinates, map_png, valid_coordinates
+from alert_preferences import (DATA_LOCK, atomic_json, enqueue_recap, flush_recaps,
+                               frequency_for, preferences_url, recap_path)
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 BACK_DAYS = int(os.environ.get("BACK_DAYS", "7"))
@@ -106,9 +108,12 @@ def load_seen():
 
 
 def save_state(seen, seeded_towns):
-    with open(STATE_FILE, "w") as f:
-        json.dump({"seen": sorted(seen), "seeded_towns": sorted(seeded_towns),
-                   "updated": datetime.now(timezone.utc).isoformat()}, f, indent=2)
+    with DATA_LOCK:
+        # Signup seeding also writes this state; preserve concurrent additions.
+        previous_seen, previous_towns = load_state()
+        atomic_json(STATE_FILE, {"seen": sorted(seen | previous_seen),
+                                 "seeded_towns": sorted(seeded_towns | previous_towns),
+                                 "updated": datetime.now(timezone.utc).isoformat()})
 
 
 def save_seen(seen):
@@ -164,6 +169,7 @@ def load_subscribers():
             "lat": float(s.get("lat") or DEFAULT_LAT),
             "lng": float(s.get("lng") or DEFAULT_LNG),
             "dist_km": int(s.get("dist_km") or 40),
+            "frequency": s.get("frequency", "instant"),
         })
     return out
 
@@ -319,26 +325,26 @@ def effective_radius_km(lat, lng, stored_km):
 def persist_widened_radius(lat, lng, dist_km):
     """Write a widened radius back to subscribers.json so the account
     itself carries it, not just the poller's weekly cache."""
-    try:
-        with open(SUBSCRIBERS_FILE) as f:
-            data = json.load(f)
-    except (FileNotFoundError, json.JSONDecodeError):
-        return
-    subs = data if isinstance(data, list) else data.get("subscribers", [])
-    changed = 0
-    for sub in subs:
+    with DATA_LOCK:
         try:
-            same = (round(float(sub.get("lat") or 0), 4) == round(lat, 4)
-                    and round(float(sub.get("lng") or 0), 4) == round(lng, 4))
-        except (TypeError, ValueError):
-            continue
-        if same and int(sub.get("dist_km") or 40) < dist_km:
-            sub["dist_km"] = dist_km
-            changed += 1
-    if changed:
-        with open(SUBSCRIBERS_FILE, "w") as f:
-            json.dump(data, f, indent=2)
-        print(f"Widened stored radius to {dist_km} km for {changed} subscriber(s) at {lat},{lng}.")
+            with open(SUBSCRIBERS_FILE) as f:
+                data = json.load(f)
+        except (FileNotFoundError, json.JSONDecodeError):
+            return
+        subs = data if isinstance(data, list) else data.get("subscribers", [])
+        changed = 0
+        for sub in subs:
+            try:
+                same = (round(float(sub.get("lat") or 0), 4) == round(lat, 4)
+                        and round(float(sub.get("lng") or 0), 4) == round(lng, 4))
+            except (TypeError, ValueError):
+                continue
+            if same and int(sub.get("dist_km") or 40) < dist_km:
+                sub["dist_km"] = dist_km
+                changed += 1
+        if changed:
+            atomic_json(SUBSCRIBERS_FILE, data)
+            print(f"Widened stored radius to {dist_km} km for {changed} subscriber(s) at {lat},{lng}.")
 
 
 def _format_seen(when):
@@ -364,6 +370,10 @@ def build_email_payload(to_email, from_email, app_url, obs, town):
     attribution = "Sightings from iNaturalist.org\n" if is_inat else EBIRD_ATTRIBUTION_TEXT
     unsub = f"{app_url.rstrip('/')}/unsubscribe?email={urllib.parse.quote(to_email)}"
     add_town = f"{app_url.rstrip('/')}/?email={urllib.parse.quote(to_email)}"
+    prefs = preferences_url(app_url, to_email)
+    prefs_text = f"Prefer one daily recap? Change email frequency: {prefs}\n" if prefs else ""
+    prefs_html = (f'<p>Too many alerts? <a href="{html.escape(prefs, quote=True)}">Switch to a daily recap</a>.</p>\n'
+                  if prefs else "")
     try:
         n = int(count)
         headline = f"1 Wild Turkey near {town}" if n == 1 else f"{n} Wild Turkeys near {town}"
@@ -400,6 +410,7 @@ def build_email_payload(to_email, from_email, app_url, obs, town):
         f"{view_label}: {checklist_url}\n"
         f"{map_text}"
         f"\n"
+        f"{prefs_text}"
         f"Add another town: {add_town}\n"
         f"Unsubscribe: {unsub}\n"
         f"{attribution}"
@@ -410,6 +421,7 @@ def build_email_payload(to_email, from_email, app_url, obs, town):
         f"Seen {html.escape(when)} at {html.escape(loc)}<br>\n"
         f"<a href=\"{html.escape(checklist_url, quote=True)}\">{view_label}</a></p>\n"
         f"{map_html}"
+        f"{prefs_html}"
         f"<p><a href=\"{html.escape(add_town, quote=True)}\">Add another town</a> &middot; "
         f"<a href=\"{html.escape(unsub, quote=True)}\">Unsubscribe</a></p>\n"
         f"<p>{html.escape(attribution.strip())}</p>\n"
@@ -419,14 +431,78 @@ def build_email_payload(to_email, from_email, app_url, obs, town):
     return payload
 
 
+def build_recap_payload(to_email, from_email, app_url, entries):
+    """One compact email covering every newly reported sighting, across towns."""
+    count = len(entries)
+    headline = f"{count} new turkey sighting" + ("s" if count != 1 else "")
+    subject = f"Turkey Alert daily recap: {headline}"
+    text_parts = [headline, "Your daily roundup of new reports near your towns.", ""]
+    html_parts = [
+        '<div style="max-width:560px;margin:auto;font-family:Arial,sans-serif;color:#282220;">',
+        '<p style="color:#8a5a2b;font-size:13px;font-weight:bold;letter-spacing:.08em;">TURKEY ALERT · DAILY RECAP</p>',
+        f'<h2 style="font-size:26px;margin:10px 0;">{headline}</h2>',
+        '<p style="color:#6b6560;">Your roundup of new reports near your towns.</p>',
+    ]
+    for entry in sorted(entries, key=lambda e: e["obs"].get("obsDt") or "", reverse=True):
+        obs = entry["obs"]
+        towns = " · ".join(sorted(entry["towns"]))
+        loc = str(obs.get("locName") or "Nearby")
+        date = (obs.get("obsDt") or "")[:10]
+        when = _format_seen(date) if date else "Recently"
+        how_many = obs.get("howMany")
+        title = ("1 Wild Turkey" if how_many == 1 else f"{how_many} Wild Turkeys") if how_many else "Wild Turkeys (count not reported)"
+        is_inat = obs.get("source") == "inaturalist"
+        sid = str(obs.get("subId") or "")
+        if is_inat:
+            source_url = "https://www.inaturalist.org/observations/" + urllib.parse.quote(sid.removeprefix("inat-"), safe="")
+            source_label = "View on iNaturalist"
+        else:
+            source_url = "https://ebird.org/checklist/" + urllib.parse.quote(sid, safe="")
+            source_label = "View on eBird"
+        point = valid_coordinates(obs.get("lat"), obs.get("lng"))
+        maps = directions_url(*point) if point else ""
+        text_parts += [f"{title} — {loc}", f"{when} | Near {towns}", f"{source_label}: {source_url}"]
+        if maps:
+            text_parts.append(f"View sighting on map: {maps}")
+        text_parts.append("")
+        maps_html = f' · <a href="{html.escape(maps, quote=True)}">View map</a>' if maps else ""
+        html_parts.append(
+            '<div style="border:1px solid #e8ddd0;border-radius:12px;background:#fffdf8;padding:16px;margin:12px 0;">'
+            f'<strong style="font-size:17px;">{html.escape(title)}</strong>'
+            f'<p style="margin:6px 0;">{html.escape(loc)}</p>'
+            f'<p style="font-size:13px;color:#6b6560;margin:6px 0;">{html.escape(str(when))} | Near {html.escape(towns)}</p>'
+            f'<p style="font-size:14px;margin:10px 0 0;"><a href="{html.escape(source_url, quote=True)}">{source_label}</a>{maps_html}</p>'
+            '</div>'
+        )
+    prefs = preferences_url(app_url, to_email)
+    add = f"{app_url.rstrip('/')}/?email={urllib.parse.quote(to_email)}"
+    unsub = f"{app_url.rstrip('/')}/unsubscribe?email={urllib.parse.quote(to_email)}"
+    if prefs:
+        text_parts.append(f"Prefer a notification for every sighting? Change email frequency: {prefs}")
+        html_parts.append(f'<p>Prefer alerts as they happen? <a href="{html.escape(prefs, quote=True)}">Switch to every sighting</a>.</p>')
+    text_parts += [f"Add another town: {add}", f"Unsubscribe: {unsub}", "", "Questions or a turkey story of your own? Just reply. - Dan"]
+    html_parts.append(
+        f'<p><a href="{html.escape(add, quote=True)}">Add another town</a> · '
+        f'<a href="{html.escape(unsub, quote=True)}">Unsubscribe</a></p>'
+        '<p>Questions or a turkey story of your own? Just reply. - Dan</p></div>'
+    )
+    return {"from": from_email, "to": [to_email], "subject": subject,
+            "text": "\n".join(text_parts), "html": "\n".join(html_parts)}
+
+
 def send_email(api_key, to_email, from_email, app_url, obs, town):
-    payload = build_email_payload(to_email, from_email, app_url, obs, town)
+    return send_payload(api_key, build_email_payload(to_email, from_email, app_url, obs, town))
+
+
+def send_payload(api_key, payload, idempotency_key=None):
+    to_email = payload["to"][0]
     req = urllib.request.Request(
         RESEND_URL,
         data=json.dumps(payload).encode(),
         headers={
             "Authorization": f"Bearer {api_key}",
             "Content-Type": "application/json",
+            **({"Idempotency-Key": idempotency_key} if idempotency_key else {}),
             # Resend sits behind Cloudflare, which returns 403 error 1010
             # for Python-urllib's default User-Agent. Send a browser UA.
             "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
@@ -438,6 +514,9 @@ def send_email(api_key, to_email, from_email, app_url, obs, town):
             return json.load(resp)
     except urllib.error.HTTPError as e:
         print(f"Resend send to {to_email} failed: HTTP {e.code} {e.reason}: {e.read().decode()[:300]}", file=sys.stderr)
+        return None
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError) as e:
+        print(f"Resend send to {to_email} failed: {e}", file=sys.stderr)
         return None
 
 
@@ -500,6 +579,20 @@ def main():
         print("No subscribers yet in subscribers.json, nothing to check.")
         return
 
+    digest_path = recap_path(STATE_FILE)
+
+    def current_frequency(email):
+        return frequency_for(load_subscribers(), email)
+
+    def deliver_recaps():
+        flush_recaps(digest_path, current_frequency,
+                     lambda email, entries: build_recap_payload(email, from_email, app_url, entries),
+                     lambda payload, key: send_payload(resend_key, payload, key))
+
+    # Send recaps that are already due before the potentially lengthy scan.
+    if not dry_run and not seed:
+        deliver_recaps()
+
     # Group by location so one eBird call covers everyone in the same town
     groups = defaultdict(list)
     for s in subscribers:
@@ -524,7 +617,7 @@ def main():
                 if o.get("source") == "inaturalist" and o.get("subId"):
                     seen.add(f"{lat},{lng}:{o['subId']}")
             seen.add(f"{lat},{lng}:inat-seeded")
-        if expanded:
+        if expanded and not dry_run:
             persist_widened_radius(lat, lng, dist_km)
         if expanded and f"{lat},{lng}" in seeded_towns:
             for o in obs_list:
@@ -563,13 +656,24 @@ def main():
                     print(f"[dry run] Would email {s['email']} ({town}): {obs.get('howMany')} turkey(s) at "
                           f"{obs.get('locName')} on {obs.get('obsDt')} ({obs.get('subId')})")
                 else:
+                    # Re-read preferences, so an opt-in/change during a long scan
+                    # takes effect for any subsequent sightings.
+                    with DATA_LOCK:
+                        mode = current_frequency(s["email"])
+                        if mode == "daily":
+                            enqueue_recap(digest_path, s["email"], obs, town)
+                    if mode != "instant":
+                        continue
                     result = send_email(resend_key, s["email"], from_email, app_url, obs, town)
                     if result:
                         print(f"Emailed {s['email']} ({town}): {obs.get('howMany')} turkey(s) at "
                               f"{obs.get('locName')} on {obs.get('obsDt')}. Resend id: {result.get('id')}")
             if obs.get("subId"):
                 seen.add(f"{lat},{lng}:{obs['subId']}")
-    save_state(seen, seeded_towns)
+    if not dry_run:
+        save_state(seen, seeded_towns)
+    if not dry_run and not seed:
+        deliver_recaps()
     if seed:
         print("Seeded, sent nothing.")
     elif total_new == 0:

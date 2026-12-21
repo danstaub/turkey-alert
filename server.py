@@ -32,6 +32,8 @@ import urllib.request
 import urllib.error
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from alert_maps import read_hosted_map
+from alert_preferences import (DATA_LOCK, FREQUENCIES, atomic_json, clear_recap,
+                               frequency_for, preferences_url, recap_path, valid_token)
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 SUBSCRIBERS_FILE = os.environ.get("SUBSCRIBERS_FILE", os.path.join(BASE, "subscribers.json"))
@@ -74,7 +76,7 @@ FAQ_JSONLD = """<script type="application/ld+json">
   "@type": "FAQPage",
   "mainEntity": [
     {"@type": "Question", "name": "How can I find wild turkeys near me?", "acceptedAnswer": {"@type": "Answer", "text": "Wild turkeys are reported by birders on eBird and iNaturalist. Leave your email on Turkey Alert and it will email you when one is reported near your town."}},
-    {"@type": "Question", "name": "How do I get notified when a wild turkey is spotted near me?", "acceptedAnswer": {"@type": "Answer", "text": "Sign up with your email and pick your town or enter your ZIP code. Every 30 minutes Turkey Alert checks eBird and iNaturalist for new Wild Turkey sightings near you, and emails you when one shows up."}},
+    {"@type": "Question", "name": "How do I get notified when a wild turkey is spotted near me?", "acceptedAnswer": {"@type": "Answer", "text": "Sign up with your email and pick your town or enter your ZIP code. Turkey Alert checks eBird and iNaturalist for new Wild Turkey sightings near you. Choose an alert for every sighting or one daily recap when there are new reports."}},
     {"@type": "Question", "name": "When are wild turkeys most active?", "acceptedAnswer": {"@type": "Answer", "text": "Early morning and late afternoon, when they come down from their roost trees to feed in fields and open woods. Midday they are harder to spot."}},
     {"@type": "Question", "name": "Do wild turkeys stay in the same area?", "acceptedAnswer": {"@type": "Answer", "text": "Not really. A flock roams between roost trees and feeding spots, so a sighting is a snapshot of where they were, not where they live."}},
     {"@type": "Question", "name": "Why haven't I gotten a turkey alert yet?", "acceptedAnswer": {"@type": "Answer", "text": "Turkeys are rare, and alerts only come from sightings people post on eBird and iNaturalist near your town. Most weeks there is nothing to report."}},
@@ -93,7 +95,7 @@ GENERIC_FAQ_HTML = """<details>
 </details>
 <details>
 <summary>How do I get notified when a wild turkey is spotted near me?</summary>
-<p>Sign up with your email and pick your town or enter your ZIP code. Every 30 minutes Turkey Alert checks eBird and iNaturalist for new Wild Turkey sightings near you, and emails you when one shows up.</p>
+<p>Sign up with your email and pick your town or enter your ZIP code. Turkey Alert checks eBird and iNaturalist for new Wild Turkey sightings near you. Choose an alert for every sighting or one daily recap when there are new reports.</p>
 </details>
 <details>
 <summary>When are wild turkeys most active?</summary>
@@ -185,8 +187,7 @@ def load_subscribers():
 
 
 def save_subscribers(subs):
-    with open(SUBSCRIBERS_FILE, "w") as f:
-        json.dump(subs, f, indent=2)
+    atomic_json(SUBSCRIBERS_FILE, subs)
 
 
 def load_dotenv():
@@ -201,7 +202,7 @@ def load_dotenv():
         os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
 
 
-def send_welcome_email(email, town_name, dist_km=40):
+def send_welcome_email(email, town_name, dist_km=40, frequency="instant"):
     """Welcome email on signup, via Resend. Returns True if sent.
 
     Never blocks signup: if keys are missing or Resend fails, log it
@@ -213,20 +214,26 @@ def send_welcome_email(email, town_name, dist_km=40):
     if not api_key or not from_email:
         print("Welcome email skipped: RESEND_API_KEY or FROM_EMAIL not set.", file=sys.stderr)
         return False
+    prefs = preferences_url(os.environ.get("APP_URL", "https://turkeyalert.com"), email)
+    frequency_text = (
+        f"You will get one daily recap of new Wild Turkey sightings near {town_name}, on mornings when there is something to report."
+        if frequency == "daily" else
+        f"You will get an email whenever a Wild Turkey is reported on eBird or iNaturalist near {town_name}."
+    )
     payload = {
         "from": from_email,
         "to": [email],
         "subject": f"You're in, Turkey Alert is on for {town_name}",
         "text": (
             f"You're all set for Turkey Alert.\n\n"
-            f"You will get an email whenever a Wild Turkey "
-            f"is reported on eBird or iNaturalist near {town_name}."
+            f"{frequency_text}"
             + ("\n\nReports near you are sparse, so we widened your radius so you still hear about turkeys."
                if dist_km > 40 else "")
             + "\n\n"
             f"Turkeys are rare in most towns, so expect silence most weeks, "
-            f"not spam. One email per sighting.\n\n"
-            f"{EBIRD_ATTRIBUTION_TEXT}"
+            f"not spam.\n\n"
+            + (f"Change email frequency (every sighting or daily recap): {prefs}\n\n" if prefs else "")
+            + f"{EBIRD_ATTRIBUTION_TEXT}"
             f"\nQuestions or a turkey story of your own? Just reply to this email, "
             f"I read every one. - Dan\n"
         ),
@@ -668,6 +675,11 @@ EXIT_MODAL_HTML = """
 <label for="ta-exit-place">Town or ZIP code</label>
 <input type="text" id="ta-exit-place" name="place" placeholder="e.g. Columbia, SC or 29201" required>
 <input type="email" id="ta-exit-email" name="email" placeholder="you@example.com" required>
+<label for="ta-exit-frequency">Email frequency</label>
+<select id="ta-exit-frequency" name="frequency" style="width:100%;box-sizing:border-box;margin:0 0 10px;padding:12px;border:1px solid #e8ddd0;border-radius:12px;background:#fff;font-size:16px;">
+  <option value="instant">Every sighting</option>
+  <option value="daily">Daily recap</option>
+</select>
 <button class="notify" type="submit">Notify me</button>
 </form>
 <a class="continue" id="ta-exit-continue" href="#" target="_blank" rel="noopener">No thanks, take me there</a>
@@ -898,6 +910,11 @@ label {{ font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transfo
 <form method="post" action="/subscribe">
 <label for="place">Town or ZIP code</label>
 <input type="text" id="place" name="place" placeholder="e.g. Columbia, SC or 29201" value="{place_value}" required>
+<label for="frequency">Email frequency</label>
+<select id="frequency" name="frequency" style="margin-bottom:0;">
+  <option value="instant">Every sighting</option>
+  <option value="daily">Daily recap</option>
+</select>
 <div class="pillrow">
 <input type="email" id="email" name="email" placeholder="you@example.com" value="{email}" required>
 <button type="submit">Notify me</button>
@@ -3109,6 +3126,72 @@ def blog_post(slug):
 
 
 
+def preference_page(email="", token="", frequency=None, message=""):
+    import html
+    safe = lambda value: html.escape(str(value), quote=True)
+    fields = ""
+    if frequency in FREQUENCIES:
+        fields = f"""
+        <form method="post" action="/preferences">
+          <input type="hidden" name="email" value="{safe(email)}">
+          <input type="hidden" name="token" value="{safe(token)}">
+          <label class="choice"><input type="radio" name="frequency" value="instant" {"checked" if frequency == "instant" else ""}>
+            <span><strong>Every sighting</strong><small>An email whenever a new turkey sighting is reported.</small></span>
+          </label>
+          <label class="choice"><input type="radio" name="frequency" value="daily" {"checked" if frequency == "daily" else ""}>
+            <span><strong>Daily recap</strong><small>One morning email with all new sightings across your towns. No email when there are none.</small></span>
+          </label>
+          <button type="submit">Save preference</button>
+        </form>
+        <p class="note">Applies to all your subscribed towns. Switching to every sighting starts fresh with future reports.</p>
+        """
+    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+    <title>Email preferences | Turkey Alert</title>
+    <style>
+    body{{margin:0;background:#faf6ef;color:#282220;font:16px/1.5 system-ui,sans-serif;padding:48px 18px}}
+    main{{max-width:480px;margin:auto;background:#fffdf8;padding:28px;border:1px solid #e8ddd0;border-radius:20px}}
+    .brand{{color:#8a5a2b;font-size:14px;font-weight:750;letter-spacing:.06em}}
+    h1{{font-size:30px;line-height:1.15;margin:14px 0}} p{{margin:10px 0}}
+    .choice{{display:flex;gap:12px;align-items:flex-start;border:1px solid #e8ddd0;border-radius:12px;padding:16px;margin:12px 0;cursor:pointer}}
+    .choice:has(input:checked){{border-color:#8a5a2b;background:#faf6ef}}
+    input[type=radio]{{accent-color:#8a5a2b;margin:5px 0 0}} small{{display:block;color:#6b6560;margin-top:4px}}
+    button{{border:0;background:#8a5a2b;color:white;border-radius:999px;width:100%;padding:14px;font:700 16px system-ui;cursor:pointer}}
+    .note{{font-size:13px;color:#6b6560}} a{{color:#8a5a2b}} .status{{color:#315d3c;font-weight:650}}
+    </style></head><body><main>
+      <div class="brand">🦃 TURKEY ALERT</div><h1>Email preferences</h1>
+      {f'<p class="status" role="status">{safe(message)}</p>' if message else ''}
+      {f'<p>Choose how often we email {safe(email)}.</p>' if fields else ''}
+      {fields}<p class="note"><a href="/">Back to Turkey Alert</a></p>
+    </main></body></html>"""
+
+
+def change_frequency(email, token, frequency=None):
+    load_dotenv()
+    if not EMAIL_RE.fullmatch(email) or not valid_token(email, token):
+        return preference_page(message="This preference link is invalid. Please use the link in your latest alert."), 403
+    with DATA_LOCK:
+        subs = load_subscribers()
+        current = frequency_for(subs, email)
+        if current is None:
+            return preference_page(message="No active subscription found."), 404
+        if frequency is not None:
+            if frequency not in FREQUENCIES:
+                return preference_page(email, token, current, "Choose a valid frequency."), 400
+            if current != frequency:
+                if frequency == "instant":
+                    clear_recap(recap_path(os.environ.get("STATE_FILE", os.path.join(BASE, "seen.json"))), email)
+                for sub in subs:
+                    if sub.get("email", "").lower() == email:
+                        sub["frequency"] = frequency
+                save_subscribers(subs)
+            msg = ("Saved! You’ll receive a daily recap when there are new sightings."
+                   if frequency == "daily" else "Saved! You’ll receive an alert for every new sighting.")
+            return preference_page(email, token, frequency, msg), 200
+    return preference_page(email, token, current), 200
+
+
 class Handler(BaseHTTPRequestHandler):
     def _send(self, html, status=200):
         self.send_response(status)
@@ -3116,8 +3199,22 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(html.encode())
 
+    def _send_preference(self, body, status):
+        self.send_response(status)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("X-Robots-Tag", "noindex, nofollow")
+        self.end_headers()
+        self.wfile.write(body.encode())
+
     def do_GET(self):
         parsed = urllib.parse.urlparse(self.path)
+        if parsed.path == "/preferences":
+            fields = urllib.parse.parse_qs(parsed.query)
+            email = fields.get("email", [""])[0].strip().lower()
+            token = fields.get("token", [""])[0]
+            return self._send_preference(*change_frequency(email, token))
         if parsed.path.startswith("/alert-maps/"):
             png = read_hosted_map(parsed.path[len("/alert-maps/"):])
             if png is None:
@@ -3170,10 +3267,13 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(admin_page(load_subscribers()))
         if parsed.path == "/unsubscribe":
             email = urllib.parse.parse_qs(parsed.query).get("email", [""])[0].lower().strip()
-            subs = load_subscribers()
-            kept = [s for s in subs if s.get("email", "").lower() != email]
+            with DATA_LOCK:
+                subs = load_subscribers()
+                kept = [s for s in subs if s.get("email", "").lower() != email]
+                if len(kept) != len(subs):
+                    save_subscribers(kept)
+                    clear_recap(recap_path(os.environ.get("STATE_FILE", os.path.join(BASE, "seen.json"))), email, unsubscribe=True)
             if len(kept) != len(subs):
-                save_subscribers(kept)
                 sync_resend_contact(email, unsubscribed=True)
                 msg = f"<p><strong>{email}</strong> is unsubscribed. No more turkey alerts.</p>"
             else:
@@ -3265,6 +3365,15 @@ class Handler(BaseHTTPRequestHandler):
                                popup_html=sighting_popup_html()))
 
     def do_POST(self):
+        if urllib.parse.urlparse(self.path).path == "/preferences":
+            length = int(self.headers.get("Content-Length", "0"))
+            if not 0 < length <= 4096:
+                return self._send_preference(preference_page(message="Invalid preference request."), 400)
+            fields = urllib.parse.parse_qs(self.rfile.read(length).decode())
+            email = fields.get("email", [""])[0].strip().lower()
+            token = fields.get("token", [""])[0]
+            frequency = fields.get("frequency", [""])[0]
+            return self._send_preference(*change_frequency(email, token, frequency))
         if urllib.parse.urlparse(self.path).path == "/event":
             try:
                 length = min(int(self.headers.get("Content-Length") or 0), 4096)
@@ -3281,6 +3390,9 @@ class Handler(BaseHTTPRequestHandler):
         length = int(self.headers.get("Content-Length", 0))
         fields = urllib.parse.parse_qs(self.rfile.read(length).decode())
         email = fields.get("email", [""])[0].lower().strip()
+        requested_frequency = fields.get("frequency", ["instant"])[0]
+        if requested_frequency not in FREQUENCIES:
+            requested_frequency = "instant"
         # One free-form box takes a town or a ZIP code. A 5-digit value
         # goes down the ZIP path, anything else the town path. An empty
         # box is an error, never a silent default town (was Roswell).
@@ -3331,40 +3443,48 @@ class Handler(BaseHTTPRequestHandler):
             state_parts = [p for p in parts[1:] if not p.endswith("County")]
             town_name = f"{parts[0]}, {state_parts[0]}" if state_parts else parts[0]
 
+        # Radius lookups may use external APIs; don't hold the data lock
+        # during them. Recheck membership within the lock before saving.
         subs = load_subscribers()
         existing = [s for s in subs if s.get("email", "").lower() == email]
-        # Same town (same coordinates) already on file for this email
-        same_town = [s for s in existing
-                     if round(float(s.get("lat") or 0), 4) == round(lat, 4)
-                     and round(float(s.get("lng") or 0), 4) == round(lng, 4)]
+        def matches_town(sub):
+            return (round(float(sub.get("lat") or 0), 4) == round(lat, 4)
+                    and round(float(sub.get("lng") or 0), 4) == round(lng, 4))
+        dist_km = 40 if any(matches_town(s) for s in existing) else choose_radius(lat, lng)
+        with DATA_LOCK:
+            subs = load_subscribers()
+            existing = [s for s in subs if s.get("email", "").lower() == email]
+            same_town = [s for s in existing if matches_town(s)]
+            # Public signups can choose a frequency for a NEW email, but
+            # cannot silently change someone else's existing subscription.
+            frequency = frequency_for(existing, email) or requested_frequency
+            if not same_town:
+                from datetime import datetime, timezone
+                record = {
+                    "email": email, "town": town_name, "lat": lat, "lng": lng, "dist_km": dist_km,
+                    "frequency": frequency, "subscribed_at": datetime.now(timezone.utc).isoformat(),
+                }
+                if zip_used:
+                    record["zip"] = zip_used
+                subs.append(record)
+                save_subscribers(subs)
+        frequency_label = "daily recaps" if frequency == "daily" else "an alert for every new sighting"
+        import html
+        safe_town, safe_email = html.escape(town_name), html.escape(email)
         if same_town:
-            msg = f"<p><strong>You're already in for {town_name}, {email}.</strong> Want another town too? Sign up again with the same email.</p>"
+            msg = (f"<p><strong>You're already in for {safe_town}, {safe_email}.</strong> "
+                   f"You currently receive {frequency_label}. Use the preference link in any new alert to change this.</p>")
         else:
-            from datetime import datetime, timezone
-            dist_km = choose_radius(lat, lng)
-            record = {
-                "email": email, "town": town_name, "lat": lat, "lng": lng, "dist_km": dist_km,
-                "subscribed_at": datetime.now(timezone.utc).isoformat(),
-            }
-            if zip_used:
-                record["zip"] = zip_used
-            subs.append(record)
-            save_subscribers(subs)
             sync_resend_contact(email)
-            welcome_sent = send_welcome_email(email, town_name, dist_km)
-            towns = [s.get("town") for s in subs if s.get("email", "").lower() == email]
-            if len(towns) > 1:
-                town_list = ", ".join(towns)
-                msg = (f"<p><strong>Added {town_name}, {email}.</strong> You will now get alerts for {town_list}. "
-                       f"Want another town too? Sign up again with the same email.</p>")
-            elif welcome_sent:
-                msg = (f"<p><strong>You're in, {email}.</strong> You will get an email the next time a Wild Turkey "
-                       f"is reported near {town_name}. A welcome email is on its way. "
-                       f"Want another town too? Sign up again with the same email.</p>")
+            welcome_sent = send_welcome_email(email, town_name, dist_km, frequency)
+            if existing:
+                town_list = ", ".join(html.escape(x.get("town") or "") for x in existing + [record])
+                msg = (f"<p><strong>Added {safe_town}, {safe_email}.</strong> You will now receive {frequency_label} for {town_list}. "
+                       f"Use the preference link in your emails to make changes.</p>")
             else:
-                msg = (f"<p><strong>You're in, {email}.</strong> You will get an email the next time a Wild Turkey "
-                       f"is reported near {town_name}. "
-                       f"Want another town too? Sign up again with the same email.</p>")
+                msg = (f"<p><strong>You're in, {safe_email}.</strong> You will receive {frequency_label} near {safe_town}. "
+                       + ("A welcome email is on its way. " if welcome_sent else "")
+                       + "Want another town too? Sign up again with the same email.</p>")
         # Seed this town now, so the next poll does not email sightings
         # from days ago. Best effort, never blocks the signup response.
         seed_town(lat, lng, same_town[0].get("dist_km", 40) if same_town else dist_km)
