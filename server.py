@@ -3417,38 +3417,49 @@ def poll_loop():
 def _one_time_map_test():
     """One-off deployment only; no changes to subscriber or sighting state."""
     import turkey_alert
-    marker = os.path.join(os.path.dirname(SUBSCRIBERS_FILE), ".map_email_personal_test_20261220_05")
+    marker = os.path.join(os.path.dirname(SUBSCRIBERS_FILE), ".map_email_macon_test_20261220_06")
     if os.path.exists(marker):
-        print("TURKEY_PERSONAL_CARD_TEST already accepted; not sending again", file=sys.stderr, flush=True)
+        print("TURKEY_MACON_CARD_TEST already accepted; not sending again", file=sys.stderr, flush=True)
         return
     try:
-        obs = {"howMany": 3, "locName": "Example location (test only)",
-               "obsDt": "2026-12-20 16:00", "lat": 35.2271, "lng": -80.8431, "source": "ebird"}
+        town = "Macon, GA"
+        sub = next((s for s in turkey_alert.load_subscribers() if s["town"] == town), None)
+        if sub is None:
+            raise RuntimeError("Macon subscription not found")
+        matches = [o for o in turkey_alert.fetch_ebird(os.environ["EBIRD_API_KEY"],
+                    sub["lat"], sub["lng"], max(40, sub["dist_km"]))
+                   if o.get("locName") == "Macon Industrial Area (no public access)"
+                   and o.get("obsDt") == "2026-12-19 07:27" and o.get("howMany") == 1]
+        if len(matches) != 1:
+            raise RuntimeError("Could not uniquely recover original Macon sighting")
+        obs = matches[0]
+        if not turkey_alert.valid_coordinates(obs.get("lat"), obs.get("lng")):
+            raise RuntimeError("Original coordinates unavailable")
         p = turkey_alert.build_email_payload("dan@danstaub.com", os.environ["FROM_EMAIL"],
-                    os.environ.get("APP_URL", "https://turkeyalert.com"), obs, "Charlotte, NC", preview_card=True)
-        p["subject"] = "[TEST 5 - sighting card] " + p["subject"]
-        p["text"] = "Sample alert only; no actual sighting reported.\n\n" + p["text"]
+                    os.environ.get("APP_URL", "https://turkeyalert.com"), obs, town, preview_card=True)
+        p["subject"] = "[TEST 6 - Macon sighting card] " + p["subject"]
+        p["text"] = "Sample of a real December 19 sighting. Macon Industrial Area (no public access). Do not enter private property.\n\n" + p["text"]
         p["html"] = "<p><em>Sample alert only; no actual sighting reported.</em></p>" + p["html"]
         if p.get("attachments") or 'src="cid:' in p["html"] or '/alert-maps/' not in p["html"]:
-            print("TURKEY_PERSONAL_CARD_TEST failed: hosted image missing or attachment present", file=sys.stderr, flush=True)
+            print("TURKEY_MACON_CARD_TEST failed: hosted image missing or attachment present", file=sys.stderr, flush=True)
             return
         req = urllib.request.Request(turkey_alert.RESEND_URL, data=json.dumps(p).encode(),
                 headers={"Authorization": "Bearer " + os.environ["RESEND_API_KEY"],
                          "Content-Type": "application/json",
                          "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
-                         "Idempotency-Key": "turkey-alert-map-test-20261220-05"}, method="POST")
+                         "Idempotency-Key": "turkey-alert-map-test-20261220-06"}, method="POST")
         with urllib.request.urlopen(req, timeout=30) as r:
             result = json.load(r)
         email_id = result.get("id")
         if not email_id:
             raise RuntimeError("Resend returned no email ID")
-        print("TURKEY_PERSONAL_CARD_TEST accepted=" + str(email_id) + " hosted_map=True attachments=False", file=sys.stderr, flush=True)
+        print("TURKEY_MACON_CARD_TEST accepted=" + str(email_id) + " hosted_map=True attachments=False", file=sys.stderr, flush=True)
         with open(marker, "w") as out:
             out.write(str(email_id))
     except urllib.error.HTTPError as e:
-        print("TURKEY_PERSONAL_CARD_TEST HTTP " + str(e.code) + " " + e.read().decode(errors="replace")[:400], file=sys.stderr, flush=True)
+        print("TURKEY_MACON_CARD_TEST HTTP " + str(e.code) + " " + e.read().decode(errors="replace")[:400], file=sys.stderr, flush=True)
     except Exception as e:
-        print("TURKEY_PERSONAL_CARD_TEST failed: " + type(e).__name__ + " " + str(e), file=sys.stderr, flush=True)
+        print("TURKEY_MACON_CARD_TEST failed: " + type(e).__name__ + " " + str(e), file=sys.stderr, flush=True)
 
 
 if __name__ == "__main__":
