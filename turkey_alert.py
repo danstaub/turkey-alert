@@ -401,8 +401,9 @@ def build_email_payload(to_email, from_email, app_url, obs, town, preview_card=F
                 f'<img src="{safe_image_url}" alt="{alt}" '
                 'width="480" style="display:block;width:100%;max-width:480px;height:auto;'
                 'border:0;border-radius:10px;"></a></p>'
-                '<p style="margin:4px 0 10px;font-size:12px;color:#666;">'
-                'Map: USGS The National Map</p>'
+                '<p style="margin:4px 0 10px;font-size:12px;color:#666;">' +
+                ('Map data: <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>; '
+                 'fallback: USGS The National Map</p>' if preview_card else 'Map: USGS The National Map</p>')
             )
         map_html += (
             f'<p style="margin:8px 0 16px;"><a href="{safe_map_url}">'
