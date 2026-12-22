@@ -209,16 +209,44 @@ def _decorate_map(img, sighting=None, credit="USGS The National Map"):
     return canvas.resize((WIDTH,HEIGHT),Image.Resampling.LANCZOS)
 
 
+def _decorate_location_map(img, credit="USGS The National Map"):
+    """The map-only panel for the HTML Sighting Card: no baked-in buttons or text."""
+    from PIL import Image, ImageDraw, ImageFont, ImageOps
+    size = HEIGHT * 2
+    panel = ImageOps.fit(img.convert("RGB"), (size, size),
+                         method=Image.Resampling.LANCZOS, centering=(0.5, 0.5))
+    center = size // 2
+    overlay = Image.new("RGBA", panel.size)
+    draw = ImageDraw.Draw(overlay)
+    def circle(radius, fill=None, outline=None, width=1):
+        draw.ellipse((center-radius, center-radius, center+radius, center+radius),
+                     fill=fill, outline=outline, width=width)
+    circle(64, (181, 80, 42, 24), (181, 80, 42, 100), 3)
+    circle(37, "#ffffff")
+    circle(29, RUST)
+    circle(8, "#fffdf8")
+    panel = Image.alpha_composite(panel.convert("RGBA"), overlay).convert("RGB")
+    draw = ImageDraw.Draw(panel)
+    font = ImageFont.load_default(size=28)
+    width = draw.textlength(credit, font=font)
+    draw.rounded_rectangle((size-width-30, size-53, size-10, size-10),
+                           radius=7, fill="#fffdf8")
+    draw.text((size-20, size-31), credit, font=font, fill="#6b6560", anchor="rm")
+    return panel.resize((HEIGHT, HEIGHT), Image.Resampling.LANCZOS)
+
+
 @lru_cache(maxsize=32)
-def map_png(lat, lng, sighting=None):
+def map_png(lat, lng, sighting=None, map_only=False):
     """Render once per sighting per polling run, not once per recipient.
 
     Any map outage or missing optional local dependency must not stop alerts.
     """
-    if sighting is not None and os.environ.get("SKETCH_MAP_PREVIEW") == "1":
+    if (sighting is not None or map_only) and os.environ.get("SKETCH_MAP_PREVIEW") == "1":
         try:
             from sketch_map import render_sketch
-            img = _decorate_map(render_sketch(lat, lng), sighting, "© OpenStreetMap contributors")
+            sketch = render_sketch(lat, lng)
+            img = (_decorate_location_map(sketch, "© OpenStreetMap contributors") if map_only
+                   else _decorate_map(sketch, sighting, "© OpenStreetMap contributors"))
             out = io.BytesIO()
             img.save(out, format="PNG", optimize=True)
             print("TURKEY_SKETCH_RENDER success", file=sys.stderr, flush=True)
@@ -241,7 +269,8 @@ def map_png(lat, lng, sighting=None):
             if original.size != (WIDTH, HEIGHT):
                 raise ValueError("Unexpected map image dimensions")
             img = original.convert("RGB")
-        img = _decorate_map(_style_map(img), sighting)
+        styled = _style_map(img)
+        img = _decorate_location_map(styled) if map_only else _decorate_map(styled, sighting)
         out = io.BytesIO()
         img.save(out, format="PNG", optimize=True)
         return out.getvalue()
@@ -258,9 +287,9 @@ def map_directory():
         os.path.dirname(os.path.abspath(subs)), "alert-maps")
 
 
-def hosted_map_url(app_url, lat, lng, sighting=None):
+def hosted_map_url(app_url, lat, lng, sighting=None, map_only=False):
     """Publish a content-addressed PNG without subscriber data in its URL."""
-    png = map_png(lat, lng, sighting)
+    png = map_png(lat, lng, sighting, map_only)
     return _publish_png(app_url, png)
 
 
