@@ -450,7 +450,7 @@ def build_email_payload(to_email, from_email, app_url, obs, town, preview_card=F
     prefs = preferences_url(app_url, to_email)
     reply_line = ("Seen one yourself? Just reply to this email with a photo or story. I read every one. — Dan" if is_coyote
                   else "Have a turkey story? Just reply to this email. I read every one. — Dan")
-    next_steps_text = ("What to do now: keep small pets inside or on a short leash, and give coyotes plenty of space. Never feed them." if is_coyote
+    next_steps_text = ("What to do now: Give coyotes plenty of space. Never feed them." if is_coyote
                        else "What to do now: turkeys often stay in an area for a while. Dawn and dusk are the best times to look, along field edges and under big oak trees near the reported spot.")
     image_url = hosted_map_url(app_url, *point, map_only=True) if point else None
 
@@ -505,7 +505,7 @@ def build_email_payload(to_email, from_email, app_url, obs, town, preview_card=F
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;margin:0 auto;">
 <tr><td style="padding:8px 9px 15px;">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>
-<td style="text-align:left;color:{brand};font-size:14px;line-height:1.4;font-weight:700;letter-spacing:.08em;">🦃 TURKEY ALERT</td>
+<td style="text-align:left;color:{brand};font-size:14px;line-height:1.4;font-weight:700;letter-spacing:.08em;">{"🐺 COYOTE ALERT" if is_coyote else "🦃 TURKEY ALERT"}</td>
 <td style="text-align:right;color:{muted};font-size:12px;line-height:1.4;">{esc(town)}</td>
 </tr></table></td></tr>
 <tr><td style="background:#fffdf8;border:1px solid {border};border-radius:20px;overflow:hidden;">
