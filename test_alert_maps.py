@@ -73,7 +73,7 @@ class MapTests(unittest.TestCase):
         self.assertIn("Seen Dec 20 at 12:00 PM", p["html"])
         self.assertIn("Public park", p["html"])
         self.assertNotIn("Open map", p["html"])
-        self.assertNotIn("What to do now", p["html"])
+        self.assertIn("What to do now", p["html"])
 
     def test_sketch_real_geometry_projection(self):
         from sketch_map import render_features, W, H, ROAD
