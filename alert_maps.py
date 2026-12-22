@@ -134,7 +134,8 @@ def _decorate_map(img, sighting=None, credit="USGS The National Map"):
         txt(25, 160, "here.", 49, INK, heavy=True)
         txt(27, 231, "Reported location", 20, "#6b6560")
     else:
-        count, town, date = sighting
+        count, town, date = sighting[:3]
+        place = sighting[3] if len(sighting) > 3 else ""
 
         def fit_text(x, y, value, px, color=INK, heavy=False, min_px=15):
             value = str(value)
@@ -143,11 +144,33 @@ def _decorate_map(img, sighting=None, credit="USGS The National Map"):
             while len(value) > 1 and draw.textlength(value, font=font(px)) > 225*scale:
                 value = value[:-2].rstrip() + "…"
             txt(x, y, value, px, color, heavy=heavy)
+            return px
 
-        fit_text(25, 78, count if count else "Spotted", 112 if count else 46, INK, True)
-        fit_text(25, 198, "Wild Turkey" if count == "1" else "Wild Turkeys", 29, INK, True)
-        fit_text(27, 248, town, 25, "#6b6560")
-        fit_text(27, 282, date, 22, "#6b6560")
+        def wrap_text(x, y, value, px, color, max_lines=3, line_h=24):
+            words, lines, cur = str(value).split(), [], ""
+            for w in words:
+                trial = (cur + " " + w).strip()
+                if cur and draw.textlength(trial, font=font(px)) > 225*scale:
+                    lines.append(cur); cur = w
+                    if len(lines) == max_lines: break
+                else:
+                    cur = trial
+            if cur and len(lines) < max_lines: lines.append(cur)
+            if lines and len(" ".join(lines)) < len(str(value)):
+                lines[-1] = lines[-1].rstrip("…") + "…"
+            for i, line in enumerate(lines):
+                txt(x, y + i*line_h, line, px, color)
+            return y + len(lines)*line_h
+
+        headline = (f"{count} Wild Turkey" if count == "1" else
+                    f"{count} Wild Turkeys" if count else "Wild Turkeys")
+        y = wrap_text(25, 82, headline, 34, INK, max_lines=2, line_h=40)
+        # heavy pass for headline weight
+        y += 6
+        fit_text(25, y, f"near {town}", 24, "#8a5a2b", True); y += 38
+        fit_text(27, y, date, 21, "#6b6560"); y += 32
+        if place:
+            wrap_text(27, y, place, 18, "#6b6560", max_lines=3, line_h=23)
 
     # A clean map affordance; the entire image is clickable in the email.
     draw.rounded_rectangle(rect(25,320,249,373), radius=26*scale, fill=INK)
@@ -192,7 +215,7 @@ def map_png(lat, lng, sighting=None):
 
     Any map outage or missing optional local dependency must not stop alerts.
     """
-    if sighting is not None:
+    if sighting is not None and os.environ.get("SKETCH_MAP_PREVIEW") == "1":
         try:
             from sketch_map import render_sketch
             img = _decorate_map(render_sketch(lat, lng), sighting, "© OpenStreetMap contributors")
