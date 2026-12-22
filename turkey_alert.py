@@ -508,7 +508,7 @@ def build_email_payload(to_email, from_email, app_url, obs, town, preview_card=F
 <tr><td style="padding:13px 14px;">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>
 <td align="center" bgcolor="{forest}" style="border-radius:999px;background:{forest};">
-<a href="{esc(checklist_url)}" style="display:block;color:#fff;font-family:{font};font-size:16px;font-weight:700;line-height:22px;padding:13px 10px;text-decoration:none;border-radius:999px;">{esc(view_label)} &#8599;</a>
+<a href="{esc(checklist_url)}" style="display:block;color:#fff;font-family:{font};font-size:16px;font-weight:700;line-height:22px;padding:13px 10px;text-decoration:none;border-radius:999px;">{esc(view_label)}</a>
 </td></tr></table></td></tr></table>
 </td></tr>
 <tr><td style="padding:14px 10px;color:{muted};font-family:{font};font-size:13px;line-height:1.55;">
