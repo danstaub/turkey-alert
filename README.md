@@ -16,7 +16,7 @@ Every 30 minutes it asks eBird for recent Wild Turkey sightings near each town s
 
 A town you just signed up for does not dump a week of old sightings on you. The first check just marks what is already out there as seen, and you only hear about what shows up after that.
 
-Alert emails include a pinned static map of the publicly reported sighting when coordinates are available, with a link to Google Maps. Map images are generated from USGS The National Map, with a custom Turkey Alert field card, simplified map inset and branded sighting marker, and embedded inline via Resend; no additional API key is required. If rendering fails, the map link and the original alert still work. Obscured or private iNaturalist coordinates are not pinned. Install Pillow locally (`python3 -m pip install "Pillow>=11.3,<13"`) for map rendering; the Docker image installs it automatically. Run `python3 -m unittest test_alert_maps` for offline map/email tests.
+Instant alerts use a mobile-first Sighting Card with the count, date, readable location, an optional pinned map of public coordinates, and one source button linking directly to eBird or iNaturalist. Map images are generated from USGS The National Map with a simplified map and branded sighting marker, hosted by Turkey Alert, and displayed as a regular email image without an attachment. No additional API key is required. If rendering fails, the sighting details and original source link still work. Obscured or private iNaturalist coordinates are not pinned. Install Pillow locally (`python3 -m pip install "Pillow>=11.3,<13"`) for map rendering; the Docker image installs it automatically. Run `python3 -m unittest test_alert_maps` for offline map/email tests.
 
 Every alert email has an unsubscribe link, which takes you off every town at once, and a link to add another town. That link opens the signup page with your email already filled in.
 
@@ -34,7 +34,7 @@ It runs on Resend's free tier, 3,000 emails a month and 100 a day, which is plen
 
 ## eBird, and the fine print
 
-The sightings come from eBird, and eBird asks that you say so wherever the data shows up. The signup page and this page carry the full version. The emails carry a short one, "Sightings from eBird.org", and a nudge to post your own sightings there, since that is what makes the whole thing work.
+The sightings come from eBird, and eBird asks that you say so wherever the data shows up. The signup page and this page carry the full version. Instant emails identify the source in their source button, linking directly to the original eBird checklist or iNaturalist observation.
 
 No eBird logo anywhere. The emails include a short summary, a link back to the original checklist, and a map when public coordinates are available.
 
