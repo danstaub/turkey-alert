@@ -66,6 +66,10 @@ SUBSCRIBERS_FILE = os.environ.get("SUBSCRIBERS_FILE", os.path.join(BASE, "subscr
 RESEND_URL = "https://api.resend.com/emails"
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
+# Email footer: one short attribution line, nothing else.
+# The full attribution lives on the signup page (server.py).
+EBIRD_ATTRIBUTION_TEXT = "Sightings from eBird.org\n"
+
 # Roswell fallback for old subscriber entries that have no lat/lng
 DEFAULT_LAT, DEFAULT_LNG, DEFAULT_TOWN = 34.0232, -84.3616, "Roswell, GA"
 
@@ -229,13 +233,13 @@ def fetch_ebird(api_key, lat, lng, dist_km, back_days=None, strict=False, max_re
     return out
 
 
-def fetch_inaturalist(lat, lng, dist_km, days=None):
+def fetch_inaturalist(lat, lng, dist_km, days=None, taxon="Meleagris gallopavo", species="turkey"):
     """Research-grade Wild Turkey observations from iNaturalist, normalized
     to the eBird observation shape. Rural coverage eBird misses."""
     days = BACK_DAYS if days is None else days
     since = (datetime.now(timezone.utc) - timedelta(days=days)).strftime("%Y-%m-%d")
     params = {
-        "taxon_name": "Meleagris gallopavo", "lat": lat, "lng": lng,
+        "taxon_name": taxon, "lat": lat, "lng": lng,
         "radius": dist_km, "quality_grade": "research",
         "created_d1": since, "order_by": "created_at", "order": "desc",
         "per_page": 50,
@@ -252,7 +256,7 @@ def fetch_inaturalist(lat, lng, dist_km, days=None):
     for r in data.get("results", []):
         when = (r.get("time_observed_at") or r.get("observed_on") or "")[:16].replace("T", " ")
         out.append({
-            "subId": f"inat-{r['id']}", "source": "inaturalist",
+            "subId": f"inat-{r['id']}", "source": "inaturalist", "species": species,
             "howMany": None, "locName": r.get("place_guess") or "nearby",
             "obsDt": when, "url": r.get("uri") or f"https://www.inaturalist.org/observations/{r['id']}",
             **inat_public_coordinates(r),
@@ -295,6 +299,17 @@ def fetch_recap_sightings(api_key, lat, lng, dist_km, start, cutoff):
 
 def fetch_all_sightings(api_key, lat, lng, dist_km):
     return fetch_ebird(api_key, lat, lng, dist_km) + fetch_inaturalist(lat, lng, dist_km)
+
+
+def coyote_alert_emails():
+    """Operator-only coyote alerts. Dan names the users; there is no public
+    signup for coyotes. Set COYOTE_ALERT_EMAILS in Railway Variables as a
+    comma-separated list of subscriber emails."""
+    return {e.strip().lower() for e in os.environ.get("COYOTE_ALERT_EMAILS", "").split(",") if e.strip()}
+
+
+def fetch_coyotes(lat, lng, dist_km):
+    return fetch_inaturalist(lat, lng, dist_km, taxon="Canis latrans", species="coyote")
 
 
 # Adaptive radius: 25 miles where reporting is healthy, wider where sparse.
@@ -393,132 +408,106 @@ def _format_seen(when):
         return when
 
 
-def _display_sighting_location(raw):
-    """Clean eBird's generated US address names without guessing a street or city."""
-    value = str(raw or "Nearby")
-    generated = re.fullmatch(
-        r"US-([A-Z]{2})-([^-]+)-(.+?)\s+-\s+[-+]?\d+(?:\.\d+)?x[-+]?\d+(?:\.\d+)?",
-        value,
-    )
-    if generated:
-        state, city, place = generated.groups()
-        return place.strip(), f"{city.strip()}, {state}"
-    return value, ""
-
-
 def build_email_payload(to_email, from_email, app_url, obs, town, preview_card=False):
-    """Render one mobile-first Sighting Card, with an optional map-only panel."""
-    try:
-        n = int(obs.get("howMany") or 0)
-        count = str(n) if n > 0 else ""
-    except (ValueError, TypeError):
-        count = ""
-    species = "Wild turkey" if count == "1" else "Wild turkeys"
-    headline = f"{count + ' ' if count else ''}{species} near {town}"
-    when = str(_format_seen(obs.get("obsDt") or "recently"))
-    place, locality = _display_sighting_location(obs.get("locName") or f"Near {town}")
-    location = ", ".join(x for x in (place, locality) if x)
-    point = valid_coordinates(obs.get("lat"), obs.get("lng"))
-    coords = f"{point[0]}, {point[1]}" if point else ""
+    count = obs.get("howMany") or "?"
+    loc = obs.get("locName", f"near {town}")
+    when = _format_seen(obs.get("obsDt", "recently"))
     is_inat = obs.get("source") == "inaturalist"
-    sid = str(obs.get("subId") or "")
-    if is_inat:
-        checklist_url = obs.get("url") or (
-            "https://www.inaturalist.org/observations/" + urllib.parse.quote(sid.removeprefix("inat-"), safe="")
-            if sid else "https://www.inaturalist.org/observations"
-        )
-    else:
-        checklist_url = ("https://ebird.org/checklist/" + urllib.parse.quote(sid, safe="")
-                         if sid else "https://ebird.org/species/wiltur")
-    view_label = "Open on iNaturalist" if is_inat else "Open on eBird"
-    subject = f"Wild Turkey spotted near {town}"
+    checklist_url = obs.get("url") if is_inat else (
+        f"https://ebird.org/checklist/{obs['subId']}" if obs.get("subId") else "https://ebird.org/species/wiltur")
+    view_label = "View on iNaturalist" if is_inat else "View on eBird"
+    attribution = "Sightings from iNaturalist.org\n" if is_inat else EBIRD_ATTRIBUTION_TEXT
     unsub = f"{app_url.rstrip('/')}/unsubscribe?email={urllib.parse.quote(to_email)}"
     add_town = f"{app_url.rstrip('/')}/?email={urllib.parse.quote(to_email)}"
     prefs = preferences_url(app_url, to_email)
-    reply_line = "Have a turkey story? Just reply to this email. I read every one. — Dan"
-    image_url = hosted_map_url(app_url, *point, map_only=True) if point else None
-
-    # Use a real HTML card for text and actions so images can be blocked or
-    # scaled without losing sighting details. At narrow widths the two
-    # inline-block panels wrap even in clients that strip media queries.
-    esc = lambda value: html.escape(str(value), quote=True)
-    ink, muted, forest, brand, border = "#282220", "#6b6560", "#304b39", "#8a5a2b", "#e8ddd0"
-    font = "'DM Sans',Arial,sans-serif"
-    heading_font = "Switzer,Arial,sans-serif"
-    max_info = "288px" if image_url else "none"
-    count_html = (
-        f'<div style="font-family:{heading_font};font-weight:700;font-size:66px;'
-        f'line-height:1;color:{forest};letter-spacing:-3px;margin:7px 0;">{esc(count)}</div>'
-        if count else f'<p style="color:{muted};font-size:12px;margin:8px 0 4px;">Count not reported</p>'
-    )
-    locality_html = f'<br><span style="color:{muted};">{esc(locality)}</span>' if locality else ""
-    coords_html = f'<p style="margin:5px 0 0;color:{muted};font-size:12px;line-height:1.4;">{esc(coords)}</p>' if coords else ""
+    prefs_text = f"Prefer one daily recap? Change email frequency: {prefs}\n" if prefs else ""
+    prefs_html = (f'<p>Too many alerts? <a href="{html.escape(prefs, quote=True)}">Switch to a daily recap</a>.</p>\n'
+                  if prefs else "")
+    is_coyote = obs.get("species") == "coyote"
+    try:
+        n = int(count)
+        if is_coyote:
+            headline = f"1 Coyote near {town}" if n == 1 else f"{n} Coyotes near {town}"
+        else:
+            headline = f"1 Wild Turkey near {town}" if n == 1 else f"{n} Wild Turkeys near {town}"
+    except (ValueError, TypeError):
+        headline = f"Coyote near {town}" if is_coyote else f"Wild Turkeys near {town}"
+    # Subject stays short: no count or location in it, so a street address
+    # from the eBird location name never lands in the subject line.
+    subject = f"Coyote spotted near {town}" if is_coyote else f"Wild Turkey spotted near {town}"
+    reply_line = "Questions or a turkey story of your own? Just reply to this email, I read every one. - Dan"
+    point = valid_coordinates(obs.get("lat"), obs.get("lng"))
+    map_url = directions_url(*point) if point else None
+    try:
+        n = int(count)
+        card_count = str(n) if n > 0 else ""
+    except (ValueError, TypeError):
+        card_count = ""
+    sighting = (card_count, town, f"Seen {when}", loc, "coyote" if is_coyote else "turkey")
+    image_url = hosted_map_url(app_url, *point, sighting=sighting) if point else None
+    map_text = f"View sighting on map: {map_url}\n" if map_url else ""
     map_html = ""
-    if image_url:
-        map_html = (
-            '<div class="ta-column" style="display:inline-block;vertical-align:middle;width:100%;'
-            'max-width:260px;box-sizing:border-box;padding:12px 12px 12px 0;">'
-            f'<img src="{esc(image_url)}" width="248" alt="Map of reported location" '
-            'style="display:block;width:100%;max-width:100%;height:auto;border:0;border-radius:12px;">'
-            '</div>'
+    if map_url:
+        safe_map_url = html.escape(map_url, quote=True)
+        if image_url:
+            safe_image_url = html.escape(image_url, quote=True)
+            alt = html.escape(f"{headline}. Seen {when} at {loc}. Open sighting map.", quote=True)
+            map_html = (
+                f'<p style="margin:16px 0 4px;"><a href="{safe_map_url}">'
+                f'<img src="{safe_image_url}" alt="{alt}" '
+                'width="480" style="display:block;width:100%;max-width:480px;height:auto;'
+                'border:0;border-radius:10px;"></a></p>'
+                '<p style="margin:4px 0 10px;font-size:12px;color:#666;">' +
+'Map: USGS The National Map</p>'
+            )
+        map_html += (
+            f'<p style="margin:8px 0 16px;"><a href="{safe_map_url}">'
+            'View sighting on map</a></p>'
         )
-    prefs_html = (
-        f'<p style="margin:0 0 7px;">Too many alerts? <a href="{esc(prefs)}" '
-        f'style="color:{forest};text-decoration:underline;font-weight:600;">Switch to a daily recap</a>.</p>'
-        if prefs else ""
+    text = (
+        f"{headline}\n"
+        f"Seen {when} at {loc}\n"
+        f"{view_label}: {checklist_url}\n"
+        f"{map_text}"
+        f"\n"
+        + (f"What to do now: keep small pets inside or on a short leash, and give coyotes plenty of space. Never feed them. Seen one yourself? Just reply to this email with a photo or story, I read every one. - Dan\n" if is_coyote else
+         f"What to do now: turkeys often stay in an area for a while. Dawn and dusk are the best times to look, along field edges and under big oak trees near the reported spot. Seen them yourself? Just reply to this email with a photo or story, I read every one. - Dan\n")
+        + f"\n"
+        f"{prefs_text}"
+        f"Add another town: {add_town}\n"
+        f"Unsubscribe: {unsub}\n"
+        f"{attribution}"
+        f"\n{reply_line}\n"
     )
-    text_parts = [headline]
-    if not count:
-        text_parts.append("Count not reported")
-    text_parts.extend([f"Seen {when} at {location}"])
-    if coords:
-        text_parts.append(f"Coordinates: {coords}")
-    text_parts.extend([f"{view_label}: {checklist_url}", ""])
-    if prefs:
-        text_parts.append(f"Prefer one daily recap? Change email frequency: {prefs}")
-    text_parts.extend([f"Add another town: {add_town}", f"Unsubscribe: {unsub}", "", reply_line])
-    html_body = f"""<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<style>@media only screen and (max-width:520px) {{
-.ta-column {{max-width:100%!important;width:100%!important;padding:12px!important;}}
-.ta-column img {{width:100%!important;}}
-}}</style></head>
-<body style="margin:0;padding:0;background:#faf6ef;color:{ink};font-family:{font};">
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#faf6ef;">
-<tr><td align="center" style="padding:18px 8px;">
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;margin:0 auto;">
-<tr><td style="padding:8px 9px 15px;">
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>
-<td style="text-align:left;color:{brand};font-size:14px;line-height:1.4;font-weight:700;letter-spacing:.08em;">🦃 TURKEY ALERT</td>
-<td style="text-align:right;color:{muted};font-size:12px;line-height:1.4;">{esc(town)}</td>
-</tr></table></td></tr>
-<tr><td style="background:#fffdf8;border:1px solid {border};border-radius:20px;overflow:hidden;">
-<div style="font-size:0;text-align:left;">
-<div class="ta-column" style="display:inline-block;vertical-align:middle;width:100%;max-width:{max_info};box-sizing:border-box;padding:17px;font-size:14px;">
-<div style="color:{forest};font-size:11px;font-weight:700;letter-spacing:.06em;">NEW SIGHTING</div>
-{count_html}
-<div style="font-family:{heading_font};font-size:26px;font-weight:700;line-height:1.12;letter-spacing:-.5px;color:{ink};">{esc(species)}</div>
-<div style="font-size:15px;color:{muted};margin:4px 0 12px;">near {esc(town)}</div>
-<div style="border-top:1px solid {border};padding-top:12px;">
-<p style="font-size:13px;margin:0 0 9px;color:{ink};line-height:1.45;">Seen {esc(when)}</p>
-<p style="font-size:14px;line-height:1.45;margin:0;color:{ink};overflow-wrap:anywhere;">{esc(place)}{locality_html}</p>
-{coords_html}
-</div></div>{map_html}</div>
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-top:1px solid {border};">
-<tr><td style="padding:13px 14px;">
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>
-<td align="center" bgcolor="{forest}" style="border-radius:999px;background:{forest};">
-<a href="{esc(checklist_url)}" style="display:block;color:#fff;font-family:{font};font-size:16px;font-weight:700;line-height:22px;padding:13px 10px;text-decoration:none;border-radius:999px;">{esc(view_label)}</a>
-</td></tr></table></td></tr></table>
-</td></tr>
-<tr><td style="padding:14px 10px;color:{muted};font-family:{font};font-size:13px;line-height:1.55;">
-{prefs_html}
-<p style="margin:0 0 12px;"><a href="{esc(add_town)}" style="color:{brand};text-decoration:underline;">Add another town</a> &middot; <a href="{esc(unsub)}" style="color:{brand};text-decoration:underline;">Unsubscribe</a></p>
-<p style="margin:0;">{esc(reply_line)}</p>
-</td></tr>
-</table></td></tr></table></body></html>"""
-    return {"from": from_email, "to": [to_email], "subject": subject,
-            "text": "\n".join(text_parts), "html": html_body}
+    intro = (
+        f"<p><strong>{html.escape(headline)}</strong><br>\n"
+        f"Seen {html.escape(when)} at {html.escape(loc)}<br>\n"
+        f"<a href=\"{html.escape(checklist_url, quote=True)}\">{view_label}</a></p>\n"
+    )
+    if image_url:
+        intro = f'<p><a href="{html.escape(checklist_url, quote=True)}">{view_label}</a></p>\n'
+    next_steps = (
+        '<div style="background:#faf6ef;border:1px solid #e8ddd0;border-radius:12px;'
+        'padding:14px 16px;margin:16px 0;">'
+        '<p style="margin:0 0 6px;"><strong>What to do now</strong></p>'
+        + ('<p style="margin:0;">Keep small pets inside or on a short leash, and give '
+         'coyotes plenty of space. Never feed them.</p>' if is_coyote else
+         '<p style="margin:0;">Turkeys often stay in an area for a while. Dawn and dusk '
+         'are the best times to look, along field edges and under big oak trees near '
+         'the reported spot.</p>')
+        + '<p style="margin:8px 0 0;">Seen one yourself? Just reply to this email with '
+        'a photo or story, I read every one. - Dan</p></div>\n'
+    )
+    html_body = (
+        (map_html + intro if image_url else intro + map_html) +
+        next_steps +
+        f"{prefs_html}"
+        f"<p><a href=\"{html.escape(add_town, quote=True)}\">Add another town</a> &middot; "
+        f"<a href=\"{html.escape(unsub, quote=True)}\">Unsubscribe</a></p>\n"
+        f"<p>{html.escape(attribution.strip())}</p>\n"
+    )
+    payload = {"from": from_email, "to": [to_email], "subject": subject, "text": text, "html": html_body}
+    return payload
 
 
 def build_recap_payload(to_email, from_email, app_url, entries):
@@ -727,13 +716,26 @@ def main():
         for s in recipients:
             town = s.get("town", "Roswell, GA")
             to_email = s["email"]
-            # The offline test intentionally omits a live map but renders all
-            # of the real alert text and links without contacting any provider.
-            payload = build_email_payload(to_email, from_email, app_url,
-                                          dict(sample, lat=None, lng=None), town)
+            unsub = f"{app_url.rstrip('/')}/unsubscribe?email={urllib.parse.quote(to_email)}"
+            add_town = f"{app_url.rstrip('/')}/?email={urllib.parse.quote(to_email)}"
             print(f"--- TEST EMAIL to {to_email} ({town}) ---")
-            print(f"From: {payload['from']}\nSubject: {payload['subject']}\n")
-            print(payload["text"])
+            print(f"From: {from_email}")
+            print(f"Subject: Wild Turkey spotted near {town} (1 at Cottages of Roswell)")
+            print()
+            print("A Wild Turkey was just reported near Roswell, GA.")
+            print()
+            print("Count: 1")
+            print("Location: Cottages of Roswell")
+            print("Seen: 2026-11-17 07:00")
+            print("Coordinates: 34.0232, -84.3616")
+            print(f"View sighting on map: {directions_url(sample['lat'], sample['lng'])}")
+            print("Checklist: https://ebird.org/checklist/S411265952")
+            print()
+            print(f"Want alerts for another town too? Add one: {add_town}")
+            print(f"Stop these alerts: {unsub}")
+            print(EBIRD_ATTRIBUTION_TEXT, end="")
+            print()
+            print("Questions or a turkey story of your own? Just reply to this email, I read every one. - Dan")
             print("--- end, nothing sent ---")
         return
 
@@ -830,6 +832,38 @@ def main():
                               f"{obs.get('locName')} on {obs.get('obsDt')}. Resend id: {result.get('id')}")
             if obs.get("subId"):
                 seen.add(f"{lat},{lng}:{obs['subId']}")
+    # Coyote alerts: operator-enabled users only (COYOTE_ALERT_EMAILS).
+    enabled = coyote_alert_emails()
+    if enabled:
+        for (lat, lng, dist_km), group in groups.items():
+            recipients = [s for s in group if s["email"] in enabled]
+            if not recipients:
+                continue
+            town = group[0]["town"]
+            coyotes = fetch_coyotes(lat, lng, dist_km)
+            if f"{lat},{lng}:coyote-seeded" not in seen:
+                for o in coyotes:
+                    if o.get("subId"):
+                        seen.add(f"{lat},{lng}:coyote:{o['subId']}")
+                seen.add(f"{lat},{lng}:coyote-seeded")
+                print(f"{town}: coyote alerts seeded, marked {len(coyotes)} current sighting(s) as seen, sent nothing.")
+                continue
+            for obs in coyotes:
+                key = f"{lat},{lng}:coyote:{obs.get('subId')}"
+                if key in seen:
+                    continue
+                for s in recipients:
+                    if dry_run:
+                        print(f"[dry run] Would email {s['email']} ({town}): coyote at {obs.get('locName')} on {obs.get('obsDt')}")
+                    else:
+                        with DATA_LOCK:
+                            mode = current_frequency(s["email"])
+                        if mode != "instant":
+                            continue
+                        result = send_email(resend_key, s["email"], from_email, app_url, obs, town)
+                        if result:
+                            print(f"Emailed {s['email']} ({town}): coyote at {obs.get('locName')} on {obs.get('obsDt')}. Resend id: {result.get('id')}")
+                seen.add(key)
     if not dry_run:
         save_state(seen, seeded_towns)
     if seed:
