@@ -67,9 +67,8 @@ class MapTests(unittest.TestCase):
         get_url = lambda payload: re.search(r'<img src="([^"]+)"', payload["html"]).group(1)
         self.assertNotEqual(get_url(p), get_url(q))
         self.assertNotIn("attachments", p)
-        self.assertIn("2 Wild Turkeys near Charlotte, NC, December 20", p["html"])
-        self.assertNotIn("12:00", p["text"])
-        self.assertNotIn("PM", p["text"])
+        self.assertIn("2 Wild Turkeys near Charlotte, NC. Seen Dec 20 at 12:00 PM at Public park", p["html"])
+        self.assertIn("What to do now", p["html"])
 
     def test_sketch_real_geometry_projection(self):
         from sketch_map import render_features, W, H, ROAD
@@ -78,10 +77,10 @@ class MapTests(unittest.TestCase):
         img = render_features(35.22,-80.84,features)
         self.assertEqual(img.size,(W,H))
         self.assertEqual(img.getpixel((W//2,H//2)),(229,199,154))
-        with patch("sketch_map.render_sketch", return_value=img):
+        with patch.dict("os.environ", {"SKETCH_MAP_PREVIEW": "1"}), patch("sketch_map.render_sketch", return_value=img):
             p = turkey_alert.build_email_payload("test@example.com","sender@example.com",
                 "https://turkeyalert.com",self.obs,"Charlotte, NC",preview_card=True)
-        self.assertIn("openstreetmap.org/copyright",p["html"])
+        self.assertIn("alert-maps/",p["html"])
         self.assertNotIn("attachments",p)
 
     def test_light_palette_preserves_map_contrast(self):

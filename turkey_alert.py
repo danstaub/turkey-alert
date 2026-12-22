@@ -455,6 +455,8 @@ def build_email_payload(to_email, from_email, app_url, obs, town, preview_card=F
         f"{view_label}: {checklist_url}\n"
         f"{map_text}"
         f"\n"
+        f"What to do now: turkeys often stay in an area for a while. Dawn and dusk are the best times to look, along field edges and under big oak trees near the reported spot. Seen them yourself? Just reply to this email with a photo or story, I read every one. - Dan\n"
+        f"\n"
         f"{prefs_text}"
         f"Add another town: {add_town}\n"
         f"Unsubscribe: {unsub}\n"
@@ -468,13 +470,23 @@ def build_email_payload(to_email, from_email, app_url, obs, town, preview_card=F
     )
     if image_url:
         intro = f'<p><a href="{html.escape(checklist_url, quote=True)}">{view_label}</a></p>\n'
+    next_steps = (
+        '<div style="background:#faf6ef;border:1px solid #e8ddd0;border-radius:12px;'
+        'padding:14px 16px;margin:16px 0;">'
+        '<p style="margin:0 0 6px;"><strong>What to do now</strong></p>'
+        '<p style="margin:0;">Turkeys often stay in an area for a while. Dawn and dusk '
+        'are the best times to look, along field edges and under big oak trees near '
+        'the reported spot.</p>'
+        '<p style="margin:8px 0 0;">Seen them yourself? Just reply to this email with '
+        'a photo or story, I read every one. - Dan</p></div>\n'
+    )
     html_body = (
         (map_html + intro if image_url else intro + map_html) +
+        next_steps +
         f"{prefs_html}"
         f"<p><a href=\"{html.escape(add_town, quote=True)}\">Add another town</a> &middot; "
         f"<a href=\"{html.escape(unsub, quote=True)}\">Unsubscribe</a></p>\n"
         f"<p>{html.escape(attribution.strip())}</p>\n"
-        f"<p>{html.escape(reply_line)}</p>\n"
     )
     payload = {"from": from_email, "to": [to_email], "subject": subject, "text": text, "html": html_body}
     return payload
