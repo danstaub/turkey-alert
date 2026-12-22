@@ -303,9 +303,11 @@ def fetch_all_sightings(api_key, lat, lng, dist_km):
 
 def coyote_alert_emails():
     """Operator-only coyote alerts. Dan names the users; there is no public
-    signup for coyotes. Set COYOTE_ALERT_EMAILS in Railway Variables as a
-    comma-separated list of subscriber emails."""
-    return {e.strip().lower() for e in os.environ.get("COYOTE_ALERT_EMAILS", "").split(",") if e.strip()}
+    signup for coyotes. The list lives in code so Dan just tells Kev who to
+    add. COYOTE_ALERT_EMAILS env var can add more without a push."""
+    coded = {"mad.deese@gmail.com"}
+    coded |= {e.strip().lower() for e in os.environ.get("COYOTE_ALERT_EMAILS", "").split(",") if e.strip()}
+    return coded
 
 
 def fetch_coyotes(lat, lng, dist_km):
