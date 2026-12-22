@@ -2840,6 +2840,49 @@ a {{ color: #8a5a2b; font-weight: 700; }}
 # engines and readers can move around the site.
 BLOG_POSTS = [
     {
+        "slug": "can-wild-turkeys-fly",
+        "title": "Can wild turkeys fly?",
+        "date": "December 21, 2026",
+        "date_iso": "2026-12-21",
+        "summary": "Yes, and fast. Wild turkeys fly in powerful short bursts, up to about 55 mph, mostly to reach their roost trees at night or escape danger.",
+        "description": "Yes. Wild turkeys fly in fast, short bursts, up to 55 mph, mostly to reach their roost trees at night or escape danger. Farm turkeys are a different story.",
+        "body": """
+<p><strong>Short answer:</strong> yes, and fast. Wild turkeys fly in powerful short bursts, up to about 55 mph, then glide. They just prefer to walk or run most of the time[1][2].</p>
+<p>If you have only seen turkeys strutting across a field, flight sounds made up. Then one bursts off the ground with huge wingbeats, clears the trees, and sails away. It is loud, a little clumsy at liftoff, and completely real.</p>
+<h2>How fast and how far can wild turkeys fly?</h2>
+<p>State wildlife agencies put wild turkey flight at up to 55 mph over short distances[2][3]. Most flights are brief: up into a tree, across a clearing or creek, or away from a predator, ending in a long glide. Flights of more than a mile have been reported, but that is the exception, not the commute[3].</p>
+<p>On the ground they are no slouch either, running up to about 25 mph[1]. Running is usually plan A. Flight is the emergency exit, and the nightly trip upstairs.</p>
+<h2>When do wild turkeys fly?</h2>
+<p>Every night, for starters. At sundown a flock flies into the lower limbs of a big tree, then works branch by branch up to a high roost spot, where it sleeps out of reach of ground predators[4]. In the morning the birds glide back down, call to regroup, and start feeding. Our post on <a href="/blog/where-do-wild-turkeys-sleep">where wild turkeys sleep at night</a> walks through the whole routine.</p>
+<p>That dusk fly-up is the easiest flight to watch. Towns with mature tree canopy, from <a href="/charlotte-nc">Charlotte, NC</a> to <a href="/madison-wi">Madison, WI</a> to <a href="/pittsburgh-pa">Pittsburgh, PA</a>, can have turkeys crossing over rooftops as light fades.</p>
+<h2>Can baby turkeys fly?</h2>
+<p>Sooner than you would guess. Poults hatch unable to fly and sleep on the ground under their mother, but within about two weeks their wing feathers are in and they can fly short distances up to low branches to roost beside her[4]. For a bird that size, that is a fast start.</p>
+<h2>Why can farm turkeys not fly?</h2>
+<p>Breeding. Farm turkeys have been selected for much larger breast muscles and shorter legs than their wild cousins, which makes them too heavy to get off the ground[3]. A wild turkey is slimmer, longer legged, and built to run first and fly when it counts. If you want wild ones visiting, our guide to <a href="/blog/how-to-get-turkeys-to-your-backyard">getting turkeys to your backyard</a> covers food, cover, and patience.</p>
+<p>Want to know when a flock is reported near your town, so you can catch the evening fly-up yourself? <a href="/">Get a free Turkey Alert</a> and we will email you when turkeys are spotted nearby.</p>
+""",
+        "sources": [
+            ("National Park Service: Wild Turkey Species Spotlight",
+             "https://www.nps.gov/articles/netn-species-spotlight-wild-turkey.htm"),
+            ("New York State Department of Environmental Conservation: Wild Turkey",
+             "https://extapps.dec.ny.gov/docs/administration_pdf/turkey.pdf"),
+            ("South Carolina Department of Natural Resources: The Difference Between Wild and Domestic Turkeys",
+             "https://www.dnr.sc.gov/news/2019/nov/nov25_turkeys.php"),
+            ("Cornell Lab of Ornithology, All About Birds: Wild Turkey Life History",
+             "https://www.allaboutbirds.org/guide/wild_turkey/lifehistory"),
+        ],
+        "faq": [
+            ("Can wild turkeys really fly?",
+             "Yes. Wild turkeys fly in fast, short bursts, mostly to reach roost trees at night or escape danger. They spend most of the day walking and feeding on the ground."),
+            ("How fast can a wild turkey fly?",
+             "Up to about 55 mph in a short burst, according to the National Park Service and state wildlife agencies."),
+            ("How far can a wild turkey fly?",
+             "Usually a short hop to a tree, across a clearing, or away from danger. Longer flights of more than a mile have been reported, but they are not the norm."),
+            ("Why can farm turkeys not fly?",
+             "Farm turkeys have been bred for much larger breast muscles and shorter legs than wild turkeys, which leaves them too heavy to get airborne."),
+        ],
+    },
+    {
         "slug": "turkey-watching-clubs",
         "title": "What are the best turkey watching clubs to join in the USA?",
         "summary": "Six real clubs and communities for people who want to watch wild turkeys with other people, from local Audubon walks to Cornell Lab online courses.",
@@ -3067,7 +3110,7 @@ def blog_index():
     for post in BLOG_POSTS:
         posts += f"""<div class="post">
 <h2><a href="/blog/{post['slug']}">{post['title']}</a></h2>
-<p class="date">December 16, 2026</p>
+<p class="date">{post.get('date', 'December 16, 2026')}</p>
 <p>{post['summary']}</p>
 </div>
 """
@@ -3099,7 +3142,7 @@ def blog_post(slug):
             "@type": "Article",
             "headline": post["title"],
             "description": post["description"],
-            "datePublished": "2026-12-16",
+            "datePublished": post.get("date_iso", "2026-12-16"),
             "author": {"@type": "Person", "name": "Dan Staub",
                        "url": "https://www.danstaub.com"},
             "publisher": {"@type": "Organization", "name": "Turkey Alert",
@@ -3118,7 +3161,7 @@ def blog_post(slug):
         jsonld = (f'<script type="application/ld+json">\n{article_json}\n</script>\n'
                   f'<script type="application/ld+json">\n{faq_json}\n</script>')
         body = f"""<h1><span class="turkey">🦃</span>{post['title']}</h1>
-<p class="date">December 16, 2026</p>
+<p class="date">{post.get('date', 'December 16, 2026')}</p>
 {body_html}
 <div class="sources"><p>Sources</p><ol>{sources}</ol></div>
 <div class="faq">
@@ -3261,7 +3304,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_response(200)
             self.send_header("Content-Type", "application/xml; charset=utf-8")
             self.end_headers()
-            self.wfile.write(b'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>https://turkeyalert.com/</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/whats-new</loc><changefreq>monthly</changefreq></url>\n<url><loc>https://turkeyalert.com/about</loc><changefreq>monthly</changefreq></url>\n<url><loc>https://turkeyalert.com/blog</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/blog/turkey-watching-clubs</loc><changefreq>monthly</changefreq></url>\n<url><loc>https://turkeyalert.com/blog/how-to-get-turkeys-to-your-backyard</loc><changefreq>monthly</changefreq></url>\n<url><loc>https://turkeyalert.com/blog/where-do-wild-turkeys-sleep</loc><changefreq>monthly</changefreq></url>\n<url><loc>https://turkeyalert.com/cambridge-ma</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/staten-island-ny</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/rochester-ny</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/winthrop-harbor-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/evanston-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/beverly-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/south-holland-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/bull-valley-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/pittsburgh-pa</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/minneapolis-mn</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/toms-river-nj</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/ava-mo</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/springfield-mo</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/custer-sd</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/kerrville-tx</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/ocala-fl</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/kane-pa</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/emporia-ks</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/talladega-al</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/black-river-falls-wi</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/charlotte-nc</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/louisville-ky</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/fort-collins-co</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/madison-wi</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/columbia-sc</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/roswell-ga</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/ann-arbor-mi</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/salt-lake-city-ut</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/portland-me</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/columbus-oh</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/eugene-or</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/knoxville-tn</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/burlington-vt</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/bloomington-in</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/boise-id</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/charlottesville-va</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/arvada-co</loc><changefreq>weekly</changefreq></url>\n</urlset>\n')
+            self.wfile.write(b'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>https://turkeyalert.com/</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/towns</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/whats-new</loc><changefreq>monthly</changefreq></url>\n<url><loc>https://turkeyalert.com/about</loc><changefreq>monthly</changefreq></url>\n<url><loc>https://turkeyalert.com/blog</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/blog/can-wild-turkeys-fly</loc><changefreq>monthly</changefreq></url>\n<url><loc>https://turkeyalert.com/blog/turkey-watching-clubs</loc><changefreq>monthly</changefreq></url>\n<url><loc>https://turkeyalert.com/blog/how-to-get-turkeys-to-your-backyard</loc><changefreq>monthly</changefreq></url>\n<url><loc>https://turkeyalert.com/blog/where-do-wild-turkeys-sleep</loc><changefreq>monthly</changefreq></url>\n<url><loc>https://turkeyalert.com/cambridge-ma</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/staten-island-ny</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/rochester-ny</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/winthrop-harbor-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/evanston-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/beverly-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/south-holland-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/bull-valley-il</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/pittsburgh-pa</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/minneapolis-mn</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/toms-river-nj</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/ava-mo</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/springfield-mo</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/custer-sd</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/kerrville-tx</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/ocala-fl</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/kane-pa</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/emporia-ks</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/talladega-al</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/black-river-falls-wi</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/charlotte-nc</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/louisville-ky</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/fort-collins-co</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/madison-wi</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/columbia-sc</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/roswell-ga</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/ann-arbor-mi</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/salt-lake-city-ut</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/portland-me</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/columbus-oh</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/eugene-or</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/knoxville-tn</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/burlington-vt</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/bloomington-in</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/boise-id</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/charlottesville-va</loc><changefreq>weekly</changefreq></url>\n<url><loc>https://turkeyalert.com/arvada-co</loc><changefreq>weekly</changefreq></url>\n</urlset>\n')
             return
         if parsed.path == "/admin":
             import hmac
