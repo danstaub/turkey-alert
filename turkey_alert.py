@@ -300,7 +300,7 @@ def fetch_all_sightings(api_key, lat, lng, dist_km):
 def coyote_alert_emails():
     """Operator-only coyote alerts. Dan names the users; no public signup.
     The list lives in code so Dan just tells Kev who to add."""
-    coded = {"mad.deese@gmail.com"}
+    coded = {"mad.deese@gmail.com", "avp.porter@gmail.com"}
     coded |= {e.strip().lower() for e in os.environ.get("COYOTE_ALERT_EMAILS", "").split(",") if e.strip()}
     return coded
 
