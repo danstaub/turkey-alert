@@ -89,8 +89,8 @@ class RecapTests(unittest.TestCase):
         for key in ("html", "text"):
             self.assertIn("/preferences?", msg[key])
             self.assertIn("daily recap", msg[key].lower())
-        self.assertIn("Every sighting", server.page())
-        self.assertIn("Daily recap", server.page())
+        self.assertNotIn("Every sighting", server.page())
+        self.assertNotIn("Daily recap (5 PM local)", server.page())
 
     def test_http_signup_and_preference_switch(self):
         httpd = server.ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
