@@ -679,11 +679,7 @@ EXIT_MODAL_HTML = """
 <label for="ta-exit-place">Town or ZIP code</label>
 <input type="text" id="ta-exit-place" name="place" placeholder="e.g. Columbia, SC or 29201" required>
 <input type="email" id="ta-exit-email" name="email" placeholder="you@example.com" required>
-<label for="ta-exit-frequency">Email frequency</label>
-<select id="ta-exit-frequency" name="frequency" style="width:100%;box-sizing:border-box;margin:0 0 10px;padding:12px;border:1px solid #e8ddd0;border-radius:12px;background:#fff;font-size:16px;">
-  <option value="instant">Every sighting</option>
-  <option value="daily">Daily recap (5 PM local)</option>
-</select>
+<input type="hidden" name="frequency" value="instant">
 <button class="notify" type="submit">Notify me</button>
 </form>
 <a class="continue" id="ta-exit-continue" href="#" target="_blank" rel="noopener">No thanks, take me there</a>
@@ -914,11 +910,7 @@ label {{ font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transfo
 <form method="post" action="/subscribe">
 <label for="place">Town or ZIP code</label>
 <input type="text" id="place" name="place" placeholder="e.g. Columbia, SC or 29201" value="{place_value}" required>
-<label for="frequency">Email frequency</label>
-<select id="frequency" name="frequency" style="margin-bottom:0;">
-  <option value="instant">Every sighting</option>
-  <option value="daily">Daily recap (5 PM local)</option>
-</select>
+<input type="hidden" name="frequency" value="instant">
 <div class="pillrow">
 <input type="email" id="email" name="email" placeholder="you@example.com" value="{email}" required>
 <button type="submit">Notify me</button>
