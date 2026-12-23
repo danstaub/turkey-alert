@@ -450,8 +450,6 @@ def build_email_payload(to_email, from_email, app_url, obs, town, preview_card=F
     prefs = preferences_url(app_url, to_email)
     reply_line = ("Seen one yourself? Just reply to this email with a photo or story. I read every one. — Dan" if is_coyote
                   else "Have a turkey story? Just reply to this email. I read every one. — Dan")
-    next_steps_text = ("What to do now: Give coyotes plenty of space. Never feed them." if is_coyote
-                       else "What to do now: turkeys often stay in an area for a while. Dawn and dusk are the best times to look, along field edges and under big oak trees near the reported spot.")
     image_url = hosted_map_url(app_url, *point, map_only=True) if point else None
 
     # Use a real HTML card for text and actions so images can be blocked or
@@ -489,7 +487,7 @@ def build_email_payload(to_email, from_email, app_url, obs, town, preview_card=F
     text_parts.extend([f"Seen {when} at {location}"])
     if coords:
         text_parts.append(f"Coordinates: {coords}")
-    text_parts.extend([f"{view_label}: {checklist_url}", "", next_steps_text, ""])
+    text_parts.extend([f"{view_label}: {checklist_url}", ""])
     if prefs:
         text_parts.append(f"Prefer one daily recap? Change email frequency: {prefs}")
     text_parts.extend([f"Add another town: {add_town}", f"Unsubscribe: {unsub}", "", reply_line])
@@ -526,10 +524,6 @@ def build_email_payload(to_email, from_email, app_url, obs, town, preview_card=F
 <td align="center" bgcolor="{forest}" style="border-radius:999px;background:{forest};">
 <a href="{esc(checklist_url)}" style="display:block;color:#fff;font-family:{font};font-size:16px;font-weight:700;line-height:22px;padding:13px 10px;text-decoration:none;border-radius:999px;">{esc(view_label)}</a>
 </td></tr></table></td></tr></table>
-</td></tr>
-<tr><td style="padding:14px 10px 0;color:{ink};font-family:{font};font-size:14px;line-height:1.55;">
-<p style="margin:0;"><strong>What to do now</strong></p>
-<p style="margin:4px 0 0;">{esc(next_steps_text.removeprefix("What to do now: "))}</p>
 </td></tr>
 <tr><td style="padding:14px 10px;color:{muted};font-family:{font};font-size:13px;line-height:1.55;">
 {prefs_html}
