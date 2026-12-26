@@ -3397,6 +3397,14 @@ class Handler(BaseHTTPRequestHandler):
                 self.end_headers()
                 return
             return self._send("Not found", 404)
+        if parsed.path not in ("/", ""):
+            # Unknown paths must 404, not serve the homepage. Old URLs
+            # from before Turkey Alert owned this domain (recipe pages)
+            # were returning 200 with homepage content, so Google kept
+            # indexing them for cooking searches.
+            return self._send(page("<p><strong>That page does not exist.</strong> "
+                                   "Head to the <a href=\"/\">homepage</a> to get "
+                                   "turkey alerts near your town.</p>"), 404)
         # Prefill the email box when the link came from an alert email,
         # so adding another town is just pick a town and submit.
         prefill = urllib.parse.parse_qs(parsed.query).get("email", [""])[0].strip()
