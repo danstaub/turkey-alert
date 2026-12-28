@@ -776,6 +776,21 @@ def page(message="", selected=DEFAULT_TOWN, email="", title=None,
         extra_faq_jsonld = f'<script type="application/ld+json">\n{extra_json}\n</script>'
     else:
         extra_faq_jsonld = ""
+    # Town pages only (not the homepage, per Dan Dec 16, 2026): a small
+    # learn-more link set to the top guides, descriptive anchors.
+    learn_html = ""
+    if hero_town:
+        learn_html = (
+            '<div class="faq"><h2>Learn about your turkeys</h2>'
+            '<p>New to the flock? Start with '
+            '<a href="/blog/can-wild-turkeys-fly">can wild turkeys fly</a>, '
+            '<a href="/blog/how-to-get-turkeys-to-your-backyard">how to attract '
+            'wild turkeys to your property</a>, '
+            '<a href="/blog/where-do-wild-turkeys-sleep">where wild turkeys '
+            'sleep at night</a>, and '
+            '<a href="/blog/why-do-wild-turkeys-gobble">why wild turkeys '
+            'gobble</a>.</p></div>\n'
+        )
     faq_heading_html = "<h2>Questions</h2>\n" if show_faq_heading else ""
     generic_faq_html = GENERIC_FAQ_HTML if include_generic_faq else ""
     faq_jsonld = FAQ_JSONLD if include_generic_faq else ""
@@ -916,7 +931,7 @@ label {{ font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transfo
 <button type="submit">Notify me</button>
 </div>
 </form>
-{extra_section}<div class="faq">
+{extra_section}{learn_html}<div class="faq">
 {faq_heading_html}{extra_faq_html}{generic_faq_html}</div>
 <p class="madeby"><a href="/">Home</a> &middot; <a href="/towns">Towns</a> &middot; <a href="/blog">Blog</a> &middot; <a href="/whats-new">What&rsquo;s new</a> &middot; <a href="/about">About</a></p>
 </div>
@@ -2717,7 +2732,7 @@ WHATS_NEW = [
     ]),
     ("December 16, 2026", [
         "Better coverage in quiet areas. Alerts now check iNaturalist as well as eBird, and where reports are sparse your radius widens so rural towns still hear about turkeys.",
-        "New blog. First three articles: turkey watching clubs to join in the USA, how to get turkeys to your backyard, and where wild turkeys sleep at night. Find it in the footer.",
+        "New blog. First three articles: turkey watching clubs to join in the USA, how to attract wild turkeys to your property, and where wild turkeys sleep at night. Find it in the footer.",
     ]),
     ("December 10, 2026", [
         "New homepage. Sign up with a town or ZIP code first, then your email, with the 10 most recent sightings and a state outline next to each one.",
@@ -2884,24 +2899,30 @@ BLOG_POSTS = [
     },
     {
         "slug": "can-wild-turkeys-fly",
-        "title": "Can wild turkeys fly?",
+        "title": "Can wild turkeys fly? Yes, a flying turkey can hit 55 mph",
         "date": "December 21, 2026",
         "date_iso": "2026-12-21",
-        "summary": "Yes, and fast. Wild turkeys fly in powerful short bursts, up to about 55 mph, mostly to reach their roost trees at night or escape danger.",
-        "description": "Yes. Wild turkeys fly in fast, short bursts, up to 55 mph, mostly to reach their roost trees at night or escape danger. Farm turkeys are a different story.",
+        "summary": "Yes, turkeys can fly, and fast. A flying turkey bursts off the ground at up to about 55 mph, mostly to reach roost trees at night or escape danger.",
+        "description": "Yes, turkeys can fly. A flying wild turkey bursts off the ground at up to 55 mph, flies high into roost trees at night, and can cover more than a mile. Farm turkeys cannot.",
         "body": """
 <p><strong>Short answer:</strong> yes, and fast. Wild turkeys fly in powerful short bursts, up to about 55 mph, then glide. They just prefer to walk or run most of the time[1][2].</p>
 <p>If you have only seen turkeys strutting across a field, flight sounds made up. Then one bursts off the ground with huge wingbeats, clears the trees, and sails away. It is loud, a little clumsy at liftoff, and completely real.</p>
 <h2>How fast and how far can wild turkeys fly?</h2>
 <p>State wildlife agencies put wild turkey flight at up to 55 mph over short distances[2][3]. Most flights are brief: up into a tree, across a clearing or creek, or away from a predator, ending in a long glide. Flights of more than a mile have been reported, but that is the exception, not the commute[3].</p>
 <p>On the ground they are no slouch either, running up to about 25 mph[1]. Running is usually plan A. Flight is the emergency exit, and the nightly trip upstairs.</p>
+<h2>How high can a flying turkey go?</h2>
+<p>High enough to sleep in tall trees, which is as high as a turkey usually needs to go. Nobody has a clean maximum altitude for a turkey in open air, but researchers have measured the trees they choose: Rio Grande turkeys in Texas and Kansas used roost trees averaging about 45 feet tall, and hens in Oregon used trees averaging about 108 feet[5].</p>
+<p>They rarely fly straight to the top in one shot. A flying turkey aims for the lower limbs first, lands with a lot of flapping, then hops and flutters branch by branch up to the spot it wants[4][5]. It looks clumsy. It works every night.</p>
+<h2>Why do wild turkeys fly up into trees at night?</h2>
+<p>Safety. Turkeys see poorly in the dark, and the ground at night belongs to coyotes, bobcats, and raccoons. A high branch puts a sleeping flock out of easy reach, so at sundown they fly up and settle in together[4]. Our post on <a href="/blog/where-do-wild-turkeys-sleep">where wild turkeys sleep at night</a> covers the whole roosting routine, and <a href="/blog/why-do-wild-turkeys-gobble">why wild turkeys gobble</a> explains the dawn chorus that starts from those same branches.</p>
 <h2>When do wild turkeys fly?</h2>
 <p>Every night, for starters. At sundown a flock flies into the lower limbs of a big tree, then works branch by branch up to a high roost spot, where it sleeps out of reach of ground predators[4]. In the morning the birds glide back down, call to regroup, and start feeding. Our post on <a href="/blog/where-do-wild-turkeys-sleep">where wild turkeys sleep at night</a> walks through the whole routine.</p>
 <p>That dusk fly-up is the easiest flight to watch. Towns with mature tree canopy, from <a href="/charlotte-nc">Charlotte, NC</a> to <a href="/madison-wi">Madison, WI</a> to <a href="/pittsburgh-pa">Pittsburgh, PA</a>, can have turkeys crossing over rooftops as light fades.</p>
 <h2>Can baby turkeys fly?</h2>
-<p>Sooner than you would guess. Poults hatch unable to fly and sleep on the ground under their mother, but within about two weeks their wing feathers are in and they can fly short distances up to low branches to roost beside her[4]. For a bird that size, that is a fast start.</p>
+<p>Sooner than you would guess. Poults hatch unable to fly and sleep on the ground under their mother, but within about two to three weeks they can fly, and from then on they roost in trees at night beside her[6]. For a bird that size, that is a fast start.</p>
+<p>That first flight matters. The ground weeks are the most dangerous of a poult's life, so getting up into a low branch, even a wobbly one, is a real survival upgrade.</p>
 <h2>Why can farm turkeys not fly?</h2>
-<p>Breeding. Farm turkeys have been selected for much larger breast muscles and shorter legs than their wild cousins, which makes them too heavy to get off the ground[3]. A wild turkey is slimmer, longer legged, and built to run first and fly when it counts. If you want wild ones visiting, our guide to <a href="/blog/how-to-get-turkeys-to-your-backyard">getting turkeys to your backyard</a> covers food, cover, and patience.</p>
+<p>Breeding. Farm turkeys have been selected for much larger breast muscles and shorter legs than their wild cousins, which makes them too heavy to get off the ground[3]. A wild turkey is slimmer, longer legged, and built to run first and fly when it counts. If you want wild ones visiting, our guide to <a href="/blog/how-to-get-turkeys-to-your-backyard">how to attract wild turkeys to your property</a> covers food, cover, and patience.</p>
 <p>Want to know when a flock is reported near your town, so you can catch the evening fly-up yourself? <a href="/">Get a free Turkey Alert</a> and we will email you when turkeys are spotted nearby.</p>
 """,
         "sources": [
@@ -2913,6 +2934,10 @@ BLOG_POSTS = [
              "https://www.dnr.sc.gov/news/2019/nov/nov25_turkeys.php"),
             ("Cornell Lab of Ornithology, All About Birds: Wild Turkey Life History",
              "https://www.allaboutbirds.org/guide/wild_turkey/lifehistory"),
+            ("Cornell Lab of Ornithology, Birds of the World: Wild Turkey (roost tree heights)",
+             "https://birdsoftheworld.org/bow/species/wiltur/cur/introduction"),
+            ("New York State Department of Environmental Conservation: Wild Turkey (poults fly at two to three weeks)",
+             "https://dec.ny.gov/nature/animals-fish-plants/wild-turkey"),
         ],
         "faq": [
             ("Can wild turkeys really fly?",
@@ -2923,6 +2948,10 @@ BLOG_POSTS = [
              "Usually a short hop to a tree, across a clearing, or away from danger. Longer flights of more than a mile have been reported, but they are not the norm."),
             ("Why can farm turkeys not fly?",
              "Farm turkeys have been bred for much larger breast muscles and shorter legs than wild turkeys, which leaves them too heavy to get airborne."),
+            ("How high can wild turkeys fly?",
+             "High enough to roost in tall trees. Studied roost trees averaged about 45 feet tall for Rio Grande turkeys and about 108 feet for hens in Oregon. Turkeys fly to the lower limbs first, then work branch by branch to the top."),
+            ("Can baby turkeys fly?",
+             "Not at first. Poults sleep on the ground under their mother, then can fly at about two to three weeks old and start roosting in trees beside her."),
         ],
     },
     {
@@ -2974,7 +3003,7 @@ BLOG_POSTS = [
 <p><a href="https://www.nwtf.org/chapters" target="_blank" rel="noopener">Find an NWTF chapter</a></p>
 <h2>Which club should you join first?</h2>
 <p>Join the one that meets closest to your house. Turkey watching is a local habit: the flock near <a href="/roswell-ga">Roswell, GA</a> will not help you in <a href="/fort-collins-co">Fort Collins, CO</a>. One guided walk teaches you the local roost trees, field edges, and oak stands faster than a month of solo wandering.</p>
-<p>Then keep the habit going between walks. Read <a href="/blog/how-to-get-turkeys-to-your-backyard">how to get turkeys to your backyard</a>, learn <a href="/blog/where-do-wild-turkeys-sleep">where wild turkeys sleep at night</a>, and <a href="/">get a free email alert</a> when a turkey is reported near your town.</p>
+<p>Then keep the habit going between walks. Read <a href="/blog/how-to-get-turkeys-to-your-backyard">how to attract wild turkeys to your property</a>, learn <a href="/blog/where-do-wild-turkeys-sleep">where wild turkeys sleep at night</a>, and <a href="/">get a free email alert</a> when a turkey is reported near your town.</p>
 """,
         "sources": [
             ("Cornell Lab of Ornithology, Bird Academy: Basics of Bird ID",
@@ -3003,13 +3032,13 @@ BLOG_POSTS = [
     },
     {
         "slug": "how-to-get-turkeys-to-your-backyard",
-        "title": "How do you get turkeys to your backyard?",
-        "summary": "Oak trees, open ground, water, and patience bring wild turkeys to a yard. Hand feeding does the opposite of helping, and here is why.",
-        "description": "How to get wild turkeys to visit your backyard: oak and mast trees, native plants, open ground, water, roost trees, and why wildlife agencies say never to hand feed turkeys.",
+        "title": "How to attract wild turkeys to your property and backyard",
+        "summary": "Oak trees, open ground, water, and patience attract wild turkeys to your property. Hand feeding does the opposite of helping, and here is why.",
+        "description": "How to attract wild turkeys to your property: oak and mast trees, native plants, open ground, water, and roost trees, and why wildlife agencies say never to hand feed turkeys.",
         "body": """
 <p><strong>Short answer:</strong> make your yard look like turkey habitat, with oak trees, open ground to scratch in, native plants, and water, then be patient. Do not hand feed them. Fed turkeys turn bold, and bold turkeys become a problem for everyone on the street.</p>
-<p>Wild turkeys live year-round in open forest with clearings mixed in[1]. A yard at the edge of woods, with lawn running into trees, is already close to that recipe. Here is how to nudge it closer.</p>
-<h2>What food do wild turkeys look for?</h2>
+<p>Wild turkeys live year-round in open forest with clearings mixed in[1]. A yard at the edge of woods, with lawn running into trees, is already close to that recipe. Here is how to attract wild turkeys to your property by nudging it closer.</p>
+<h2>How to attract wild turkeys to your property with food</h2>
 <p>Turkeys forage in flocks, mostly on the ground, scratching through leaf litter for plant matter[1]. In fall and winter that means acorns first, plus beechnuts, hickory nuts, seeds, and berries. In spring and summer they add greens, grass seed, and insects.</p>
 <p>The single best long-term move is planting or keeping oak trees. A mature oak drops a fall buffet no feeder can match, and it feeds jays, deer, and squirrels too. Native fruiting shrubs like serviceberry, winterberry, and dogwood add soft food in other seasons. Leave some leaf litter under the trees instead of raking it bare. That litter is where the scratching happens.</p>
 <h2>Why should you not just put out corn or seed?</h2>
@@ -3019,7 +3048,7 @@ BLOG_POSTS = [
 <ul>
 <li><strong>Open ground next to cover.</strong> Turkeys like to feed where they can see around them, with woods close by for a quick exit. A lawn edge, a meadow corner, or a mowed path along the tree line all work.</li>
 <li><strong>Water.</strong> A shallow birdbath, a small pond, or even a low dish refreshed daily. Turkeys drink and also eat insects around wet edges.</li>
-<li><strong>Big trees for the night.</strong> At sundown turkeys fly up into trees to roost[1]. A few tall, sturdy hardwoods or pines near your yard can become a regular bedroom. More on that in <a href="/blog/where-do-wild-turkeys-sleep">where wild turkeys sleep at night</a>.</li>
+<li><strong>Big trees for the night.</strong> At sundown turkeys fly up into trees to roost[1]. A few tall, sturdy hardwoods or pines near your yard can become a regular bedroom. More on that in <a href="/blog/where-do-wild-turkeys-sleep">where wild turkeys sleep at night</a>, and yes, <a href="/blog/can-wild-turkeys-fly">wild turkeys can fly</a> up there just fine.</li>
 <li><strong>Quiet mornings.</strong> Turkeys feed most actively early and late in the day. A yard that is calm at dawn, with dogs inside for the first hour, gets more visits.</li>
 <li><strong>Brushy corners.</strong> A brush pile or unmowed thicket gives hens a hidden place to nest on the ground in spring[1].</li>
 </ul>
@@ -3056,13 +3085,13 @@ BLOG_POSTS = [
 <p>Safety. Turkeys see poorly in the dark, and the ground at night belongs to coyotes, bobcats, and raccoons. A high branch puts a sleeping flock out of easy reach. They usually roost together as a flock, though sometimes a bird sleeps alone[1].</p>
 <h2>What kind of tree do turkeys roost in?</h2>
 <p>Big, mature trees with sturdy, fairly horizontal branches. Oaks and pines are classic choices, and dense evergreens offer shelter on cold, windy nights. Flocks often return to the same general roosting area, the wooded ridge or creek bottom they trust, without necessarily using the exact same tree every night.</p>
-<p>That is why towns with mature tree canopy, from <a href="/madison-wi">Madison, WI</a> to <a href="/pittsburgh-pa">Pittsburgh, PA</a>, can have turkeys commuting over rooftops at dusk. If your yard has tall trees, our guide to <a href="/blog/how-to-get-turkeys-to-your-backyard">getting turkeys to your backyard</a> covers the rest of the setup.</p>
+<p>That is why towns with mature tree canopy, from <a href="/madison-wi">Madison, WI</a> to <a href="/pittsburgh-pa">Pittsburgh, PA</a>, can have turkeys commuting over rooftops at dusk. If your yard has tall trees, our guide to <a href="/blog/how-to-get-turkeys-to-your-backyard">how to attract wild turkeys to your property</a> covers the rest of the setup.</p>
 <h2>When do turkeys fly up to roost?</h2>
 <p>Around sundown. The flock drifts toward the roost trees in late afternoon, feeds a bit underneath, then flies up one bird at a time with loud, labored wingbeats[1]. In the morning they glide down, call to regroup, and start feeding. Early morning and late afternoon are also when turkeys are most active on the ground, which is why sightings cluster at those hours.</p>
 <h2>Are there exceptions?</h2>
 <p>Yes, mothers. Hens nest on the ground in dead leaves at the base of trees or under brush[1], and newly hatched poults cannot fly, so they sleep on the ground under their mother for the first couple of weeks until their wings can carry them up[2]. After that, it is trees for everyone.</p>
 <h2>How can you watch turkeys roost?</h2>
-<p>Pick a spot near big trees at the edge of a field or park, arrive before sunset, and stay still and quiet. Listen for wingbeats and soft clucks as birds settle. A local group from our list of <a href="/blog/turkey-watching-clubs">turkey watching clubs</a> can point you to a known roost near <a href="/louisville-ky">Louisville, KY</a> or wherever you live. And <a href="/">get a free Turkey Alert</a> so you know when a flock has been reported near your town before you head out.</p>
+<p>Pick a spot near big trees at the edge of a field or park, arrive before sunset, and stay still and quiet. Listen for wingbeats and soft clucks as birds settle. Curious how they get up there? <a href="/blog/can-wild-turkeys-fly">Can wild turkeys fly</a> has the speed, height, and distance. A local group from our list of <a href="/blog/turkey-watching-clubs">turkey watching clubs</a> can point you to a known roost near <a href="/louisville-ky">Louisville, KY</a> or wherever you live. And <a href="/">get a free Turkey Alert</a> so you know when a flock has been reported near your town before you head out.</p>
 """,
         "sources": [
             ("Cornell Lab of Ornithology, All About Birds: Wild Turkey Life History",
@@ -3162,7 +3191,7 @@ def blog_index():
 {posts}"""
     return _blog_shell(
         "Blog | Turkey Alert",
-        "The Turkey Alert blog: turkey watching clubs to join, how to get turkeys to your backyard, and where wild turkeys sleep at night.",
+        "The Turkey Alert blog: turkey watching clubs to join, how to attract wild turkeys to your property, and where wild turkeys sleep at night.",
         "https://turkeyalert.com/blog", body)
 
 
