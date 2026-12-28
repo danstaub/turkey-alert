@@ -229,15 +229,33 @@ def fetch_ebird(api_key, lat, lng, dist_km, back_days=None, strict=False, max_re
     return out
 
 
+def _inat_observed_date(record):
+    """Observation date from an iNaturalist record, or None if undated."""
+    raw = str(record.get("time_observed_at") or record.get("observed_on") or "")[:10]
+    try:
+        return datetime.strptime(raw, "%Y-%m-%d").date()
+    except ValueError:
+        return None
+
+
 def fetch_inaturalist(lat, lng, dist_km, days=None, taxon="Meleagris gallopavo", species="turkey"):
     """Research-grade Wild Turkey observations from iNaturalist, normalized
-    to the eBird observation shape. Rural coverage eBird misses."""
+    to the eBird observation shape. Rural coverage eBird misses.
+
+    Freshness is judged on the observed date, not only the created date:
+    an old observation newly uploaded, or newly identified to research
+    grade, must not go out as a new sighting. The observed cutoff matches
+    the eBird lookback (BACK_DAYS, default 7), so a sighting seen a few
+    days ago and posted late still alerts, and anything older does not.
+    """
     days = BACK_DAYS if days is None else days
-    since = (datetime.now(timezone.utc) - timedelta(days=days)).strftime("%Y-%m-%d")
+    observed_since = (datetime.now(timezone.utc) - timedelta(days=days)).date()
+    since = observed_since.strftime("%Y-%m-%d")
     params = {
         "taxon_name": taxon, "lat": lat, "lng": lng,
         "radius": dist_km, "quality_grade": "research",
-        "created_d1": since, "order_by": "created_at", "order": "desc",
+        "created_d1": since, "d1": since,
+        "order_by": "created_at", "order": "desc",
         "per_page": 50,
     }
     url = "https://api.inaturalist.org/v1/observations?" + urllib.parse.urlencode(params)
@@ -250,6 +268,13 @@ def fetch_inaturalist(lat, lng, dist_km, days=None, taxon="Meleagris gallopavo",
         return []
     out = []
     for r in data.get("results", []):
+        # Client-side guard in case the API returns a record outside the
+        # observed window (stale upload, re-identification, undated).
+        # Dropped here, so it never reaches the seen-state or an inbox,
+        # and cannot re-trigger on later polls.
+        observed = _inat_observed_date(r)
+        if observed is None or observed < observed_since:
+            continue
         when = (r.get("time_observed_at") or r.get("observed_on") or "")[:16].replace("T", " ")
         out.append({
             "subId": f"inat-{r['id']}", "source": "inaturalist", "species": species,
