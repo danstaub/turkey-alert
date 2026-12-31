@@ -82,6 +82,14 @@ def load_dotenv():
         os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
 
 
+def _load_state_data():
+    try:
+        with open(STATE_FILE) as f:
+            return json.load(f)
+    except (FileNotFoundError, json.JSONDecodeError):
+        return {}
+
+
 def load_state():
     """Return (seen, seeded_towns).
 
@@ -91,12 +99,14 @@ def load_state():
     (and its first real sighting swallowed) on the next check.
     Old state files have only "seen", which loads as an empty seeded set.
     """
-    try:
-        with open(STATE_FILE) as f:
-            data = json.load(f)
-        return set(data.get("seen", [])), set(data.get("seeded_towns", []))
-    except (FileNotFoundError, json.JSONDecodeError):
-        return set(), set()
+    data = _load_state_data()
+    return set(data.get("seen", [])), set(data.get("seeded_towns", []))
+
+
+def load_recent_alerts():
+    """Sightings alerted recently, for near-duplicate suppression."""
+    recent = _load_state_data().get("recent_alerts", [])
+    return recent if isinstance(recent, list) else []
 
 
 def load_seen():
@@ -104,12 +114,22 @@ def load_seen():
     return seen
 
 
-def save_state(seen, seeded_towns):
+def save_state(seen, seeded_towns, recent_alerts=None):
     with DATA_LOCK:
         # Signup seeding also writes this state; preserve concurrent additions.
         previous_seen, previous_towns = load_state()
+        if recent_alerts is None:
+            recent_alerts = load_recent_alerts()
+        else:
+            # Merge anchors a concurrent writer recorded, deduped by key.
+            known = {(r.get("town_key"), r.get("subId")) for r in recent_alerts}
+            recent_alerts = recent_alerts + [
+                r for r in load_recent_alerts()
+                if (r.get("town_key"), r.get("subId")) not in known
+            ]
         atomic_json(STATE_FILE, {"seen": sorted(seen | previous_seen),
                                  "seeded_towns": sorted(seeded_towns | previous_towns),
+                                 "recent_alerts": _prune_recent_alerts(recent_alerts),
                                  "updated": datetime.now(timezone.utc).isoformat()})
 
 
@@ -181,6 +201,90 @@ def _haversine_km(lat1, lng1, lat2, lng2):
     dl = math.radians(lng2 - lng1)
     a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
     return 2 * r * math.asin(math.sqrt(a))
+
+
+# Near-duplicate suppression: the same flock reported on two checklists
+# minutes apart (e.g. a birder driving) should alert once per town.
+# Same species and count, within 2 miles and 30 minutes observed time.
+NEAR_DUP_MAX_KM = 2 * 1.609344
+NEAR_DUP_MAX_MINUTES = 30
+RECENT_ALERT_KEEP_DAYS = 2
+
+
+def _parse_obs_dt(value):
+    """Observation timestamp as naive datetime, or None if date-only/bad."""
+    text = str(value or "").strip().replace("T", " ")
+    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M"):
+        try:
+            return datetime.strptime(text[:19], fmt)
+        except ValueError:
+            continue
+    return None
+
+
+def _obs_count(obs):
+    try:
+        n = int(obs.get("howMany"))
+    except (TypeError, ValueError):
+        return None
+    return n if n > 0 else None
+
+
+def _alert_anchor(town_key, obs):
+    """Record of an alerted sighting, stored in seen.json recent_alerts."""
+    return {
+        "town_key": town_key,
+        "subId": obs.get("subId"),
+        "species": obs.get("species") or "turkey",
+        "howMany": _obs_count(obs),
+        "lat": obs.get("lat"),
+        "lng": obs.get("lng"),
+        "obsDt": obs.get("obsDt"),
+        "alerted_at": datetime.now(timezone.utc).isoformat(),
+    }
+
+
+def is_near_duplicate(town_key, obs, recent_alerts):
+    """True if obs matches an already-alerted sighting for this town:
+    same species, same reported count, <=2 miles apart, observed
+    within 30 minutes. Missing count, coords, or time never suppresses,
+    so iNaturalist sightings (no count) always alert."""
+    count = _obs_count(obs)
+    when = _parse_obs_dt(obs.get("obsDt"))
+    if count is None or when is None or obs.get("lat") is None or obs.get("lng") is None:
+        return False
+    species = obs.get("species") or "turkey"
+    for r in recent_alerts:
+        if r.get("town_key") != town_key or r.get("subId") == obs.get("subId"):
+            continue
+        if (r.get("species") or "turkey") != species or r.get("howMany") != count:
+            continue
+        if r.get("lat") is None or r.get("lng") is None:
+            continue
+        other_when = _parse_obs_dt(r.get("obsDt"))
+        if other_when is None:
+            continue
+        if abs((when - other_when).total_seconds()) > NEAR_DUP_MAX_MINUTES * 60:
+            continue
+        if _haversine_km(obs["lat"], obs["lng"], r["lat"], r["lng"]) <= NEAR_DUP_MAX_KM:
+            return True
+    return False
+
+
+def _prune_recent_alerts(recent_alerts, now=None):
+    """Drop anchors too old to suppress anything (observed >2 days ago,
+    or unparseable and alerted >2 days ago)."""
+    now = now or datetime.now(timezone.utc).replace(tzinfo=None)
+    cutoff = now - timedelta(days=RECENT_ALERT_KEEP_DAYS)
+    kept = []
+    for r in recent_alerts:
+        when = _parse_obs_dt(r.get("obsDt"))
+        if when is None:
+            alerted = str(r.get("alerted_at") or "")[:19].replace("T", " ")
+            when = _parse_obs_dt(alerted)
+        if when is not None and when >= cutoff:
+            kept.append(r)
+    return kept
 
 
 def _ebird_point(api_key, lat, lng, dist_km, back_days, strict=False, max_results=50):
@@ -800,6 +904,7 @@ def main():
         groups[(round(s["lat"], 4), round(s["lng"], 4), s["dist_km"])].append(s)
 
     seen, seeded_towns = load_state()
+    recent_alerts = _prune_recent_alerts(load_recent_alerts())
     total_new = 0
     for i, ((lat, lng, dist_km), group) in enumerate(groups.items()):
         if i:
@@ -851,7 +956,17 @@ def main():
             print(f"{town}: no new sightings ({len(obs_list)} recent).")
             continue
         total_new += len(new)
+        # Earliest first, so the first report of a flock is the one
+        # that alerts and later near-duplicates are the ones suppressed.
+        new.sort(key=lambda o: o.get("obsDt") or "")
         for obs in new:
+            if is_near_duplicate(f"{lat},{lng}", obs, recent_alerts):
+                print(f"{town}: suppressed near-duplicate {obs.get('howMany')} turkey(s) at "
+                      f"{obs.get('locName')} on {obs.get('obsDt')} ({obs.get('subId')}).")
+                if obs.get("subId"):
+                    seen.add(f"{lat},{lng}:{obs['subId']}")
+                continue
+            recent_alerts.append(_alert_anchor(f"{lat},{lng}", obs))
             for s in group:
                 if dry_run:
                     print(f"[dry run] Would email {s['email']} ({town}): {obs.get('howMany')} turkey(s) at "
@@ -884,10 +999,16 @@ def main():
                 seen.add(f"{lat},{lng}:coyote-seeded")
                 print(f"{town}: coyote alerts seeded, marked {len(coyotes)} current sighting(s) as seen, sent nothing.")
                 continue
+            coyotes.sort(key=lambda o: o.get("obsDt") or "")
             for obs in coyotes:
                 key = f"{lat},{lng}:coyote:{obs.get('subId')}"
                 if key in seen:
                     continue
+                if is_near_duplicate(f"{lat},{lng}", obs, recent_alerts):
+                    print(f"{town}: suppressed near-duplicate coyote at {obs.get('locName')} on {obs.get('obsDt')}.")
+                    seen.add(key)
+                    continue
+                recent_alerts.append(_alert_anchor(f"{lat},{lng}", obs))
                 for s in recipients:
                     if dry_run:
                         print(f"[dry run] Would email {s['email']} ({town}): coyote at {obs.get('locName')} on {obs.get('obsDt')}")
@@ -901,7 +1022,7 @@ def main():
                             print(f"Emailed {s['email']} ({town}): coyote at {obs.get('locName')} on {obs.get('obsDt')}. Resend id: {result.get('id')}")
                 seen.add(key)
     if not dry_run:
-        save_state(seen, seeded_towns)
+        save_state(seen, seeded_towns, recent_alerts)
     if seed:
         print("Seeded, sent nothing.")
     elif total_new == 0:
