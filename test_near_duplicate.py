@@ -72,7 +72,8 @@ class NearDuplicateTests(unittest.TestCase):
             old_state = ta.STATE_FILE
             ta.STATE_FILE = os.path.join(tmp, "seen.json")
             try:
-                ta.save_state({"a"}, {"b"}, [anchor(FIRST)])
+                fresh = dict(FIRST, obsDt=datetime.now().strftime("%Y-%m-%d %H:%M"))
+                ta.save_state({"a"}, {"b"}, [anchor(fresh)])
                 self.assertEqual(ta.load_recent_alerts()[0]["subId"], "S1")
                 # A later save without recent_alerts preserves them
                 # (signup seeding writes state this way).

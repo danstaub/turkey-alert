@@ -3667,13 +3667,27 @@ def poll_loop():
         time.sleep(interval)
 
 
+# Operator-requested daily recap switches. Dan names the subscribers; the
+# list lives in code so no dashboard step is needed. Each applies once
+# (marker file), so a later choice by the subscriber is honored.
+OPERATOR_DAILY_RECAP_EMAILS = {"chloeesps@proton.me"}
+
+
 def apply_recap_opt_in():
-    """Apply one explicit operator request once, never undo a later user choice."""
+    """Apply explicit operator requests once, never undo a later user choice."""
     import hashlib
     from datetime import datetime, timezone
-    email = os.environ.get("DAILY_RECAP_OPT_IN_EMAIL", "").strip().lower()
-    if not EMAIL_RE.fullmatch(email):
-        return
+    emails = {e.strip().lower() for e in OPERATOR_DAILY_RECAP_EMAILS if e.strip()}
+    env_email = os.environ.get("DAILY_RECAP_OPT_IN_EMAIL", "").strip().lower()
+    if EMAIL_RE.fullmatch(env_email):
+        emails.add(env_email)
+    for email in sorted(emails):
+        if not EMAIL_RE.fullmatch(email):
+            continue
+        _apply_recap_opt_in(email, hashlib, datetime, timezone)
+
+
+def _apply_recap_opt_in(email, hashlib, datetime, timezone):
     fingerprint = hashlib.sha256(email.encode()).hexdigest()[:16]
     marker = os.path.join(os.path.dirname(os.path.abspath(SUBSCRIBERS_FILE)), f".recap_opt_in_{fingerprint}.json")
     if os.path.exists(marker):

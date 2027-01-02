@@ -144,6 +144,26 @@ class DailyRecapTests(unittest.TestCase):
                 server.apply_recap_opt_in()
                 self.assertEqual(prefs.frequency_for(server.load_subscribers(),EMAIL),"instant")
 
+    def test_operator_list_opt_in_applies_once_without_env(self):
+        self.assertIn("chloeesps@proton.me", server.OPERATOR_DAILY_RECAP_EMAILS)
+        with tempfile.TemporaryDirectory() as temp:
+            file=str(Path(temp)/"subscribers.json")
+            prefs.atomic_json(file,[dict(ARVADA,frequency="instant"),
+                                    dict(BOULDER,email="other@example.com",frequency="instant")])
+            env={k:v for k,v in os.environ.items() if k != "DAILY_RECAP_OPT_IN_EMAIL"}
+            with patch.object(server,"SUBSCRIBERS_FILE",file), \
+                 patch.object(server,"OPERATOR_DAILY_RECAP_EMAILS",{EMAIL}), \
+                 patch.dict(os.environ,env,clear=True):
+                server.apply_recap_opt_in()
+                rows=server.load_subscribers()
+                self.assertEqual(prefs.frequency_for(rows,EMAIL),"daily")
+                self.assertEqual(prefs.frequency_for(rows,"other@example.com"),"instant")
+                for row in rows:
+                    if row["email"] == EMAIL: row["frequency"]="instant"
+                server.save_subscribers(rows)
+                server.apply_recap_opt_in()
+                self.assertEqual(prefs.frequency_for(server.load_subscribers(),EMAIL),"instant")
+
 
 if __name__ == "__main__":
     unittest.main()
